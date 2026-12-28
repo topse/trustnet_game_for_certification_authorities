@@ -77,7 +77,7 @@ void main() {
     late HttpClient browser;
 
     setUp(() async {
-      server = await serveClient(handler, InternetAddress.loopbackIPv4, 0);
+      server = await serveCompressed(handler, InternetAddress.loopbackIPv4, 0);
       browser = HttpClient()..autoUncompress = false;
     });
 

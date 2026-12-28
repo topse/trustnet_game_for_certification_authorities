@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_client/probe/probe_page.dart';
+import 'package:trustnet_client/theme/theme.dart';
 
 void main() {
   late _FakeFilePicker picker;
@@ -16,7 +17,9 @@ void main() {
     tester.view.physicalSize = const Size(1200, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(home: ProbePage()));
+    await tester.pumpWidget(
+      MaterialApp(theme: appTheme(), home: const ProbePage()),
+    );
   }
 
   Future<void> tap(WidgetTester tester, String label) async {
@@ -24,13 +27,20 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  final pasteField = find.byType(TextField).first;
+  Finder field(String label) => find.descendant(
+    of: find.byWidgetPredicate(
+      (widget) => widget is AppTextField && widget.label == label,
+    ),
+    matching: find.byType(TextField),
+  );
+
+  final pasteField = field('Füge hier mit Strg+V deinen PEM-Text ein');
 
   testWidgets('a chosen file is shown', (tester) async {
     picker.next = _FakeFile('kunde.pem', utf8.encode('erster Inhalt'));
     await pumpPage(tester);
 
-    await tap(tester, 'Datei auswählen');
+    await tap(tester, 'DATEI AUSWÄHLEN');
 
     expect(find.text('Datei: kunde.pem'), findsOneWidget);
     expect(find.text('Größe: 13 Byte'), findsOneWidget);
@@ -40,10 +50,10 @@ void main() {
   testWidgets('cancelling the file selection changes nothing', (tester) async {
     picker.next = _FakeFile('kunde.pem', utf8.encode('erster Inhalt'));
     await pumpPage(tester);
-    await tap(tester, 'Datei auswählen');
+    await tap(tester, 'DATEI AUSWÄHLEN');
 
     picker.next = null;
-    await tap(tester, 'Datei auswählen');
+    await tap(tester, 'DATEI AUSWÄHLEN');
 
     expect(find.text('Datei: kunde.pem'), findsOneWidget);
   });
@@ -78,7 +88,7 @@ void main() {
     await pumpPage(tester);
     await tester.enterText(pasteField, 'mein Text');
 
-    await tap(tester, 'Datei herunterladen');
+    await tap(tester, 'DATEI HERUNTERLADEN');
 
     expect(picker.savedName, 'probe.pem');
     expect(utf8.decode(picker.savedBytes!), 'mein Text');
@@ -87,7 +97,7 @@ void main() {
   testWidgets('without PEM text a sample is downloaded', (tester) async {
     await pumpPage(tester);
 
-    await tap(tester, 'Datei herunterladen');
+    await tap(tester, 'DATEI HERUNTERLADEN');
 
     expect(
       utf8.decode(picker.savedBytes!),
@@ -99,9 +109,11 @@ void main() {
     await pumpPage(tester);
     await tester.enterText(pasteField, 'mein Text');
 
-    await tap(tester, 'PEM-Text anzeigen');
+    await tap(tester, 'PEM-TEXT ANZEIGEN');
 
-    final shown = tester.widget<TextField>(find.byType(TextField).last);
+    final shown = tester.widget<TextField>(
+      field('Kopiere den markierten Text mit Strg+C'),
+    );
     expect(shown.readOnly, isTrue);
     expect(shown.controller!.text, 'mein Text');
     expect(

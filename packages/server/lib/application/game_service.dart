@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:clock/clock.dart';
+import 'package:trustnet_shared/trustnet_shared.dart';
+
+import '../domain/game/game.dart';
+
+/// The use cases of the server: what companies, projection and console can ask
+/// for. Every refused request throws a [Refusal].
+class GameService {
+  GameService({
+    required Clock clock,
+    required Random random,
+    required this.password,
+    required this.gameAddresses,
+    required this._selectedAddress,
+    GameConfig config = const GameConfig(),
+  }) : _random = random,
+       _game = Game(clock: clock, random: random, config: config);
+
+  /// The console's password.
+  final String password;
+
+  /// All addresses under which the server can be reached in the network.
+  final List<String> gameAddresses;
+
+  String _selectedAddress;
+  final Random _random;
+  final Game _game;
+
+  final Map<String, Company> _companyTokens = {};
+  final Set<String> _consoleTokens = {};
+
+  final _changes = StreamController<void>.broadcast();
+
+  /// Ends the running round when its time is up.
+  Timer? _roundEnd;
+
+  /// Says that some view is different now, without saying which or how.
+  Stream<void> get changes => _changes.stream;
+
+  Future<void> close() {
+    _roundEnd?.cancel();
+    return _changes.close();
+  }
+
+  CompanySession found(String name) {
+    final company = _game.found(name);
+    _changes.add(null);
+    return _openSession(company);
+  }
+
+  CompanySession join(String joinCode) =>
+      _openSession(_game.companyWithJoinCode(joinCode));
+
+  CompanyView companyView(String? token) =>
+      _viewOf(_companyTokens[token] ?? _unauthorized());
+
+  ProjectionView projectionView() {
+    _endRoundIfTimeUp();
+    return ProjectionView(
+      gameAddress: _selectedAddress,
+      companies: _summaries(),
+      game: _game.status,
+    );
+  }
+
+  ConsoleSession logInToConsole(String enteredPassword) {
+    if (enteredPassword != password) {
+      throw const Refusal(ApiErrorCode.wrongPassword);
+    }
+    final token = _newToken();
+    _consoleTokens.add(token);
+    return ConsoleSession(token: token, view: _consoleView());
+  }
+
+  ConsoleView consoleView(String? token) {
+    _requireConsole(token);
+    return _consoleView();
+  }
+
+  ConsoleView act(String? token, GameAction action) {
+    _requireConsole(token);
+    _endRoundIfTimeUp();
+    _game.apply(action);
+    _scheduleRoundEnd();
+    _changes.add(null);
+    return _consoleView();
+  }
+
+  ConsoleView selectAddress(String? token, String address) {
+    _requireConsole(token);
+    if (!gameAddresses.contains(address)) {
+      throw const Refusal(ApiErrorCode.unknownAddress);
+    }
+    _selectedAddress = address;
+    _changes.add(null);
+    return _consoleView();
+  }
+
+  void _requireConsole(String? token) {
+    if (!_consoleTokens.contains(token)) _unauthorized();
+  }
+
+  void _endRoundIfTimeUp() {
+    if (_game.endRoundIfTimeUp()) _changes.add(null);
+  }
+
+  void _scheduleRoundEnd() {
+    _roundEnd?.cancel();
+    final left = _game.remaining;
+    if (left == null || _game.isPaused) return;
+    _roundEnd = Timer(left, () {
+      _endRoundIfTimeUp();
+      // The timer may run a moment ahead of the clock.
+      _scheduleRoundEnd();
+    });
+  }
+
+  ConsoleView _consoleView() {
+    _endRoundIfTimeUp();
+    return ConsoleView(
+      game: _game.status,
+      possibleActions: _game.possibleActions,
+      gameAddresses: gameAddresses,
+      selectedAddress: _selectedAddress,
+      companies: _summaries(),
+    );
+  }
+
+  CompanySession _openSession(Company company) {
+    final token = _newToken();
+    _companyTokens[token] = company;
+    return CompanySession(token: token, view: _viewOf(company));
+  }
+
+  CompanyView _viewOf(Company company) {
+    _endRoundIfTimeUp();
+    return CompanyView(
+      name: company.name,
+      slug: company.slug,
+      namespace: company.namespace,
+      joinCode: company.joinCode,
+      game: _game.status,
+    );
+  }
+
+  List<CompanySummary> _summaries() => [
+    for (final company in _game.companies)
+      CompanySummary(name: company.name, operational: company.operational),
+  ];
+
+  String _newToken() =>
+      base64Url.encode(List.generate(32, (_) => _random.nextInt(256)));
+
+  Never _unauthorized() => throw const Refusal(ApiErrorCode.unauthorized);
+}

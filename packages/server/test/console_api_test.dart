@@ -1,0 +1,169 @@
+import 'dart:convert';
+
+import 'package:test/test.dart';
+import 'package:trustnet_shared/trustnet_shared.dart';
+
+import 'support.dart';
+
+void main() {
+  late TestServer server;
+
+  setUp(() => server = TestServer());
+
+  Future<void> refused(
+    String method,
+    String path,
+    Object? body,
+    int status,
+    ApiErrorCode code, {
+    String? token,
+  }) => expectRefusal(
+    server.send(
+      method,
+      path,
+      body: body == null ? null : jsonEncode(body),
+      token: token,
+    ),
+    status,
+    code,
+  );
+
+  test('the password opens the console', () async {
+    await server.found('NordCert');
+
+    final session = await server.login();
+
+    expect(
+      session.view,
+      const ConsoleView(
+        game: GameStatus(state: GameState.lobby),
+        possibleActions: [GameAction.openTutorial, GameAction.skipTutorial],
+        gameAddresses: addresses,
+        selectedAddress: 'http://192.168.1.20:4211',
+        companies: [CompanySummary(name: 'NordCert', operational: false)],
+      ),
+    );
+    expect(
+      ConsoleViewMapper.fromJson(
+        await server.get(ApiPaths.console, token: session.token),
+      ),
+      session.view,
+    );
+  });
+
+  test('a wrong password is refused', () async {
+    await refused(
+      'POST',
+      ApiPaths.consoleLogin,
+      {'password': 'falsch'},
+      401,
+      ApiErrorCode.wrongPassword,
+    );
+  });
+
+  test('the console needs its own token', () async {
+    final company = await server.found('NordCert');
+    for (final token in [null, 'falsch', company.token]) {
+      for (final (method, path, body) in [
+        ('GET', ApiPaths.console, null),
+        ('POST', ApiPaths.consoleAction, {'action': 'skipTutorial'}),
+        ('POST', ApiPaths.consoleAddress, {'address': addresses.last}),
+      ]) {
+        await refused(
+          method,
+          path,
+          body,
+          401,
+          ApiErrorCode.unauthorized,
+          token: token,
+        );
+      }
+    }
+    expect((await server.projection()).game.state, GameState.lobby);
+  });
+
+  test('an action changes what company and projection see', () async {
+    final company = await server.found('NordCert');
+    final console = await server.login();
+    await server.act(console.token, GameAction.skipTutorial);
+
+    final view = await server.act(console.token, GameAction.startRound);
+    server.now = server.now.add(const Duration(minutes: 2));
+
+    const running = GameStatus(
+      state: GameState.round,
+      round: RoundStatus(
+        number: 1,
+        topic: 'Kette und Vertrauensanker',
+        remaining: Duration(minutes: 10),
+      ),
+    );
+    expect(view.game.state, GameState.round);
+    expect(view.possibleActions.first, GameAction.pauseRound);
+    expect((await server.company(company.token)).game, running);
+    expect((await server.projection()).game, running);
+  });
+
+  test('a round whose time is up is over for every view', () async {
+    final console = await server.login();
+    await server.act(console.token, GameAction.skipTutorial);
+    await server.act(console.token, GameAction.startRound);
+
+    server.now = server.now.add(const Duration(minutes: 12));
+
+    expect((await server.projection()).game.state, GameState.settlement);
+  });
+
+  test('an action the state does not allow is refused', () async {
+    final console = await server.login();
+
+    await refused(
+      'POST',
+      ApiPaths.consoleAction,
+      {'action': 'startRound'},
+      409,
+      ApiErrorCode.actionNotPossible,
+      token: console.token,
+    );
+  });
+
+  test('an unknown action is an unreadable request', () async {
+    final console = await server.login();
+
+    await refused(
+      'POST',
+      ApiPaths.consoleAction,
+      {'action': 'newGame'},
+      400,
+      ApiErrorCode.invalidRequest,
+      token: console.token,
+    );
+  });
+
+  test('the selected address is what the projection shows', () async {
+    final console = await server.login();
+
+    final view = ConsoleViewMapper.fromJson(
+      await server.post(ApiPaths.consoleAddress, {
+        'address': addresses.last,
+      }, token: console.token),
+    );
+
+    expect(view.selectedAddress, addresses.last);
+    expect((await server.projection()).gameAddress, addresses.last);
+  });
+
+  test('an address the server does not have is refused', () async {
+    final console = await server.login();
+
+    await refused(
+      'POST',
+      ApiPaths.consoleAddress,
+      {'address': 'http://example.org'},
+      400,
+      ApiErrorCode.unknownAddress,
+      token: console.token,
+    );
+    expect((await server.projection()).gameAddress, addresses.first);
+  });
+}

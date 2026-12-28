@@ -1,0 +1,809 @@
+// coverage:ignore-file
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+// ignore_for_file: type=lint
+// ignore_for_file: invalid_use_of_protected_member
+// ignore_for_file: unused_element, unnecessary_cast, override_on_non_overriding_member
+// ignore_for_file: strict_raw_type, inference_failure_on_untyped_parameter
+
+part of 'console.dart';
+
+class GameActionMapper extends EnumMapper<GameAction> {
+  GameActionMapper._();
+
+  static GameActionMapper? _instance;
+  static GameActionMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = GameActionMapper._());
+    }
+    return _instance!;
+  }
+
+  static GameAction fromValue(dynamic value) {
+    ensureInitialized();
+    return MapperContainer.globals.fromValue(value);
+  }
+
+  @override
+  GameAction decode(dynamic value) {
+    switch (value) {
+      case r'openTutorial':
+        return GameAction.openTutorial;
+      case r'skipTutorial':
+        return GameAction.skipTutorial;
+      case r'prepareRounds':
+        return GameAction.prepareRounds;
+      case r'startRound':
+        return GameAction.startRound;
+      case r'pauseRound':
+        return GameAction.pauseRound;
+      case r'resumeRound':
+        return GameAction.resumeRound;
+      case r'extendRound':
+        return GameAction.extendRound;
+      case r'endRound':
+        return GameAction.endRound;
+      case r'startNextRound':
+        return GameAction.startNextRound;
+      case r'repeatRound':
+        return GameAction.repeatRound;
+      case r'endGame':
+        return GameAction.endGame;
+      default:
+        throw MapperException.unknownEnumValue(value);
+    }
+  }
+
+  @override
+  dynamic encode(GameAction self) {
+    switch (self) {
+      case GameAction.openTutorial:
+        return r'openTutorial';
+      case GameAction.skipTutorial:
+        return r'skipTutorial';
+      case GameAction.prepareRounds:
+        return r'prepareRounds';
+      case GameAction.startRound:
+        return r'startRound';
+      case GameAction.pauseRound:
+        return r'pauseRound';
+      case GameAction.resumeRound:
+        return r'resumeRound';
+      case GameAction.extendRound:
+        return r'extendRound';
+      case GameAction.endRound:
+        return r'endRound';
+      case GameAction.startNextRound:
+        return r'startNextRound';
+      case GameAction.repeatRound:
+        return r'repeatRound';
+      case GameAction.endGame:
+        return r'endGame';
+    }
+  }
+}
+
+extension GameActionMapperExtension on GameAction {
+  String toValue() {
+    GameActionMapper.ensureInitialized();
+    return MapperContainer.globals.toValue<GameAction>(this) as String;
+  }
+}
+
+class ConsoleLoginRequestMapper extends ClassMapperBase<ConsoleLoginRequest> {
+  ConsoleLoginRequestMapper._();
+
+  static ConsoleLoginRequestMapper? _instance;
+  static ConsoleLoginRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ConsoleLoginRequestMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ConsoleLoginRequest';
+
+  static String _$password(ConsoleLoginRequest v) => v.password;
+  static const Field<ConsoleLoginRequest, String> _f$password = Field(
+    'password',
+    _$password,
+  );
+
+  @override
+  final MappableFields<ConsoleLoginRequest> fields = const {
+    #password: _f$password,
+  };
+
+  static ConsoleLoginRequest _instantiate(DecodingData data) {
+    return ConsoleLoginRequest(data.dec(_f$password));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ConsoleLoginRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ConsoleLoginRequest>(map);
+  }
+
+  static ConsoleLoginRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<ConsoleLoginRequest>(json);
+  }
+}
+
+mixin ConsoleLoginRequestMappable {
+  String toJson() {
+    return ConsoleLoginRequestMapper.ensureInitialized()
+        .encodeJson<ConsoleLoginRequest>(this as ConsoleLoginRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return ConsoleLoginRequestMapper.ensureInitialized()
+        .encodeMap<ConsoleLoginRequest>(this as ConsoleLoginRequest);
+  }
+
+  ConsoleLoginRequestCopyWith<
+    ConsoleLoginRequest,
+    ConsoleLoginRequest,
+    ConsoleLoginRequest
+  >
+  get copyWith =>
+      _ConsoleLoginRequestCopyWithImpl<
+        ConsoleLoginRequest,
+        ConsoleLoginRequest
+      >(this as ConsoleLoginRequest, $identity, $identity);
+  @override
+  String toString() {
+    return ConsoleLoginRequestMapper.ensureInitialized().stringifyValue(
+      this as ConsoleLoginRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ConsoleLoginRequestMapper.ensureInitialized().equalsValue(
+      this as ConsoleLoginRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ConsoleLoginRequestMapper.ensureInitialized().hashValue(
+      this as ConsoleLoginRequest,
+    );
+  }
+}
+
+extension ConsoleLoginRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ConsoleLoginRequest, $Out> {
+  ConsoleLoginRequestCopyWith<$R, ConsoleLoginRequest, $Out>
+  get $asConsoleLoginRequest => $base.as(
+    (v, t, t2) => _ConsoleLoginRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class ConsoleLoginRequestCopyWith<
+  $R,
+  $In extends ConsoleLoginRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? password});
+  ConsoleLoginRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _ConsoleLoginRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ConsoleLoginRequest, $Out>
+    implements ConsoleLoginRequestCopyWith<$R, ConsoleLoginRequest, $Out> {
+  _ConsoleLoginRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ConsoleLoginRequest> $mapper =
+      ConsoleLoginRequestMapper.ensureInitialized();
+  @override
+  $R call({String? password}) =>
+      $apply(FieldCopyWithData({if (password != null) #password: password}));
+  @override
+  ConsoleLoginRequest $make(CopyWithData data) =>
+      ConsoleLoginRequest(data.get(#password, or: $value.password));
+
+  @override
+  ConsoleLoginRequestCopyWith<$R2, ConsoleLoginRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _ConsoleLoginRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ConsoleSessionMapper extends ClassMapperBase<ConsoleSession> {
+  ConsoleSessionMapper._();
+
+  static ConsoleSessionMapper? _instance;
+  static ConsoleSessionMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ConsoleSessionMapper._());
+      ConsoleViewMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ConsoleSession';
+
+  static String _$token(ConsoleSession v) => v.token;
+  static const Field<ConsoleSession, String> _f$token = Field('token', _$token);
+  static ConsoleView _$view(ConsoleSession v) => v.view;
+  static const Field<ConsoleSession, ConsoleView> _f$view = Field(
+    'view',
+    _$view,
+  );
+
+  @override
+  final MappableFields<ConsoleSession> fields = const {
+    #token: _f$token,
+    #view: _f$view,
+  };
+
+  static ConsoleSession _instantiate(DecodingData data) {
+    return ConsoleSession(token: data.dec(_f$token), view: data.dec(_f$view));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ConsoleSession fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ConsoleSession>(map);
+  }
+
+  static ConsoleSession fromJson(String json) {
+    return ensureInitialized().decodeJson<ConsoleSession>(json);
+  }
+}
+
+mixin ConsoleSessionMappable {
+  String toJson() {
+    return ConsoleSessionMapper.ensureInitialized().encodeJson<ConsoleSession>(
+      this as ConsoleSession,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return ConsoleSessionMapper.ensureInitialized().encodeMap<ConsoleSession>(
+      this as ConsoleSession,
+    );
+  }
+
+  ConsoleSessionCopyWith<ConsoleSession, ConsoleSession, ConsoleSession>
+  get copyWith => _ConsoleSessionCopyWithImpl<ConsoleSession, ConsoleSession>(
+    this as ConsoleSession,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return ConsoleSessionMapper.ensureInitialized().stringifyValue(
+      this as ConsoleSession,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ConsoleSessionMapper.ensureInitialized().equalsValue(
+      this as ConsoleSession,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ConsoleSessionMapper.ensureInitialized().hashValue(
+      this as ConsoleSession,
+    );
+  }
+}
+
+extension ConsoleSessionValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ConsoleSession, $Out> {
+  ConsoleSessionCopyWith<$R, ConsoleSession, $Out> get $asConsoleSession =>
+      $base.as((v, t, t2) => _ConsoleSessionCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class ConsoleSessionCopyWith<$R, $In extends ConsoleSession, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ConsoleViewCopyWith<$R, ConsoleView, ConsoleView> get view;
+  $R call({String? token, ConsoleView? view});
+  ConsoleSessionCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _ConsoleSessionCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ConsoleSession, $Out>
+    implements ConsoleSessionCopyWith<$R, ConsoleSession, $Out> {
+  _ConsoleSessionCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ConsoleSession> $mapper =
+      ConsoleSessionMapper.ensureInitialized();
+  @override
+  ConsoleViewCopyWith<$R, ConsoleView, ConsoleView> get view =>
+      $value.view.copyWith.$chain((v) => call(view: v));
+  @override
+  $R call({String? token, ConsoleView? view}) => $apply(
+    FieldCopyWithData({
+      if (token != null) #token: token,
+      if (view != null) #view: view,
+    }),
+  );
+  @override
+  ConsoleSession $make(CopyWithData data) => ConsoleSession(
+    token: data.get(#token, or: $value.token),
+    view: data.get(#view, or: $value.view),
+  );
+
+  @override
+  ConsoleSessionCopyWith<$R2, ConsoleSession, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _ConsoleSessionCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
+  ConsoleViewMapper._();
+
+  static ConsoleViewMapper? _instance;
+  static ConsoleViewMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ConsoleViewMapper._());
+      GameStatusMapper.ensureInitialized();
+      GameActionMapper.ensureInitialized();
+      CompanySummaryMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ConsoleView';
+
+  static GameStatus _$game(ConsoleView v) => v.game;
+  static const Field<ConsoleView, GameStatus> _f$game = Field('game', _$game);
+  static List<GameAction> _$possibleActions(ConsoleView v) => v.possibleActions;
+  static const Field<ConsoleView, List<GameAction>> _f$possibleActions = Field(
+    'possibleActions',
+    _$possibleActions,
+  );
+  static List<String> _$gameAddresses(ConsoleView v) => v.gameAddresses;
+  static const Field<ConsoleView, List<String>> _f$gameAddresses = Field(
+    'gameAddresses',
+    _$gameAddresses,
+  );
+  static String _$selectedAddress(ConsoleView v) => v.selectedAddress;
+  static const Field<ConsoleView, String> _f$selectedAddress = Field(
+    'selectedAddress',
+    _$selectedAddress,
+  );
+  static List<CompanySummary> _$companies(ConsoleView v) => v.companies;
+  static const Field<ConsoleView, List<CompanySummary>> _f$companies = Field(
+    'companies',
+    _$companies,
+  );
+
+  @override
+  final MappableFields<ConsoleView> fields = const {
+    #game: _f$game,
+    #possibleActions: _f$possibleActions,
+    #gameAddresses: _f$gameAddresses,
+    #selectedAddress: _f$selectedAddress,
+    #companies: _f$companies,
+  };
+
+  static ConsoleView _instantiate(DecodingData data) {
+    return ConsoleView(
+      game: data.dec(_f$game),
+      possibleActions: data.dec(_f$possibleActions),
+      gameAddresses: data.dec(_f$gameAddresses),
+      selectedAddress: data.dec(_f$selectedAddress),
+      companies: data.dec(_f$companies),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ConsoleView fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ConsoleView>(map);
+  }
+
+  static ConsoleView fromJson(String json) {
+    return ensureInitialized().decodeJson<ConsoleView>(json);
+  }
+}
+
+mixin ConsoleViewMappable {
+  String toJson() {
+    return ConsoleViewMapper.ensureInitialized().encodeJson<ConsoleView>(
+      this as ConsoleView,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return ConsoleViewMapper.ensureInitialized().encodeMap<ConsoleView>(
+      this as ConsoleView,
+    );
+  }
+
+  ConsoleViewCopyWith<ConsoleView, ConsoleView, ConsoleView> get copyWith =>
+      _ConsoleViewCopyWithImpl<ConsoleView, ConsoleView>(
+        this as ConsoleView,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return ConsoleViewMapper.ensureInitialized().stringifyValue(
+      this as ConsoleView,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ConsoleViewMapper.ensureInitialized().equalsValue(
+      this as ConsoleView,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ConsoleViewMapper.ensureInitialized().hashValue(this as ConsoleView);
+  }
+}
+
+extension ConsoleViewValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ConsoleView, $Out> {
+  ConsoleViewCopyWith<$R, ConsoleView, $Out> get $asConsoleView =>
+      $base.as((v, t, t2) => _ConsoleViewCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  GameStatusCopyWith<$R, GameStatus, GameStatus> get game;
+  ListCopyWith<$R, GameAction, ObjectCopyWith<$R, GameAction, GameAction>>
+  get possibleActions;
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>
+  get gameAddresses;
+  ListCopyWith<
+    $R,
+    CompanySummary,
+    CompanySummaryCopyWith<$R, CompanySummary, CompanySummary>
+  >
+  get companies;
+  $R call({
+    GameStatus? game,
+    List<GameAction>? possibleActions,
+    List<String>? gameAddresses,
+    String? selectedAddress,
+    List<CompanySummary>? companies,
+  });
+  ConsoleViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _ConsoleViewCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ConsoleView, $Out>
+    implements ConsoleViewCopyWith<$R, ConsoleView, $Out> {
+  _ConsoleViewCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ConsoleView> $mapper =
+      ConsoleViewMapper.ensureInitialized();
+  @override
+  GameStatusCopyWith<$R, GameStatus, GameStatus> get game =>
+      $value.game.copyWith.$chain((v) => call(game: v));
+  @override
+  ListCopyWith<$R, GameAction, ObjectCopyWith<$R, GameAction, GameAction>>
+  get possibleActions => ListCopyWith(
+    $value.possibleActions,
+    (v, t) => ObjectCopyWith(v, $identity, t),
+    (v) => call(possibleActions: v),
+  );
+  @override
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>
+  get gameAddresses => ListCopyWith(
+    $value.gameAddresses,
+    (v, t) => ObjectCopyWith(v, $identity, t),
+    (v) => call(gameAddresses: v),
+  );
+  @override
+  ListCopyWith<
+    $R,
+    CompanySummary,
+    CompanySummaryCopyWith<$R, CompanySummary, CompanySummary>
+  >
+  get companies => ListCopyWith(
+    $value.companies,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(companies: v),
+  );
+  @override
+  $R call({
+    GameStatus? game,
+    List<GameAction>? possibleActions,
+    List<String>? gameAddresses,
+    String? selectedAddress,
+    List<CompanySummary>? companies,
+  }) => $apply(
+    FieldCopyWithData({
+      if (game != null) #game: game,
+      if (possibleActions != null) #possibleActions: possibleActions,
+      if (gameAddresses != null) #gameAddresses: gameAddresses,
+      if (selectedAddress != null) #selectedAddress: selectedAddress,
+      if (companies != null) #companies: companies,
+    }),
+  );
+  @override
+  ConsoleView $make(CopyWithData data) => ConsoleView(
+    game: data.get(#game, or: $value.game),
+    possibleActions: data.get(#possibleActions, or: $value.possibleActions),
+    gameAddresses: data.get(#gameAddresses, or: $value.gameAddresses),
+    selectedAddress: data.get(#selectedAddress, or: $value.selectedAddress),
+    companies: data.get(#companies, or: $value.companies),
+  );
+
+  @override
+  ConsoleViewCopyWith<$R2, ConsoleView, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _ConsoleViewCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
+  GameActionRequestMapper._();
+
+  static GameActionRequestMapper? _instance;
+  static GameActionRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = GameActionRequestMapper._());
+      GameActionMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'GameActionRequest';
+
+  static GameAction _$action(GameActionRequest v) => v.action;
+  static const Field<GameActionRequest, GameAction> _f$action = Field(
+    'action',
+    _$action,
+  );
+
+  @override
+  final MappableFields<GameActionRequest> fields = const {#action: _f$action};
+
+  static GameActionRequest _instantiate(DecodingData data) {
+    return GameActionRequest(data.dec(_f$action));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static GameActionRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<GameActionRequest>(map);
+  }
+
+  static GameActionRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<GameActionRequest>(json);
+  }
+}
+
+mixin GameActionRequestMappable {
+  String toJson() {
+    return GameActionRequestMapper.ensureInitialized()
+        .encodeJson<GameActionRequest>(this as GameActionRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return GameActionRequestMapper.ensureInitialized()
+        .encodeMap<GameActionRequest>(this as GameActionRequest);
+  }
+
+  GameActionRequestCopyWith<
+    GameActionRequest,
+    GameActionRequest,
+    GameActionRequest
+  >
+  get copyWith =>
+      _GameActionRequestCopyWithImpl<GameActionRequest, GameActionRequest>(
+        this as GameActionRequest,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return GameActionRequestMapper.ensureInitialized().stringifyValue(
+      this as GameActionRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return GameActionRequestMapper.ensureInitialized().equalsValue(
+      this as GameActionRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return GameActionRequestMapper.ensureInitialized().hashValue(
+      this as GameActionRequest,
+    );
+  }
+}
+
+extension GameActionRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, GameActionRequest, $Out> {
+  GameActionRequestCopyWith<$R, GameActionRequest, $Out>
+  get $asGameActionRequest => $base.as(
+    (v, t, t2) => _GameActionRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class GameActionRequestCopyWith<
+  $R,
+  $In extends GameActionRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({GameAction? action});
+  GameActionRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _GameActionRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, GameActionRequest, $Out>
+    implements GameActionRequestCopyWith<$R, GameActionRequest, $Out> {
+  _GameActionRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<GameActionRequest> $mapper =
+      GameActionRequestMapper.ensureInitialized();
+  @override
+  $R call({GameAction? action}) =>
+      $apply(FieldCopyWithData({if (action != null) #action: action}));
+  @override
+  GameActionRequest $make(CopyWithData data) =>
+      GameActionRequest(data.get(#action, or: $value.action));
+
+  @override
+  GameActionRequestCopyWith<$R2, GameActionRequest, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _GameActionRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class SelectAddressRequestMapper extends ClassMapperBase<SelectAddressRequest> {
+  SelectAddressRequestMapper._();
+
+  static SelectAddressRequestMapper? _instance;
+  static SelectAddressRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = SelectAddressRequestMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'SelectAddressRequest';
+
+  static String _$address(SelectAddressRequest v) => v.address;
+  static const Field<SelectAddressRequest, String> _f$address = Field(
+    'address',
+    _$address,
+  );
+
+  @override
+  final MappableFields<SelectAddressRequest> fields = const {
+    #address: _f$address,
+  };
+
+  static SelectAddressRequest _instantiate(DecodingData data) {
+    return SelectAddressRequest(data.dec(_f$address));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static SelectAddressRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<SelectAddressRequest>(map);
+  }
+
+  static SelectAddressRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<SelectAddressRequest>(json);
+  }
+}
+
+mixin SelectAddressRequestMappable {
+  String toJson() {
+    return SelectAddressRequestMapper.ensureInitialized()
+        .encodeJson<SelectAddressRequest>(this as SelectAddressRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return SelectAddressRequestMapper.ensureInitialized()
+        .encodeMap<SelectAddressRequest>(this as SelectAddressRequest);
+  }
+
+  SelectAddressRequestCopyWith<
+    SelectAddressRequest,
+    SelectAddressRequest,
+    SelectAddressRequest
+  >
+  get copyWith =>
+      _SelectAddressRequestCopyWithImpl<
+        SelectAddressRequest,
+        SelectAddressRequest
+      >(this as SelectAddressRequest, $identity, $identity);
+  @override
+  String toString() {
+    return SelectAddressRequestMapper.ensureInitialized().stringifyValue(
+      this as SelectAddressRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return SelectAddressRequestMapper.ensureInitialized().equalsValue(
+      this as SelectAddressRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return SelectAddressRequestMapper.ensureInitialized().hashValue(
+      this as SelectAddressRequest,
+    );
+  }
+}
+
+extension SelectAddressRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, SelectAddressRequest, $Out> {
+  SelectAddressRequestCopyWith<$R, SelectAddressRequest, $Out>
+  get $asSelectAddressRequest => $base.as(
+    (v, t, t2) => _SelectAddressRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class SelectAddressRequestCopyWith<
+  $R,
+  $In extends SelectAddressRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? address});
+  SelectAddressRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _SelectAddressRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, SelectAddressRequest, $Out>
+    implements SelectAddressRequestCopyWith<$R, SelectAddressRequest, $Out> {
+  _SelectAddressRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<SelectAddressRequest> $mapper =
+      SelectAddressRequestMapper.ensureInitialized();
+  @override
+  $R call({String? address}) =>
+      $apply(FieldCopyWithData({if (address != null) #address: address}));
+  @override
+  SelectAddressRequest $make(CopyWithData data) =>
+      SelectAddressRequest(data.get(#address, or: $value.address));
+
+  @override
+  SelectAddressRequestCopyWith<$R2, SelectAddressRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _SelectAddressRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+

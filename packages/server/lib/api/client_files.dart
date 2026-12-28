@@ -30,7 +30,7 @@ Handler clientFilesHandler(String directory) {
 }
 
 /// Starts an HTTP server for [handler] that compresses with gzip.
-Future<HttpServer> serveClient(
+Future<HttpServer> serveCompressed(
   Handler handler,
   InternetAddress address,
   int port,

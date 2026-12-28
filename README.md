@@ -188,4 +188,16 @@ Befehle im Projektordner; einmal zu Beginn `dart pub get`:
 | `dart run melos run test` | Tests aller Pakete, die einen Ordner `test/` haben |
 | `dart run melos run build:client` | Client bauen, ohne Abhängigkeit vom Internet beim Spielen |
 | `dart run melos run build:server` | Server als Programmordner bauen |
-| `dart run melos run start` | Server mit dem gebauten Client starten, http://localhost:4211 (anderer Port: `--port`, direkt am Programm in `packages/server`) |
+| `dart run melos run start` | Server mit dem gebauten Client starten, http://localhost:4211; Startoptionen dahinter nach `--`, z. B. `dart run melos run start -- --port 4212` |
+
+Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion und Leitstand und das Kennwort für den Leitstand aus und öffnet den Leitstand im Standardbrowser. Beendet wird er mit Strg+C; der Spielstand liegt nur im Arbeitsspeicher und ist dann verloren.
+
+| Startoption | Wirkung | Voreinstellung |
+|---|---|---|
+| `--port <Zahl>` | Port des Servers | 4211 |
+| `--password <Kennwort>` | Kennwort für den Leitstand | bei jedem Start neu erzeugt |
+| `--no-open` | den Leitstand nicht im Browser öffnen | wird geöffnet |
+| `--client-dir <Ordner>` | Ordner mit dem gebauten Client | `../client/build/web` |
+| `--downloads-dir <Ordner>` | Ordner mit dem XCA-Paket; angeboten wird die erste ZIP-Datei darin | `downloads` |
+
+Relative Ordner gelten ab dem Ordner, in dem der Server gestartet wird; mit melos ist das `packages/server`.

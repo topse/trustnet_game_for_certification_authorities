@@ -1,0 +1,117 @@
+import 'dart:io';
+
+import 'package:dart_mappable/dart_mappable.dart';
+import 'package:shelf/shelf.dart';
+import 'package:shelf_router/shelf_router.dart';
+import 'package:trustnet_shared/trustnet_shared.dart';
+
+import '../application/game_service.dart';
+import '../domain/game/refusal.dart';
+import 'live_channel.dart';
+import 'xca_download.dart';
+
+/// Everything the server answers: the interface under `/api`, the XCA package
+/// and, for all other paths, the client.
+Handler trustnetHandler({
+  required GameService service,
+  required String downloadsDir,
+  required Handler client,
+}) {
+  final routes = Router(notFoundHandler: client)
+    ..get(ApiPaths.joinOptions, (Request request) {
+      final options = JoinOptions(
+        xcaAvailable: xcaPackage(downloadsDir) != null,
+      );
+      return _json(options.toJson());
+    })
+    ..get(ApiPaths.xcaDownload, (Request request) => xcaDownload(downloadsDir))
+    ..post(ApiPaths.companies, (Request request) async {
+      final body = await _read(request, FoundCompanyRequestMapper.fromJson);
+      return _json(service.found(body.name).toJson());
+    })
+    ..post(ApiPaths.joinCompany, (Request request) async {
+      final body = await _read(request, JoinCompanyRequestMapper.fromJson);
+      return _json(service.join(body.joinCode).toJson());
+    })
+    ..get(
+      ApiPaths.company,
+      (Request request) => _json(service.companyView(_token(request)).toJson()),
+    )
+    ..get(
+      ApiPaths.projection,
+      (Request request) => _json(service.projectionView().toJson()),
+    )
+    ..post(ApiPaths.consoleLogin, (Request request) async {
+      final body = await _read(request, ConsoleLoginRequestMapper.fromJson);
+      return _json(service.logInToConsole(body.password).toJson());
+    })
+    ..get(
+      ApiPaths.console,
+      (Request request) => _json(service.consoleView(_token(request)).toJson()),
+    )
+    ..post(ApiPaths.consoleAction, (Request request) async {
+      final body = await _read(request, GameActionRequestMapper.fromJson);
+      return _json(service.act(_token(request), body.action).toJson());
+    })
+    ..post(ApiPaths.consoleAddress, (Request request) async {
+      final body = await _read(request, SelectAddressRequestMapper.fromJson);
+      return _json(
+        service.selectAddress(_token(request), body.address).toJson(),
+      );
+    })
+    ..get(ApiPaths.live, liveChannel(service))
+    // Without these, unknown paths of the interface would reach the client.
+    ..all('/api', _notFound)
+    ..all('/api/<rest|.*>', _notFound);
+
+  return const Pipeline().addMiddleware(_interface).addHandler(routes.call);
+}
+
+Response _notFound(Request request) => Response.notFound('Not found');
+
+/// Turns refusals into answers and keeps the interface out of every cache.
+Handler _interface(Handler inner) => (request) async {
+  Response response;
+  try {
+    response = await inner(request);
+  } on Refusal catch (refusal) {
+    response = _json(
+      ApiError(refusal.code).toJson(),
+      status: switch (refusal.code) {
+        ApiErrorCode.unauthorized || ApiErrorCode.wrongPassword => 401,
+        ApiErrorCode.actionNotPossible => 409,
+        _ => 400,
+      },
+    );
+  }
+  final segments = request.url.pathSegments;
+  if (segments.firstOrNull != 'api') return response;
+  return response.change(headers: {'cache-control': 'no-store'});
+};
+
+/// Reads the body as one of the interface's data types.
+Future<T> _read<T>(Request request, T Function(String) decode) async {
+  try {
+    return decode(await request.readAsString());
+  } on FormatException {
+    throw const Refusal(ApiErrorCode.invalidRequest);
+  } on MapperException {
+    throw const Refusal(ApiErrorCode.invalidRequest);
+    // Valid JSON of the wrong kind fails as a cast.
+    // ignore: avoid_catching_errors
+  } on TypeError {
+    throw const Refusal(ApiErrorCode.invalidRequest);
+  }
+}
+
+String? _token(Request request) {
+  final header = request.headers[HttpHeaders.authorizationHeader];
+  if (header == null || !header.startsWith('Bearer ')) return null;
+  return header.substring('Bearer '.length);
+}
+
+Response _json(String body, {int status = 200}) => Response(
+  status,
+  body: body,
+  headers: {'content-type': 'application/json; charset=utf-8'},
+);

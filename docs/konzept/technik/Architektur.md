@@ -26,7 +26,8 @@
 | Kryptografie | Paket `pointycastle` für RSA und SHA-256, dazu ein eigenes Modul für den Aufbau und das Zerlegen von Zertifikaten, Anträgen und Sperrlisten (§7.2) | reines Dart; kein Aufruf externer Programme im Spielbetrieb |
 | Speicher | SQLite über das Paket `drift` | eine Datei, kein eigener Dienst; Tabellen und Abfragen sind typgeprüft, Schemaänderungen laufen über Migrationen |
 | Live-Kanal | WebSocket, mit Abfrage in Abständen als Ersatz | Schulnetze blockieren WebSockets gelegentlich |
-| Client | Flutter Web | dieselbe Sprache wie der Server; Datentypen der Schnittstelle werden geteilt |
+| Client | Flutter Web, Zustand mit `watch_it` | dieselbe Sprache wie der Server; Datentypen der Schnittstelle werden geteilt; `watch_it` benutzt der Auftraggeber auch in seinen anderen Projekten |
+| Schnittstelle | JSON, Datentypen mit `dart_mappable` | Umwandlung wird erzeugt statt von Hand geschrieben |
 
 **Grund für den Wechsel:** Der Auftraggeber pflegt den Code selbst und arbeitet mit Dart und Flutter. Preis dafür: Für Zertifikate gibt es in Dart keine so vollständige Bibliothek wie `cryptography` in Python; das eigene Modul (§7.2) muss deshalb besonders gründlich getestet werden. Ein Versuch am 28.12.2026 hat gezeigt, dass der Weg trägt: Root, Firmen-CA mit Namensbeschränkung, Kundenzertifikat und Sperrliste aus Dart wurden von OpenSSL angenommen.
 
@@ -117,9 +118,7 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
     │   │   │   └── scoring/        # Wertungsfälle, Punkte, Netzvertrauen
     │   │   ├── application/        # Anwendungsfälle: beitreten, Urteil abgeben, Runde starten …
     │   │   ├── infrastructure/
-    │   │   │   ├── persistence/    # SQLite mit Drift
-    │   │   │   ├── clock.dart      # Uhr (austauschbar für Tests)
-    │   │   │   └── random.dart     # Zufall (mit festem Startwert für Tests)
+    │   │   │   └── persistence/    # SQLite mit Drift
     │   │   └── api/                # HTTP-Schnittstelle, Live-Kanal, Auslieferung des Clients
     │   ├── config/                 # Konfigurationsdatei mit allen Zahlenwerten
     │   └── test/
@@ -140,7 +139,7 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
 
 **Sprache im Code:** Bezeichner auf Englisch. Die Zuordnung der deutschen Fachbegriffe zu den Namen im Code steht verbindlich in [`../../../GLOSSARY.md`](../../../GLOSSARY.md). Texte für Lernende auf Deutsch, an einer Stelle gesammelt (Katalog und eine Textdatei für die Oberfläche).
 
-**Uhr und Zufall** werden überall als Abhängigkeit hereingereicht, nie direkt aufgerufen. Nur so lassen sich Fristen, Eilmeldungen und die Vorgangsauswahl testen.
+**Uhr und Zufall** werden überall als Abhängigkeit hereingereicht, nie direkt aufgerufen: `Clock` aus dem Paket `clock` und `Random` aus `dart:math`. Nur so lassen sich Fristen, Eilmeldungen und die Vorgangsauswahl testen.
 
 ---
 
@@ -202,7 +201,7 @@ Erläuterungen:
 | Projektion | Stand abrufen |
 | Leitstand | Zustandswechsel · Einstellungen · Übersicht je Firma · Firma anhalten und fortsetzen · Betriebsaufnahme zurücksetzen · neues Spiel |
 
-**Live-Kanal:** Der Server meldet den Clients, *dass* sich etwas geändert hat (zum Beispiel „Firmenpult geändert", „Spielzustand geändert", „Verzeichnis geändert"); der Client ruft daraufhin den Stand neu ab. Das hält den Live-Kanal einfach und macht den Ersatz durch regelmäßiges Abfragen (alle 2 Sekunden) gleichwertig.
+**Live-Kanal:** Der Server meldet den Clients nur, *dass* sich etwas geändert hat, ohne Inhalt; der Client ruft daraufhin seinen Stand neu ab. Die Pfade und Datentypen stehen in `packages/shared`. Restzeiten überträgt der Server als Dauer, nicht als Uhrzeit, weil die Uhren der Schülerrechner falsch gehen können. Bei Ablehnung schickt er eine Kennung; den Text dazu kennt der Client. Das hält den Live-Kanal einfach und macht den Ersatz durch regelmäßiges Abfragen (alle 2 Sekunden) gleichwertig.
 
 ---
 
@@ -338,4 +337,4 @@ Diese Punkte lassen sich nur am echten System klären. Sie sind vor oder währen
 | WebSocket im Schulnetz | Funktioniert der Live-Kanal, oder greift der Ersatz? | Live-Kanal |
 | Auslieferung | `dart build cli` erzeugt einen Programmordner (Programm und SQLite-Bibliothek), dazu kommen der gebaute Client und die Konfiguration. Zu klären: Startet er auf dem Lehrerrechner ohne Warnung von Windows oder Virenschutz? | letzter Meilenstein |
 | Flutter im Schulnetz | Am Entwicklungsrechner geklärt (28.12.2026): Der Client lädt über HTTP unter der Netzwerkadresse und stellt keine Anfrage an fremde Server, auch nicht bei Zeichen, die in den Schriften fehlen. Der erste Aufruf überträgt komprimiert etwa 4 MB; 35 gleichzeitige erste Aufrufe hat der Server am selben Rechner in etwa 13 Sekunden bedient, ohne das Netz mitzumessen. Offen: Verhalten und Dauer auf Schülerrechnern im Schulnetz. | M1 |
-| Bedienung in Flutter Web | Geklärt (28.12.2026): Text lässt sich markieren; der PEM-Text erscheint vollständig markiert im Textfeld; Datei auswählen, hineinziehen und herunterladen funktionieren, mit nachgestellten Dateien geprüft. **Geht nicht:** Markierten Fließtext kopiert Flutter nur über `navigator.clipboard`, und das gibt es über HTTP nicht; Strg+C bleibt dort ohne Wirkung. Offen: ein Ersatz dafür; Strg+C und Strg+V in Textfeldern und echte Dateien von Hand; „Bewegung verringern". | M1; [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1, §5 |
+| Bedienung in Flutter Web | Geklärt (28.12.2026): Text lässt sich markieren; der PEM-Text erscheint vollständig markiert im Textfeld; Datei auswählen, hineinziehen und herunterladen funktionieren, mit nachgestellten Dateien geprüft. Markierten Fließtext kopiert Flutter selbst nur über `navigator.clipboard`, und das gibt es über HTTP nicht; deshalb steht kopierbarer Text im Client immer in `CopyableArea`, das über das Paket `pasteboard` kopiert. Auf Handys und Tablets fehlt dieser Ersatz noch. Offen: Strg+C und Strg+V und echte Dateien von Hand; „Bewegung verringern". | M1; [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1, §5 |

@@ -3,3 +3,10 @@
 /// Everything in this package is delivered to every browser. Catalog, checking
 /// logic, expected verdicts and solutions belong in `trustnet_server`.
 library;
+
+export 'src/api_error.dart';
+export 'src/api_paths.dart';
+export 'src/company.dart';
+export 'src/console.dart';
+export 'src/game_status.dart';
+export 'src/projection.dart';

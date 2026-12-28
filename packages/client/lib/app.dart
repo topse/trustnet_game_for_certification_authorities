@@ -1,7 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'pages/not_found_page.dart';
+import 'pages/placeholder_page.dart';
+import 'pages/start_page.dart';
 import 'probe/probe_page.dart';
+import 'theme/theme.dart';
 
 /// The app with its routes. The server delivers the same paths
 /// (api/client_files.dart).
@@ -15,16 +19,24 @@ class TrustNetApp extends StatefulWidget {
 class _TrustNetAppState extends State<TrustNetApp> {
   final _router = GoRouter(
     routes: [
+      GoRoute(path: '/', builder: (context, state) => const StartPage()),
       GoRoute(
-        path: '/',
-        builder: (context, state) =>
-            const Scaffold(body: Center(child: Text('TrustNet'))),
+        path: '/projektion',
+        builder: (context, state) => Theme(
+          data: appTheme(projection: true),
+          child: const PlaceholderPage(title: 'Projektion'),
+        ),
+      ),
+      GoRoute(
+        path: '/leitstand',
+        builder: (context, state) => const PlaceholderPage(title: 'Leitstand'),
       ),
       GoRoute(
         path: '/pruefseite',
         builder: (context, state) => const ProbePage(),
       ),
     ],
+    errorBuilder: (context, state) => const NotFoundPage(),
   );
 
   @override
@@ -37,7 +49,10 @@ class _TrustNetAppState extends State<TrustNetApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'TrustNet',
-      theme: ThemeData(fontFamily: 'Roboto'),
+      theme: appTheme(),
+      themeAnimationStyle: AnimationStyle.noAnimation,
+      scrollBehavior: const AppScrollBehavior(),
+      debugShowCheckedModeBanner: false,
       routerConfig: _router,
     );
   }
