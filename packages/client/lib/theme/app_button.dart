@@ -45,6 +45,7 @@ class _AppButtonState extends State<AppButton> {
   bool _pressed = false;
   bool _hovered = false;
   bool _focused = false;
+  bool _hasFocus = false;
 
   bool get _enabled => widget.onPressed != null;
 
@@ -71,7 +72,9 @@ class _AppButtonState extends State<AppButton> {
         enabled: _enabled,
         onTap: widget.onPressed,
         child: FocusableActionDetector(
-          enabled: _enabled,
+          // A button that is disabled for a moment must not lose the focus.
+          enabled: _enabled || _hasFocus,
+          onFocusChange: (value) => setState(() => _hasFocus = value),
           focusNode: widget.focusNode,
           autofocus: widget.autofocus,
           mouseCursor: _enabled

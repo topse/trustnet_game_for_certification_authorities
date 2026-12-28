@@ -1,0 +1,109 @@
+import 'package:trustnet_shared/trustnet_shared.dart';
+
+import '../server/api_client.dart';
+
+/// The German texts of the console.
+abstract final class ConsoleTexts {
+  static const title = 'Leitstand';
+  static const loading = 'Wird geladen …';
+
+  static const passwordLabel = 'Kennwort';
+  static const logIn = 'Anmelden';
+  static const sessionLost =
+      'Der Server kennt diese Anmeldung nicht mehr, er wurde wohl neu '
+      'gestartet. Melde dich neu an.';
+
+  static String state(GameState state) =>
+      'Zustand: ${switch (state) {
+        GameState.lobby => 'Lobby',
+        GameState.tutorial => 'Tutorial',
+        GameState.ready => 'Bereit',
+        GameState.round => 'Runde',
+        GameState.settlement => 'Abrechnung',
+        GameState.ended => 'Ende',
+      }}';
+  static String round(int number, String topic) => 'Runde $number: $topic';
+  static const pause = 'Pause';
+  static const noActions = 'Das Spiel ist zu Ende.';
+
+  static String action(GameAction action, int? round) => switch (action) {
+    GameAction.openTutorial => 'Tutorial freigeben',
+    GameAction.skipTutorial => 'Tutorial überspringen',
+    GameAction.prepareRounds => 'Spielphase vorbereiten',
+    GameAction.startRound => 'Runde $round starten',
+    GameAction.pauseRound => 'Pausieren',
+    GameAction.resumeRound => 'Fortsetzen',
+    GameAction.extendRound => '+2 Minuten',
+    GameAction.endRound => 'Runde beenden',
+    GameAction.startNextRound => 'Nächste Runde',
+    GameAction.repeatRound => 'Runde wiederholen',
+    GameAction.endGame => 'Spiel beenden',
+  };
+
+  /// What an action that needs a confirmation leads to; null for the others.
+  static String? consequence(GameAction action, int? round) => switch (action) {
+    GameAction.endRound =>
+      'Die laufende Runde endet sofort und geht in die Abrechnung. Die '
+          'Restzeit verfällt.',
+    GameAction.repeatRound =>
+      'Runde $round startet sofort noch einmal von vorn. Punkte und Schaden '
+          'aus dem ersten Durchlauf bleiben bestehen.',
+    GameAction.endGame =>
+      'Das Spiel endet mit dem Endstand. Danach lässt sich keine Runde mehr '
+          'starten.',
+    GameAction.openTutorial ||
+    GameAction.skipTutorial ||
+    GameAction.prepareRounds ||
+    GameAction.startRound ||
+    GameAction.pauseRound ||
+    GameAction.resumeRound ||
+    GameAction.extendRound ||
+    GameAction.startNextRound => null,
+  };
+
+  static const cancel = 'Abbrechen';
+
+  static const projection = 'Projektion';
+  static const openProjection = 'Projektion öffnen';
+  static const gameAddress = 'Adresse des Spiels:';
+  static const chooseAddress = 'Welche Adresse zeigt die Projektion?';
+
+  static const searchAddresses = 'Adressen neu suchen';
+  static const noNetwork =
+      'Es wurde kein Netzwerk gefunden, die Lernenden können deshalb nicht '
+      'beitreten.';
+
+  static const companies = 'Firmen';
+  static const noCompanies = 'Noch keine Firma.';
+
+  static const info = 'Info';
+  static String version(String version) => 'TrustNet, Version $version';
+  static const licences = 'Lizenzen';
+  static const close = 'Schließen';
+
+  static String failure(ApiException failure) => switch (failure) {
+    NoConnectionException() =>
+      'Keine Verbindung zum Server. Prüfe, ob er läuft, und versuche es noch '
+          'einmal.',
+    RefusedException(:final code) => switch (code) {
+      ApiErrorCode.wrongPassword =>
+        'Das Kennwort stimmt nicht. Es steht im Fenster des Servers.',
+      ApiErrorCode.actionNotPossible =>
+        'Das geht gerade nicht mehr, der Spielstand hat sich geändert. Nimm '
+            'eine der Schaltflächen, die jetzt angeboten werden.',
+      ApiErrorCode.unknownAddress =>
+        'Unter dieser Adresse ist der Server nicht erreichbar. Wähle eine '
+            'andere.',
+      // The console sends nothing that could be refused this way.
+      ApiErrorCode.invalidRequest ||
+      ApiErrorCode.unauthorized ||
+      ApiErrorCode.companyNameLength ||
+      ApiErrorCode.companyNameReserved ||
+      ApiErrorCode.companyNameUnusable ||
+      ApiErrorCode.companyNameTaken ||
+      ApiErrorCode.unknownJoinCode =>
+        'Das hat nicht geklappt. Lade die Seite neu und versuche es noch '
+            'einmal.',
+    },
+  };
+}

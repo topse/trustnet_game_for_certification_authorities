@@ -127,6 +127,8 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
     │   │   ├── company/            # Firmenansicht
     │   │   ├── projection/         # Projektion
     │   │   ├── console/            # Leitstand
+    │   │   ├── server/             # Zugriff auf die Schnittstelle, Live-Aktualisierung
+    │   │   ├── platform/           # was nur im Browser geht
     │   │   └── theme/              # Palette, Schriften, Kanten, Grundelemente
     │   ├── fonts/                  # mitgelieferte Schriften mit Lizenztexten
     │   └── test/
@@ -201,7 +203,7 @@ Erläuterungen:
 | Projektion | Stand abrufen |
 | Leitstand | Zustandswechsel · Einstellungen · Übersicht je Firma · Firma anhalten und fortsetzen · Betriebsaufnahme zurücksetzen · neues Spiel |
 
-**Live-Kanal:** Der Server meldet den Clients nur, *dass* sich etwas geändert hat, ohne Inhalt; der Client ruft daraufhin seinen Stand neu ab. Die Pfade und Datentypen stehen in `packages/shared`. Restzeiten überträgt der Server als Dauer, nicht als Uhrzeit, weil die Uhren der Schülerrechner falsch gehen können. Bei Ablehnung schickt er eine Kennung; den Text dazu kennt der Client. Das hält den Live-Kanal einfach und macht den Ersatz durch regelmäßiges Abfragen (alle 2 Sekunden) gleichwertig.
+**Live-Kanal:** Der Server meldet den Clients nur, *dass* sich etwas geändert hat, ohne Inhalt; der Client ruft daraufhin seinen Stand neu ab. Die Pfade und Datentypen stehen in `packages/shared`. Restzeiten überträgt der Server als Dauer, nicht als Uhrzeit, weil die Uhren der Schülerrechner falsch gehen können. Bei Ablehnung schickt er eine Kennung; den Text dazu kennt der Client. Das hält den Live-Kanal einfach und macht den Ersatz durch regelmäßiges Abfragen (alle 2 Sekunden) gleichwertig. Weil ein Browser eine tote Verbindung nicht von einer ruhigen unterscheiden kann, sendet der Server dieselbe Meldung auch alle 15 Sekunden; bleibt sie 40 Sekunden aus, schließt der Client den Kanal, fragt ab und verbindet neu.
 
 ---
 

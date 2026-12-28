@@ -1,0 +1,273 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:trustnet_shared/trustnet_shared.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+final origin = Uri.parse('http://192.168.1.20:4211');
+
+const addresses = ['http://192.168.1.20:4211', 'http://10.0.0.5:4211'];
+
+const password = 'kennwort';
+
+GameStatus status(
+  GameState state, {
+  int number = 1,
+  Duration? remaining,
+  bool paused = false,
+}) => GameStatus(
+  state: state,
+  round: state == GameState.lobby || state == GameState.tutorial
+      ? null
+      : RoundStatus(
+          number: number,
+          topic: 'Kette und Vertrauensanker',
+          remaining: state == GameState.round
+              ? remaining ?? const Duration(minutes: 12)
+              : null,
+          paused: paused,
+        ),
+);
+
+/// Stands in for the server at the HTTP and the socket boundary.
+class FakeServer {
+  GameStatus game = status(GameState.lobby);
+  List<CompanySummary> companies = [];
+  List<GameAction> possibleActions = [
+    GameAction.openTutorial,
+    GameAction.skipTutorial,
+  ];
+  List<String> gameAddresses = [addresses.first];
+  String selectedAddress = addresses.first;
+
+  /// What the server finds when it looks for its addresses again.
+  List<String>? addressesInNetwork;
+  bool xcaAvailable = false;
+
+  /// Whether HTTP requests get through.
+  bool online = true;
+
+  /// Whether the live channel can be opened.
+  bool channelsWork = true;
+
+  /// Refuses the next request with this code.
+  ApiErrorCode? refuseNext;
+
+  /// Every request as "METHOD path".
+  final requests = <String>[];
+  final actions = <GameAction>[];
+  final channels = <FakeChannel>[];
+  final channelUris = <Uri>[];
+
+  /// The name of the company behind each token.
+  final companyTokens = <String, String>{};
+  final consoleTokens = <String>{};
+  final joinCodes = <String, String>{};
+
+  /// Holds back the answers to requests until completed.
+  Completer<void>? hold;
+
+  /// How long every answer takes, as in a slow network.
+  Duration? delay;
+
+  late final client = MockClient(_answer);
+
+  int get fetches => requests.where((r) => r.startsWith('GET ')).length;
+
+  WebSocketChannel openChannel(Uri uri) {
+    channelUris.add(uri);
+    final channel = FakeChannel(connects: channelsWork);
+    channels.add(channel);
+    return channel;
+  }
+
+  /// Tells every open channel that something changed.
+  void change() {
+    for (final channel in channels) {
+      channel.send();
+    }
+  }
+
+  void dropChannels() {
+    for (final channel in channels) {
+      channel.drop();
+    }
+  }
+
+  void addCompany(String name, {bool operational = false}) {
+    companies = [
+      ...companies,
+      CompanySummary(name: name, operational: operational),
+    ];
+  }
+
+  /// Founds a company as another device would, and returns its join code.
+  String found(String name) {
+    addCompany(name);
+    final code = '${482913 + joinCodes.length}';
+    joinCodes[code] = name;
+    return code;
+  }
+
+  /// Forgets all sessions, as a restart of the server does.
+  void restart() {
+    companyTokens.clear();
+    consoleTokens.clear();
+  }
+
+  CompanyView companyView(String name) {
+    final slug = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+    return CompanyView(
+      name: name,
+      slug: slug,
+      namespace: '$slug.trustnet.game',
+      joinCode: joinCodes.entries.firstWhere((e) => e.value == name).key,
+      game: game,
+    );
+  }
+
+  ConsoleView get consoleView => ConsoleView(
+    game: game,
+    possibleActions: possibleActions,
+    gameAddresses: gameAddresses,
+    selectedAddress: selectedAddress,
+    companies: companies,
+  );
+
+  Future<http.Response> _answer(http.Request request) async {
+    final path = request.url.path;
+    requests.add('${request.method} $path');
+    if (!online) throw http.ClientException('offline', request.url);
+
+    // The answer is fixed when the request arrives, however late it gets out.
+    final response = _respond(request);
+    await hold?.future;
+    if (delay case final delay?) await Future<void>.delayed(delay);
+    return response;
+  }
+
+  http.Response _respond(http.Request request) {
+    if (refuseNext case final code?) {
+      refuseNext = null;
+      return _refuse(code);
+    }
+    final body = request.body.isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(request.body) as Map<String, dynamic>;
+    final token = request.headers['authorization']?.replaceFirst('Bearer ', '');
+    final company = companyTokens[token];
+    final console = consoleTokens.contains(token);
+
+    switch ((request.method, request.url.path)) {
+      case ('GET', ApiPaths.joinOptions):
+        return _ok(JoinOptions(xcaAvailable: xcaAvailable).toJson());
+      case ('POST', ApiPaths.companies):
+        final name = body['name'] as String;
+        found(name);
+        return _session(name);
+      case ('POST', ApiPaths.joinCompany):
+        final name = joinCodes[body['joinCode']];
+        if (name == null) return _refuse(ApiErrorCode.unknownJoinCode);
+        return _session(name);
+      case ('GET', ApiPaths.company):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        return _ok(companyView(company).toJson());
+      case ('GET', ApiPaths.projection):
+        return _ok(
+          ProjectionView(
+            gameAddress: selectedAddress,
+            companies: companies,
+            game: game,
+          ).toJson(),
+        );
+      case ('POST', ApiPaths.consoleLogin):
+        if (body['password'] != password) {
+          return _refuse(ApiErrorCode.wrongPassword);
+        }
+        final session = 'console-${consoleTokens.length}';
+        consoleTokens.add(session);
+        return _ok(ConsoleSession(token: session, view: consoleView).toJson());
+      case ('GET', ApiPaths.console):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        return _ok(consoleView.toJson());
+      case ('POST', ApiPaths.consoleAction):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        actions.add(GameActionMapper.fromValue(body['action']));
+        return _ok(consoleView.toJson());
+      case ('POST', ApiPaths.consoleAddress):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        selectedAddress = body['address'] as String;
+        return _ok(consoleView.toJson());
+      case ('POST', ApiPaths.consoleRefreshAddresses):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        gameAddresses = addressesInNetwork ?? gameAddresses;
+        return _ok(consoleView.toJson());
+      default:
+        return http.Response('Not found', 404);
+    }
+  }
+
+  http.Response _session(String name) {
+    final token = 'company-${companyTokens.length}';
+    companyTokens[token] = name;
+    return _ok(CompanySession(token: token, view: companyView(name)).toJson());
+  }
+
+  http.Response _ok(String body) => _json(body, 200);
+
+  http.Response _refuse(ApiErrorCode code) => _json(
+    ApiError(code).toJson(),
+    code == ApiErrorCode.unauthorized ? 401 : 400,
+  );
+
+  http.Response _json(String body, int statusCode) => http.Response.bytes(
+    utf8.encode(body),
+    statusCode,
+    headers: {'content-type': 'application/json; charset=utf-8'},
+  );
+}
+
+class FakeChannel extends Fake implements WebSocketChannel {
+  FakeChannel({required bool connects}) {
+    if (connects) {
+      ready = Future.value();
+    } else {
+      ready = Future.error(WebSocketChannelException('blocked'))..ignore();
+    }
+  }
+
+  @override
+  late final Future<void> ready;
+
+  final _messages = StreamController<dynamic>();
+
+  bool closed = false;
+
+  @override
+  Stream<dynamic> get stream => _messages.stream;
+
+  @override
+  late final WebSocketSink sink = _FakeSink(this);
+
+  void send() {
+    if (!_messages.isClosed) _messages.add('changed');
+  }
+
+  void drop() {
+    closed = true;
+    if (!_messages.isClosed) _messages.close();
+  }
+}
+
+class _FakeSink extends Fake implements WebSocketSink {
+  _FakeSink(this.channel);
+
+  final FakeChannel channel;
+
+  @override
+  Future<void> close([int? closeCode, String? closeReason]) async =>
+      channel.drop();
+}

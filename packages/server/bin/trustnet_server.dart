@@ -73,13 +73,14 @@ Future<void> main(List<String> arguments) async {
     return;
   }
 
-  final addresses = await findGameAddresses(port);
+  Future<GameAddresses> findAddresses() => findGameAddresses(port);
+  final addresses = await findAddresses();
   final service = GameService(
     clock: const Clock(),
     random: random,
     password: password,
-    gameAddresses: addresses.all,
-    selectedAddress: addresses.preselected,
+    addresses: addresses,
+    findAddresses: findAddresses,
   );
 
   final HttpServer server;

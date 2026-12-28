@@ -4,6 +4,8 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- Verlässlicher im Klassennetz: tote Verbindungen werden erkannt, langsame Netze zeigen Daten, der Leitstand sucht Adressen neu und schützt vor Doppelklicks
+- Firmenansicht mit Gründen und Beitreten, Projektion mit Adresse und QR-Code und Leitstand mit den Spielschritten, alle mit Live-Aktualisierung
 - Anmutung einer Wirtschaftssimulation um 1990: Theme und Grundelemente des Clients
 - Markierter Text lässt sich auch über HTTP kopieren
 - Server: Firmen gründen und per Beitrittscode beitreten, Spielzustände mit Rundenuhr, Leitstand mit Kennwort, Projektion und Live-Kanal

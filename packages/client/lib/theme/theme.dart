@@ -5,6 +5,7 @@ import 'palette.dart';
 import 'text_styles.dart';
 
 export 'app_button.dart';
+export 'app_dialog.dart';
 export 'app_text_field.dart';
 export 'app_window.dart';
 export 'caps_text.dart';

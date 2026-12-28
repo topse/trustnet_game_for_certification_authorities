@@ -59,6 +59,10 @@ Handler trustnetHandler({
         service.selectAddress(_token(request), body.address).toJson(),
       );
     })
+    ..post(ApiPaths.consoleRefreshAddresses, (Request request) async {
+      final view = await service.refreshAddresses(_token(request));
+      return _json(view.toJson());
+    })
     ..get(ApiPaths.live, liveChannel(service))
     // Without these, unknown paths of the interface would reach the client.
     ..all('/api', _notFound)

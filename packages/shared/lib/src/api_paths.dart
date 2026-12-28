@@ -30,6 +30,10 @@ abstract final class ApiPaths {
   /// POST [SelectAddressRequest], console: [ConsoleView].
   static const consoleAddress = '/api/console/address';
 
+  /// POST without a body, console: [ConsoleView] with the addresses the server
+  /// has now.
+  static const consoleRefreshAddresses = '/api/console/addresses/refresh';
+
   /// WebSocket, open. Every message only says that something changed; the
   /// client then fetches its view again. It therefore carries no content.
   static const live = '/api/live';

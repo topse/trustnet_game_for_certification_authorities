@@ -1,0 +1,144 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:dart_mappable/dart_mappable.dart';
+import 'package:http/http.dart' as http;
+import 'package:trustnet_shared/trustnet_shared.dart';
+
+/// Why a request did not give an answer.
+sealed class ApiException implements Exception {
+  const ApiException();
+}
+
+/// The server refused the request.
+class RefusedException extends ApiException {
+  const RefusedException(this.code);
+
+  final ApiErrorCode code;
+
+  @override
+  String toString() => 'RefusedException(${code.name})';
+}
+
+/// No server, or nothing readable from it.
+class NoConnectionException extends ApiException {
+  const NoConnectionException();
+
+  @override
+  String toString() => 'NoConnectionException';
+}
+
+/// The server's interface (ApiPaths) under the page's own [origin].
+class TrustNetApi {
+  TrustNetApi(this._client, this.origin);
+
+  final http.Client _client;
+  final Uri origin;
+
+  /// A request without an answer in this time counts as no connection.
+  static const _timeout = Duration(seconds: 10);
+
+  Uri get liveUri => origin.replace(
+    scheme: origin.scheme == 'https' ? 'wss' : 'ws',
+    path: ApiPaths.live,
+  );
+
+  Future<JoinOptions> joinOptions() =>
+      _get(ApiPaths.joinOptions, JoinOptionsMapper.fromJson);
+
+  Future<CompanySession> found(String name) => _post(
+    ApiPaths.companies,
+    FoundCompanyRequest(name).toJson(),
+    CompanySessionMapper.fromJson,
+  );
+
+  Future<CompanySession> join(String joinCode) => _post(
+    ApiPaths.joinCompany,
+    JoinCompanyRequest(joinCode).toJson(),
+    CompanySessionMapper.fromJson,
+  );
+
+  Future<CompanyView> company(String token) =>
+      _get(ApiPaths.company, CompanyViewMapper.fromJson, token: token);
+
+  Future<ProjectionView> projection() =>
+      _get(ApiPaths.projection, ProjectionViewMapper.fromJson);
+
+  Future<ConsoleSession> logInToConsole(String password) => _post(
+    ApiPaths.consoleLogin,
+    ConsoleLoginRequest(password).toJson(),
+    ConsoleSessionMapper.fromJson,
+  );
+
+  Future<ConsoleView> console(String token) =>
+      _get(ApiPaths.console, ConsoleViewMapper.fromJson, token: token);
+
+  Future<ConsoleView> act(String token, GameAction action) => _post(
+    ApiPaths.consoleAction,
+    GameActionRequest(action).toJson(),
+    ConsoleViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<ConsoleView> selectAddress(String token, String address) => _post(
+    ApiPaths.consoleAddress,
+    SelectAddressRequest(address).toJson(),
+    ConsoleViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<ConsoleView> refreshAddresses(String token) => _post(
+    ApiPaths.consoleRefreshAddresses,
+    '',
+    ConsoleViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<T> _get<T>(String path, T Function(String) decode, {String? token}) =>
+      _read(
+        () => _client.get(origin.resolve(path), headers: _headers(token)),
+        decode,
+      );
+
+  Future<T> _post<T>(
+    String path,
+    String body,
+    T Function(String) decode, {
+    String? token,
+  }) => _read(
+    () => _client.post(
+      origin.resolve(path),
+      headers: {..._headers(token), 'content-type': 'application/json'},
+      body: body,
+    ),
+    decode,
+  );
+
+  Map<String, String> _headers(String? token) => {
+    if (token != null) 'authorization': 'Bearer $token',
+  };
+
+  Future<T> _read<T>(
+    Future<http.Response> Function() send,
+    T Function(String) decode,
+  ) async {
+    final http.Response response;
+    try {
+      response = await send().timeout(_timeout);
+    } on http.ClientException {
+      throw const NoConnectionException();
+    } on TimeoutException {
+      throw const NoConnectionException();
+    }
+    try {
+      final body = utf8.decode(response.bodyBytes);
+      if (response.statusCode == 200) return decode(body);
+      throw RefusedException(ApiErrorMapper.fromJson(body).code);
+      // Something else answered, for example a proxy's error page.
+    } on FormatException {
+      throw const NoConnectionException();
+    } on MapperException {
+      throw const NoConnectionException();
+    }
+  }
+}

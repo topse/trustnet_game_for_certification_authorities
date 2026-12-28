@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'edges.dart';
@@ -16,6 +17,8 @@ class AppTextField extends StatefulWidget {
     this.data = false,
     this.readOnly = false,
     this.autofocus = false,
+    this.obscure = false,
+    this.inputFormatters,
     this.minLines,
     this.maxLines = 1,
     this.onChanged,
@@ -34,6 +37,11 @@ class AppTextField extends StatefulWidget {
 
   final bool readOnly;
   final bool autofocus;
+
+  /// For passwords.
+  final bool obscure;
+
+  final List<TextInputFormatter>? inputFormatters;
   final int? minLines;
 
   /// Null lets the field grow with its content.
@@ -55,6 +63,8 @@ class _AppTextFieldState extends State<AppTextField> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      // Room for the focus ring.
+      spacing: FocusRing.reach,
       children: [
         ExcludeSemantics(child: Text(widget.label)),
         Focus(
@@ -73,10 +83,14 @@ class _AppTextFieldState extends State<AppTextField> {
                   focusNode: widget.focusNode,
                   readOnly: widget.readOnly,
                   autofocus: widget.autofocus,
+                  obscureText: widget.obscure,
+                  inputFormatters: widget.inputFormatters,
                   minLines: widget.minLines,
                   maxLines: widget.maxLines,
                   onChanged: widget.onChanged,
                   onSubmitted: widget.onSubmitted,
+                  // Keeps the focus, to correct what was entered.
+                  onEditingComplete: widget.onSubmitted == null ? null : () {},
                   style: (widget.data ? text.data : text.body).copyWith(
                     color: Palette.ink,
                   ),

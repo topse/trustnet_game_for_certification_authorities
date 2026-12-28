@@ -1,36 +1,35 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trustnet_client/app.dart';
 import 'package:trustnet_client/theme/theme.dart';
 
-void main() {
-  Future<void> open(WidgetTester tester, String address) async {
-    tester.platformDispatcher.defaultRouteNameTestValue = address;
-    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
-    await tester.pumpWidget(const TrustNetApp());
-    await tester.pumpAndSettle();
-  }
+import 'support/app.dart';
 
-  testWidgets('client starts', (tester) async {
-    await open(tester, '/');
+void main() {
+  testApp('client starts', (app) async {
+    await app.open('/');
+
     expect(find.byType(TitleLettering), findsOneWidget);
   });
 
-  testWidgets('the projection has its own view', (tester) async {
-    await open(tester, '/projektion');
-    expect(find.text('PROJEKTION'), findsOneWidget);
+  testApp('the projection has its own view', (app) async {
+    setWindow(app.tester, const Size(1280, 720));
+    await app.open('/projektion');
+
+    expect(find.text('FIRMEN'), findsOneWidget);
   });
 
-  testWidgets('the console has its own view', (tester) async {
-    await open(tester, '/leitstand');
+  testApp('the console has its own view', (app) async {
+    await app.open('/leitstand');
+
     expect(find.text('LEITSTAND'), findsOneWidget);
   });
 
-  testWidgets('an unknown address leads back to the start', (tester) async {
-    await open(tester, '/gibt-es-nicht');
+  testApp('an unknown address leads back to the start', (app) async {
+    await app.open('/gibt-es-nicht');
     expect(find.text('SEITE NICHT GEFUNDEN'), findsOneWidget);
 
-    await tester.tap(find.text('ZUR STARTSEITE'));
-    await tester.pumpAndSettle();
+    await app.tap('ZUR STARTSEITE');
 
     expect(find.byType(TitleLettering), findsOneWidget);
   });

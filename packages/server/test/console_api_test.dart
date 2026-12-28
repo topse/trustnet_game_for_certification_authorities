@@ -68,6 +68,7 @@ void main() {
         ('GET', ApiPaths.console, null),
         ('POST', ApiPaths.consoleAction, {'action': 'skipTutorial'}),
         ('POST', ApiPaths.consoleAddress, {'address': addresses.last}),
+        ('POST', ApiPaths.consoleRefreshAddresses, null),
       ]) {
         await refused(
           method,
@@ -151,6 +152,35 @@ void main() {
 
     expect(view.selectedAddress, addresses.last);
     expect((await server.projection()).gameAddress, addresses.last);
+  });
+
+  Future<ConsoleView> refresh(String token) async => ConsoleViewMapper.fromJson(
+    await server.post(ApiPaths.consoleRefreshAddresses, {}, token: token),
+  );
+
+  test('looking again keeps a selected address that still exists', () async {
+    final console = await server.login();
+    await server.post(ApiPaths.consoleAddress, {
+      'address': addresses.last,
+    }, token: console.token);
+    const found = ['http://172.16.0.9:4211', 'http://10.0.0.5:4211'];
+    server.inNetwork = (all: found, preselected: found.first);
+
+    final view = await refresh(console.token);
+
+    expect(view.gameAddresses, found);
+    expect(view.selectedAddress, addresses.last);
+  });
+
+  test('a vanished selection gives way to the preselected address', () async {
+    final console = await server.login();
+    const found = ['http://172.16.0.9:4211', 'http://172.16.0.10:4211'];
+    server.inNetwork = (all: found, preselected: found.last);
+
+    final view = await refresh(console.token);
+
+    expect(view.selectedAddress, found.last);
+    expect((await server.projection()).gameAddress, found.last);
   });
 
   test('an address the server does not have is refused', () async {

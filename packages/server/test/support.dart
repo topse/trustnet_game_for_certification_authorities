@@ -19,8 +19,8 @@ class TestServer {
       clock: clock ?? Clock(() => now),
       random: Random(7),
       password: password,
-      gameAddresses: addresses,
-      selectedAddress: addresses.first,
+      addresses: (all: addresses, preselected: addresses.first),
+      findAddresses: () async => inNetwork,
     );
     handler = trustnetHandler(
       service: service,
@@ -31,6 +31,9 @@ class TestServer {
   }
 
   DateTime now = DateTime.utc(2027, 1, 11, 8);
+
+  /// What the service finds when it looks for addresses again.
+  GameAddresses inNetwork = (all: addresses, preselected: addresses.first);
 
   late final GameService service;
   late final Handler handler;

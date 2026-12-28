@@ -38,7 +38,7 @@ Welche Ansicht erscheint, hängt vom Spielzustand ab ([`Spielregeln.md`](Spielre
 - Schaltfläche **„XCA 2.9.0 herunterladen"**.
 - Fehlermeldungen zu Firmennamen: siehe [`Spielregeln.md`](Spielregeln.md) §3.
 
-Der Beitrittscode bleibt später über den Firmennamen in der Kopfzeile abrufbar.
+Die Ansicht mit dem Code bleibt nach dem Gründen bis **„Weiter"** stehen; danach ist der Beitrittscode über den Firmennamen in der Kopfzeile abrufbar.
 
 ### 2.2 Tutorial
 
@@ -294,9 +294,9 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 | Runde | Pausieren / Fortsetzen · +2 Minuten · Runde beenden |
 | Abrechnung | Projektion: nächster Schritt · Angriff der Runde wählen · Nächste Runde (mit Auswahl der Rundennummer) · Runde wiederholen · Spiel beenden |
 
-„Runde beenden", „Runde wiederholen" und „Spiel beenden" verlangen eine Bestätigung.
+„Runde beenden", „Runde wiederholen" und „Spiel beenden" verlangen eine Bestätigung. Nach einem Schritt sind die Schaltflächen eine halbe Sekunde gesperrt, damit ein Doppelklick nicht zwei Schritte auslöst.
 
-**Projektion:** Die Schaltfläche „Projektion öffnen" öffnet die Projektion in einem eigenen Browserfenster, das die Lehrkraft auf den Beamer zieht. Daneben steht die Adresse des Spiels; hat der Rechner mehrere Netzwerkadressen, wählt die Lehrkraft hier, welche die Projektion als Adresse und QR-Code zeigt.
+**Projektion:** Die Schaltfläche „Projektion öffnen" öffnet die Projektion in einem eigenen Browserfenster, das die Lehrkraft auf den Beamer zieht. Daneben steht die Adresse des Spiels; hat der Rechner mehrere Netzwerkadressen, wählt die Lehrkraft hier, welche die Projektion als Adresse und QR-Code zeigt. **„Adressen neu suchen"** liest die Adressen erneut ein, etwa wenn das Netzwerk erst nach dem Serverstart verbunden wurde; wird nur `localhost` gefunden, sagt der Leitstand, dass es kein Netzwerk gibt und die Lernenden nicht beitreten können.
 
 **Einstellungen** (zwischen den Runden änderbar): Schwierigkeit (leicht, normal, schwer) · Rundendauer · Sonderaufträge aus / einzeln / Duell. Während der Runde zeigt der Leitstand die gezogene Art.
 

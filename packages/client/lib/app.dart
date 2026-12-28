@@ -1,10 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'company/company_page.dart';
+import 'console/console_page.dart';
 import 'pages/not_found_page.dart';
-import 'pages/placeholder_page.dart';
-import 'pages/start_page.dart';
 import 'probe/probe_page.dart';
+import 'projection/projection_page.dart';
 import 'theme/theme.dart';
 
 /// The app with its routes. The server delivers the same paths
@@ -19,17 +20,17 @@ class TrustNetApp extends StatefulWidget {
 class _TrustNetAppState extends State<TrustNetApp> {
   final _router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const StartPage()),
+      GoRoute(path: '/', builder: (context, state) => const CompanyPage()),
       GoRoute(
         path: '/projektion',
         builder: (context, state) => Theme(
           data: appTheme(projection: true),
-          child: const PlaceholderPage(title: 'Projektion'),
+          child: const ProjectionPage(),
         ),
       ),
       GoRoute(
         path: '/leitstand',
-        builder: (context, state) => const PlaceholderPage(title: 'Leitstand'),
+        builder: (context, state) => const ConsolePage(),
       ),
       GoRoute(
         path: '/pruefseite',

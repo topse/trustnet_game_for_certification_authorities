@@ -7,6 +7,13 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../domain/game/game.dart';
 
+/// All addresses under which the server can be reached in the network, and the
+/// one most likely to be right.
+typedef GameAddresses = ({List<String> all, String preselected});
+
+/// Looks up the addresses the computer has now.
+typedef AddressLookup = Future<GameAddresses> Function();
+
 /// The use cases of the server: what companies, projection and console can ask
 /// for. Every refused request throws a [Refusal].
 class GameService {
@@ -14,18 +21,19 @@ class GameService {
     required Clock clock,
     required Random random,
     required this.password,
-    required this.gameAddresses,
-    required this._selectedAddress,
+    required GameAddresses addresses,
+    required this._findAddresses,
     GameConfig config = const GameConfig(),
   }) : _random = random,
+       _gameAddresses = addresses.all,
+       _selectedAddress = addresses.preselected,
        _game = Game(clock: clock, random: random, config: config);
 
   /// The console's password.
   final String password;
 
-  /// All addresses under which the server can be reached in the network.
-  final List<String> gameAddresses;
-
+  final AddressLookup _findAddresses;
+  List<String> _gameAddresses;
   String _selectedAddress;
   final Random _random;
   final Game _game;
@@ -92,10 +100,23 @@ class GameService {
 
   ConsoleView selectAddress(String? token, String address) {
     _requireConsole(token);
-    if (!gameAddresses.contains(address)) {
+    if (!_gameAddresses.contains(address)) {
       throw const Refusal(ApiErrorCode.unknownAddress);
     }
     _selectedAddress = address;
+    _changes.add(null);
+    return _consoleView();
+  }
+
+  /// Looks for the addresses again, as the network may have changed since the
+  /// start.
+  Future<ConsoleView> refreshAddresses(String? token) async {
+    _requireConsole(token);
+    final found = await _findAddresses();
+    _gameAddresses = found.all;
+    if (!_gameAddresses.contains(_selectedAddress)) {
+      _selectedAddress = found.preselected;
+    }
     _changes.add(null);
     return _consoleView();
   }
@@ -124,7 +145,7 @@ class GameService {
     return ConsoleView(
       game: _game.status,
       possibleActions: _game.possibleActions,
-      gameAddresses: gameAddresses,
+      gameAddresses: _gameAddresses,
       selectedAddress: _selectedAddress,
       companies: _summaries(),
     );

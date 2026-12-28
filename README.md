@@ -2,7 +2,7 @@
 
 > **Dieses Dokument ist der Einstieg.** Es ist so geschrieben, dass es einer KI als Arbeitsauftrag gegeben werden kann, die das Projekt ohne Vorwissen übernimmt. Es sagt, worum es geht, was feststeht, was zu tun ist und in welcher Reihenfolge die übrigen Dokumente zu lesen sind.
 
-**Stand:** 26.12.2026 (Entwurf 3: Werkbank, Kettenbild, Sonderaufträge und Anmutung ergänzt; nach zwei unabhängigen Reviews überarbeitet). Das Spiel ist entworfen und dokumentiert. Das Melos-Projekt mit den drei Paketen ist angelegt, enthält aber noch keine Spielfunktion. Das Design ist noch nicht im Probespiel getestet.
+**Stand:** 26.12.2026 (Entwurf 3: Werkbank, Kettenbild, Sonderaufträge und Anmutung ergänzt; nach zwei unabhängigen Reviews überarbeitet). Das Spiel ist entworfen und dokumentiert. Umgesetzt ist der erste Meilenstein: Firmen lassen sich gründen und per Code betreten, die Lehrkraft führt im Leitstand durch die Spielzustände mit Rundenuhr, und Firmenansicht und Projektion folgen live. Vorgänge, Tutorial und Wertung gibt es noch nicht. Das Design ist noch nicht im Probespiel getestet.
 
 ---
 

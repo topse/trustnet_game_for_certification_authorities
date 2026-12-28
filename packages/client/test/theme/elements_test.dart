@@ -129,6 +129,35 @@ void main() {
     });
   });
 
+  testWidgets('button and input field line up with sheets and labels', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PaperSheet(child: Text('Blatt')),
+          const AppTextField(label: 'Name'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: AppButton(label: 'Los', onPressed: () {}),
+          ),
+        ],
+      ),
+    );
+
+    final sheet = tester.getRect(find.byType(PaperSheet));
+    Rect edgeOf(Type element) => tester.getRect(
+      find.descendant(of: find.byType(element), matching: find.byType(Bevel)),
+    );
+
+    expect(edgeOf(AppTextField).left, sheet.left);
+    expect(edgeOf(AppTextField).right, sheet.right);
+    expect(edgeOf(AppButton).left, sheet.left);
+  });
+
   testWidgets('the elements fit 800 px with doubled text', (tester) async {
     tester.view.physicalSize = const Size(800, 600);
     tester.view.devicePixelRatio = 1;

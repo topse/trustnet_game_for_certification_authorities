@@ -55,34 +55,43 @@ class Bevel extends StatelessWidget {
 }
 
 /// Marks the element that has the keyboard focus. The two rings make sure that
-/// one of them stands out on every background. Takes the same room whether
-/// [visible] or not.
+/// one of them stands out on every background. They are drawn around [child]
+/// and take no room, so that its edges line up with everything else; keep
+/// [reach] free around it.
 class FocusRing extends StatelessWidget {
   const FocusRing({super.key, required this.visible, required this.child});
+
+  /// How far the rings stand out.
+  static const reach = 2 * AppEdge.width;
 
   final bool visible;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      border: visible
-          ? Border.all(color: Palette.amber, width: AppEdge.width)
-          : null,
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(AppEdge.width),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          border: visible
-              ? Border.all(color: Palette.ink, width: AppEdge.width)
-              : null,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(AppEdge.width),
-          child: child,
-        ),
-      ),
-    ),
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: visible ? const _RingPainter() : null,
+    child: child,
   );
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const width = AppEdge.width;
+    // A stroke lies half inside and half outside of its rectangle.
+    void ring(double inner, Color color) => canvas.drawRect(
+      (Offset.zero & size).inflate(inner + width / 2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = width
+        ..color = color,
+    );
+    ring(0, Palette.ink);
+    ring(width, Palette.amber);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter oldDelegate) => false;
 }
