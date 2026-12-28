@@ -1,0 +1,1 @@
+Lies README.md in diesem Ordner vollständig und folge ihr. Sie ist dein Arbeitsauftrag. Lies danach die Dokumente in der dort genannten Reihenfolge, kläre die Punkte aus §7 mit mir und beginne dann mit Meilenstein M1.
