@@ -188,3 +188,4 @@ Befehle im Projektordner; einmal zu Beginn `dart pub get`:
 | `dart run melos run test` | Tests aller Pakete, die einen Ordner `test/` haben |
 | `dart run melos run build:client` | Client bauen, ohne Abhängigkeit vom Internet beim Spielen |
 | `dart run melos run build:server` | Server als Programmordner bauen |
+| `dart run melos run start` | Server mit dem gebauten Client starten, http://localhost:4211 (anderer Port: `--port`, direkt am Programm in `packages/server`) |

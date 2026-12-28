@@ -4,6 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- Server liefert den Client auf Port 4211 aus, mit Prüfseite für Text und Dateien
 - Technik auf Dart (Server) und Flutter Web (Client) umgestellt
 - Melos-Projekt mit den Paketen `server`, `client` und `shared` angelegt
 - Spielkonzept nach `docs/konzept/` verschoben

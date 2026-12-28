@@ -14,6 +14,9 @@ dev_dependencies:
 
 melos:
   scripts:
+    start:
+      description: Start the server with the built client
+      run: cd packages/server && dart run bin/trustnet_server.dart
     analyze:
       description: Analyze all packages
       run: dart analyze .

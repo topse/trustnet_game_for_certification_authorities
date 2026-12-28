@@ -15,7 +15,7 @@
 | Die Lehrkraft startet den Server auf ihrem eigenen Rechner und zeigt die Adresse am Beamer oder schreibt sie an die Tafel. | Start mit einem einzigen Befehl oder Doppelklick. Keine Installation mit Adminrechten, keine Datenbank, die getrennt läuft. |
 | Schulnetz ohne Internet oder mit gesperrtem Internet. | Der Server liefert alles selbst aus. Keine Schriften, Skripte oder Stile von fremden Servern. |
 | Schülerrechner mit Windows oder Linux, ohne Adminrechte. | Der Client läuft im Browser. Einzige weitere Software ist XCA als portables Paket, das der Server zum Herunterladen anbietet. |
-| Die Lehrkraft pflegt den Code selbst weiter. | Klare Schichten, wenig Abhängigkeiten, Tests für alle Regeln. |
+| Die Lehrkraft pflegt den Code selbst weiter. | Klare Schichten, vorhandene gepflegte Pakete statt Eigenbau, Tests für alle Regeln. Das Projekt soll unter der MIT-Lizenz stehen; jedes Paket braucht eine damit vereinbare Lizenz. |
 | Eine Klasse: bis zu 16 Firmen, bis zu 35 Geräte. | Ein Prozess, eine SQLite-Datei. Keine Vorkehrungen für Lastverteilung. |
 
 **Technikwahl** (28.12.2026: Dart und Flutter statt Python und FastAPI, vom Auftraggeber entschieden):
@@ -24,7 +24,7 @@
 |---|---|---|
 | Server | Dart, Paket `shelf` | HTTP-Schnittstelle, Live-Kanal und Auslieferung des Clients aus einer Hand; wird zu einem Programm ohne Installation kompiliert |
 | Kryptografie | Paket `pointycastle` für RSA und SHA-256, dazu ein eigenes Modul für den Aufbau und das Zerlegen von Zertifikaten, Anträgen und Sperrlisten (§7.2) | reines Dart; kein Aufruf externer Programme im Spielbetrieb |
-| Speicher | SQLite, Paket `sqlite3` | eine Datei, kein eigener Dienst |
+| Speicher | SQLite über das Paket `drift` | eine Datei, kein eigener Dienst; Tabellen und Abfragen sind typgeprüft, Schemaänderungen laufen über Migrationen |
 | Live-Kanal | WebSocket, mit Abfrage in Abständen als Ersatz | Schulnetze blockieren WebSockets gelegentlich |
 | Client | Flutter Web | dieselbe Sprache wie der Server; Datentypen der Schnittstelle werden geteilt |
 
@@ -34,9 +34,9 @@
 
 - Gebaut wird mit `flutter build web --no-web-resources-cdn`.
 - Alle benutzten Schriften liegen im Projekt und sind im Theme ausdrücklich gesetzt ([`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §5.3). Sie müssen jedes Zeichen enthalten, das die Oberfläche benutzt, auch Pfeile und Zeichen wie ✗; für fehlende Zeichen versucht Flutter, eine Ersatzschrift aus dem Internet zu laden.
-- Der erste Aufruf überträgt je Browser grob 10 MB. Der Server liefert komprimiert aus und erlaubt das Zwischenspeichern, sorgt aber dafür, dass nach einem Update kein alter Client weiterläuft.
+- Der erste Aufruf überträgt je Browser grob 4 MB. Der Server liefert komprimiert aus und erlaubt das Zwischenspeichern, sorgt aber dafür, dass nach einem Update kein alter Client weiterläuft.
 
-**Adresse:** Der Server lauscht auf allen Netzwerkschnittstellen. Voreingestellt ist Port 80, damit die Adresse an der Tafel nur aus der IP-Adresse besteht; der Port ist einstellbar. Beim Start gibt der Server die Adressen aus, unter denen er im Netz erreichbar ist, und die Adressen von Projektion und Leitstand. Hat der Rechner mehrere Netzwerkadressen (WLAN, Kabel, virtuelle Adapter), wählt die Lehrkraft im Leitstand, welche die Projektion zeigt. Ausgeliefert wird über HTTP ohne Verschlüsselung. Folge: Der Browser gibt die Zwischenablage über HTTP nicht verlässlich frei, weder zum Lesen noch zum Schreiben; Einfügen in ein Textfeld, Kopieren aus einem markierten Textfeld und Hochladen von Dateien funktionieren ([`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1).
+**Adresse:** Der Server lauscht auf allen Netzwerkschnittstellen. Voreingestellt ist Port 4211, der feste TrustNet-Port; er ist einstellbar. Der oft benutzte Port 8080 ist gemieden, weil dort leicht schon ein anderes Programm lauscht. Port 80 würde die Adresse an der Tafel um die Portangabe verkürzen, ist aber auf manchen Rechnern belegt und unter Linux ohne Adminrechte gesperrt. Beim Start gibt der Server die Adressen aus, unter denen er im Netz erreichbar ist, und die Adressen von Projektion und Leitstand. Hat der Rechner mehrere Netzwerkadressen (WLAN, Kabel, virtuelle Adapter), wählt die Lehrkraft im Leitstand, welche die Projektion zeigt. Ausgeliefert wird über HTTP ohne Verschlüsselung. Folge: Der Browser gibt die Zwischenablage über HTTP nicht verlässlich frei, weder zum Lesen noch zum Schreiben; Einfügen in ein Textfeld, Kopieren aus einem markierten Textfeld und Hochladen von Dateien funktionieren ([`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1).
 
 **Kein eigenes Serverfenster:** Der Server ist ein reines Dart-Programm ohne grafische Oberfläche. Alles, was die Lehrkraft sieht und bedient, steht im Leitstand; für den Beamer gibt es die Projektion. So bleibt es bei einer Oberfläche in einer Technik, und der Leitstand lässt sich auch von einem anderen Gerät aus öffnen. Nach dem Start öffnet der Server den Leitstand im Standardbrowser; das ist abschaltbar, und gelingt es nicht, genügt die ausgegebene Adresse. Sichtbar ist sonst nur das Konsolenfenster des Programms: Es zeigt Adressen und Fehlermeldungen; wer es schließt, beendet den Server.
 
@@ -117,7 +117,7 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
     │   │   │   └── scoring/        # Wertungsfälle, Punkte, Netzvertrauen
     │   │   ├── application/        # Anwendungsfälle: beitreten, Urteil abgeben, Runde starten …
     │   │   ├── infrastructure/
-    │   │   │   ├── persistence/    # SQLite
+    │   │   │   ├── persistence/    # SQLite mit Drift
     │   │   │   ├── clock.dart      # Uhr (austauschbar für Tests)
     │   │   │   └── random.dart     # Zufall (mit festem Startwert für Tests)
     │   │   └── api/                # HTTP-Schnittstelle, Live-Kanal, Auslieferung des Clients
@@ -334,8 +334,8 @@ Diese Punkte lassen sich nur am echten System klären. Sie sind vor oder währen
 | Import in XCA | Klickpfade zum Importieren von CSR und Zertifikaten; Verhalten beim Import eines Root-Zertifikats | Tutorial, Betriebsaufnahme |
 | Sperrliste | Exportformat und ob XCA beim Widerruf einen Grund verlangt | Runde 4 |
 | Signaturverfahren | Signiert XCA 2.9.0 mit RSA-Schlüsseln und den mitgelieferten Vorlagen nach „SHA-256 mit RSA" (PKCS#1 v1.5)? Nur dann zeigt die Werkbank Einzelschritte für Schülerzertifikate. | Werkbank (Spielregeln §13.2) |
-| Port 80 | Lässt sich Port 80 auf dem Lehrerrechner ohne Adminrechte öffnen, und fragt die Firewall nach? | Start; sonst anderer Port und Adresse mit Portangabe |
+| Firewall | Fragt die Firewall auf dem Lehrerrechner beim Start nach, und erreichen die Schülerrechner den Server auf Port 4211? | Start |
 | WebSocket im Schulnetz | Funktioniert der Live-Kanal, oder greift der Ersatz? | Live-Kanal |
 | Auslieferung | `dart build cli` erzeugt einen Programmordner (Programm und SQLite-Bibliothek), dazu kommen der gebaute Client und die Konfiguration. Zu klären: Startet er auf dem Lehrerrechner ohne Warnung von Windows oder Virenschutz? | letzter Meilenstein |
-| Flutter im Schulnetz | Lädt der Client auf einem Schülerrechner ohne Internet und über HTTP, und wie lange dauert der erste Aufruf, wenn eine Klasse gleichzeitig lädt? | M1 |
-| Bedienung in Flutter Web | Text markieren und kopieren, PEM einfügen, Datei auswählen, hineinziehen und herunterladen, „Bewegung verringern" | M1; [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1, §5 |
+| Flutter im Schulnetz | Am Entwicklungsrechner geklärt (28.12.2026): Der Client lädt über HTTP unter der Netzwerkadresse und stellt keine Anfrage an fremde Server, auch nicht bei Zeichen, die in den Schriften fehlen. Der erste Aufruf überträgt komprimiert etwa 4 MB; 35 gleichzeitige erste Aufrufe hat der Server am selben Rechner in etwa 13 Sekunden bedient, ohne das Netz mitzumessen. Offen: Verhalten und Dauer auf Schülerrechnern im Schulnetz. | M1 |
+| Bedienung in Flutter Web | Geklärt (28.12.2026): Text lässt sich markieren; der PEM-Text erscheint vollständig markiert im Textfeld; Datei auswählen, hineinziehen und herunterladen funktionieren, mit nachgestellten Dateien geprüft. **Geht nicht:** Markierten Fließtext kopiert Flutter nur über `navigator.clipboard`, und das gibt es über HTTP nicht; Strg+C bleibt dort ohne Wirkung. Offen: ein Ersatz dafür; Strg+C und Strg+V in Textfeldern und echte Dateien von Hand; „Bewegung verringern". | M1; [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1, §5 |

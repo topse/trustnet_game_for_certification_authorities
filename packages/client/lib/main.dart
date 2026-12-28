@@ -1,17 +1,10 @@
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app.dart';
+
 void main() {
-  runApp(const MainApp());
-}
-
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'TrustNet',
-      home: Scaffold(body: Center(child: Text('TrustNet'))),
-    );
-  }
+  // Addresses without "#", as the server delivers them.
+  usePathUrlStrategy();
+  runApp(const TrustNetApp());
 }

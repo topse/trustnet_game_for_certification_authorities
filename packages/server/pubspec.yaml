@@ -8,6 +8,9 @@ environment:
 resolution: workspace
 
 dependencies:
+  args: ^2.7.0
+  shelf: ^1.4.3
+  shelf_static: ^1.2.1
   trustnet_shared: ^0.1.0
 
 dev_dependencies:
