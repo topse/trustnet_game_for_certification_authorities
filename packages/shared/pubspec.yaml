@@ -1,0 +1,12 @@
+name: trustnet_shared
+description: Data types shared by server and client. Contains only what the client may see.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ^3.14.0
+resolution: workspace
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.25.0

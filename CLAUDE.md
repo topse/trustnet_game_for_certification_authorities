@@ -1,3 +1,11 @@
+# TrustNet
+
+Project rules: `.claude/rules/`. Work order, milestones and commands: README.md. Terms: GLOSSARY.md. Concept and architecture: `docs/konzept/`.
+
+## Agent notes
+
+- `test` cannot be raised freely: `flutter_test` pins `test_api` for the whole workspace.
+
 ## Agent skills
 
 ### Issue tracker

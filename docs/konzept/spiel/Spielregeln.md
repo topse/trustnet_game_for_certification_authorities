@@ -4,7 +4,7 @@
 >
 > **Bei Widersprüchen** zwischen beiden Dokumenten gilt dieses Dokument für Einzelheiten und das Game Design für die Absicht. Ein Widerspruch ist ein Fehler in den Dokumenten und soll gemeldet und behoben werden, nicht stillschweigend ausgelegt.
 >
-> Begriffe: [`../GLOSSARY.md`](../GLOSSARY.md). Einzelfälle mit Bauanleitung: [`Katalog.md`](Katalog.md).
+> Begriffe: [`../../../GLOSSARY.md`](../../../GLOSSARY.md). Einzelfälle mit Bauanleitung: [`Katalog.md`](Katalog.md).
 
 ---
 
@@ -458,7 +458,7 @@ Ein Zertifikat erscheint auf der Werkbank in zwei Teilen:
 
 | Teil | Bedeutung | Technisch |
 |---|---|---|
-| **Inhalt** | alle Angaben des Zertifikats: Inhaber, Aussteller, Seriennummer, Gültigkeit, öffentlicher Schlüssel des Inhabers, Erweiterungen | die Bytes, über die signiert wird (`tbs_certificate_bytes`) |
+| **Inhalt** | alle Angaben des Zertifikats: Inhaber, Aussteller, Seriennummer, Gültigkeit, öffentlicher Schlüssel des Inhabers, Erweiterungen | die Bytes, über die signiert wird (`tbsCertificateBytes`) |
 | **Signatur** | der Wert, den der Aussteller angehängt hat | `signature` |
 
 Dazu kommen drei Handgriffe:

@@ -1,0 +1,44 @@
+name: trustnet_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/server
+  - packages/client
+  - packages/shared
+
+dev_dependencies:
+  melos: ^8.11.1
+
+melos:
+  scripts:
+    analyze:
+      description: Analyze all packages
+      run: dart analyze .
+    test:
+      description: Run all tests
+      run: dart run melos run test:dart && dart run melos run test:flutter
+    test:dart:
+      description: Run tests of the pure Dart packages
+      exec: dart test
+      packageFilters:
+        flutter: false
+        dirExists: test
+    test:flutter:
+      description: Run client tests
+      exec: flutter test
+      packageFilters:
+        flutter: true
+        dirExists: test
+    build:client:
+      description: Build the client for use without internet
+      exec: flutter build web --release --no-web-resources-cdn
+      packageFilters:
+        scope: trustnet_client
+    build:server:
+      description: Build the server as a program folder
+      exec: dart build cli
+      packageFilters:
+        scope: trustnet_server

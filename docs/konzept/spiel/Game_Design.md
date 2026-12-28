@@ -385,7 +385,7 @@ Das Tutorial prüft weiterhin jeden Schritt sofort. Dort werden Handgriffe geüb
 | [`Bildschirme.md`](Bildschirme.md) | Aufbau und Verhalten aller Ansichten |
 | [`../technik/Architektur.md`](../technik/Architektur.md) | Aufbau von Server und Client, Datenmodell, Schnittstellen |
 | [`../unterricht/Tutorial.md`](../unterricht/Tutorial.md) | das XCA-Tutorial mit dem Schlussschritt „Betriebsaufnahme" |
-| [`../GLOSSARY.md`](../GLOSSARY.md) | verbindliche Begriffe mit ihren Namen im Code |
+| [`../../../GLOSSARY.md`](../../../GLOSSARY.md) | verbindliche Begriffe mit ihren Namen im Code |
 
 ---
 
@@ -433,4 +433,4 @@ Das Tutorial prüft weiterhin jeden Schritt sofort. Dort werden Handgriffe geüb
 
 ## 16. Begriffe
 
-Die verbindliche Begriffsliste steht in [`../GLOSSARY.md`](../GLOSSARY.md).
+Die verbindliche Begriffsliste steht in [`../../../GLOSSARY.md`](../../../GLOSSARY.md).

@@ -36,7 +36,7 @@ Schrittplan: [`Tutorial.md`](Tutorial.md).
 
 | Zeit | Lehrkraft | Lernende | Hinweise |
 |---|---|---|---|
-| 0–5 | Adresse an die Tafel; Referenzkarte austeilen; im Leitstand „Tutorial freigeben" | Firma gründen, Teampartner tritt mit Code bei, XCA herunterladen und starten | Firmenname frei wählbar; daraus entsteht der Namensraum |
+| 0–5 | Projektion am Beamer öffnen (zeigt Adresse und QR-Code) oder Adresse an die Tafel; Referenzkarte austeilen; im Leitstand „Tutorial freigeben" | Firma gründen, Teampartner tritt mit Code bei, XCA herunterladen und starten | Firmenname frei wählbar; daraus entsteht der Namensraum |
 | 5–70 | herumgehen; die Projektion zeigt den Fortschritt je Firma | Schritte 0.1–0.6, dazwischen die Werkbank-Stationen A (nach 0.5) und B (nach 0.6) | Stolperstein 0.5: richtiger Signierer. An den Stationen nicht durchklicken lassen: Bei jeder Entscheidung soll das Team sich erst einigen. Eine fehlerfreie Station bringt 5 Punkte. |
 | 70–80 | Sperrung bei Bedarf einmal vorführen | Schritt 0.7 | |
 | 80–90 | auf den Merksatz hinweisen: ab jetzt nur noch mit der Firmen-CA signieren | Schritt 0.8 Betriebsaufnahme | die Projektion zeigt, welche Firmen betriebsbereit sind |

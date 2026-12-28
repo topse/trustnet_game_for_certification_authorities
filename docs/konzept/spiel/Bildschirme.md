@@ -2,7 +2,7 @@
 
 > **Zweck:** Dieses Dokument beschreibt jede Ansicht des Spiels: was sie zeigt, was man darin tun kann und wann sie erscheint. Die Abschnitte 1 bis 4 legen Inhalt und Verhalten fest. Die Anmutung – Farben, Schriften, Formen – legt §5 fest. Die genaue Anordnung entscheidet die Umsetzung, solange die Anforderungen in §1 und §5 erfüllt sind.
 >
-> Regeln: [`Spielregeln.md`](Spielregeln.md). Texte: [`Katalog.md`](Katalog.md). Begriffe: [`../GLOSSARY.md`](../GLOSSARY.md).
+> Regeln: [`Spielregeln.md`](Spielregeln.md). Texte: [`Katalog.md`](Katalog.md). Begriffe: [`../../../GLOSSARY.md`](../../../GLOSSARY.md).
 
 ---
 
@@ -260,7 +260,7 @@ Für den Beamer; ohne Bedienung, gesteuert vom Leitstand. Große Schrift, aus de
 
 | Spielzustand | Inhalt |
 |---|---|
-| **Lobby** | Adresse des Spiels groß, Liste der beigetretenen Firmen |
+| **Lobby** | Adresse des Spiels groß, daneben ein QR-Code mit derselben Adresse, Liste der beigetretenen Firmen |
 | **Tutorial** | Fortschritt je Firma als Balken (Schritte bestanden), ohne Zeiten |
 | **Bereit** | „Runde <n>: <Thema>" und die Firmenliste mit „betriebsbereit" oder „noch in der Betriebsaufnahme" |
 | **Runde** | Rundennummer und Thema, Restzeit groß, Netzvertrauen (Stand der letzten Abrechnung), Zahl der in dieser Runde bearbeiteten Vorgänge aller Firmen, Name des Sonderauftrags der Runde und wie viele Firmen ihn gelöst haben. Keine Punkte, keine Fehlerzahlen. |
@@ -295,6 +295,8 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 | Abrechnung | Projektion: nächster Schritt · Angriff der Runde wählen · Nächste Runde (mit Auswahl der Rundennummer) · Runde wiederholen · Spiel beenden |
 
 „Runde beenden", „Runde wiederholen" und „Spiel beenden" verlangen eine Bestätigung.
+
+**Projektion:** Die Schaltfläche „Projektion öffnen" öffnet die Projektion in einem eigenen Browserfenster, das die Lehrkraft auf den Beamer zieht. Daneben steht die Adresse des Spiels; hat der Rechner mehrere Netzwerkadressen, wählt die Lehrkraft hier, welche die Projektion als Adresse und QR-Code zeigt.
 
 **Einstellungen** (zwischen den Runden änderbar): Schwierigkeit (leicht, normal, schwer) · Rundendauer · Sonderaufträge aus / einzeln / Duell. Während der Runde zeigt der Leitstand die gezogene Art.
 
@@ -335,7 +337,7 @@ TrustNet sieht aus wie eine **Wirtschaftssimulation für Heimcomputer um 1990**:
 
 - Sie passt zum Inhalt. Das Spiel besteht aus Schalter, Pforte, Akten, Dienstanweisungen und Urteilen – aus Bürotätigkeit.
 - Sie ist mit kleinem Aufwand **vollständig** umsetzbar. Eine schlichte Gestaltung, die als Stil erkennbar ist, wirkt gewollt; eine halb erreichte moderne Gestaltung wirkt unfertig.
-- Sie kommt ohne Bilder, ohne fremde Schriften und ohne Bauschritt aus und läuft damit im Schulnetz ohne Internet.
+- Sie kommt ohne Bilder und mit wenigen mitgelieferten Schriften aus und läuft damit im Schulnetz ohne Internet.
 
 **Eigene Gestaltung, kein Nachbau.** Vorbild ist die Gattung, nicht ein bestimmtes Spiel. Es werden keine Grafiken, Schriften, Töne, Namen oder Bildschirmaufbauten aus bestehenden Spielen übernommen oder nachgezeichnet.
 
@@ -367,7 +369,7 @@ Text steht nur in diesen Paarungen: Tinte auf Fläche oder Papier; Kante hell au
 - **Überschriften, Titelleisten, Schaltflächen, Zahlen:** eine Festbreitenschrift, in Großbuchstaben, leicht gesperrt.
 - **Fließtext** (Dienstanweisungen, Anschreiben, Erklärtexte, Hinweise): eine gut lesbare Schrift ohne Serifen, normale Groß- und Kleinschreibung.
 - **Daten** (Hostnamen, Seriennummern, Prüfsummen, PEM-Text): Festbreitenschrift, damit Zeichen untereinander vergleichbar sind.
-- Es werden die Schriften des Rechners benutzt (allgemeine Schriftfamilien `monospace` und `sans-serif`). Eine Pixelschrift für Überschriften ist erlaubt, wenn ihre Datei mit einer freien Lizenz im Projekt liegt und der Lizenztext beiliegt; nachgeladen wird nichts. Fließtext und Daten stehen nie in einer Pixelschrift.
+- Alle Schriften liegen als Dateien mit freier Lizenz und Lizenztext im Projekt: eine Festbreitenschrift und eine serifenlose Schrift, die alle benutzten Zeichen enthalten. Schriften des Rechners werden nicht benutzt, aus dem Internet wird nichts nachgeladen ([`../technik/Architektur.md`](../technik/Architektur.md) §1). Eine Pixelschrift für Überschriften ist zusätzlich erlaubt. Fließtext und Daten stehen nie in einer Pixelschrift.
 - Mindestgrößen: 16 Pixel in der Firmenansicht und im Leitstand; an der Projektion 28 Pixel, Restzeit und Netzvertrauen deutlich größer.
 
 ### 5.4 Formen und Bewegung
@@ -393,10 +395,10 @@ Text steht nur in diesen Paarungen: Tinte auf Fläche oder Papier; Kante hell au
 | **Bestenliste** | Tabelle mit Rang, Firma, Punkten, Pfeil für die Veränderung | Rangliste |
 | **Karte „Sonderauftrag"** | Rahmen in Bernstein, Titelleiste „SONDERAUFTRAG" | Firmenpult, Sonderauftrag |
 
-**Titelbild** (Beitritt, Lobby an der Projektion): der Schriftzug „TRUSTNET" groß in Blockbuchstaben aus der Palette, darunter „EINE ZERTIFIZIERUNGSSTELLE BETREIBEN". Kein Bild nötig.
+**Titelbild** (Beitritt, Lobby an der Projektion): der Schriftzug „TRUSTNET" groß in Blockbuchstaben aus der Palette, darunter „EINE ZERTIFIZIERUNGSSTELLE BETREIBEN". Kein Bild nötig. Der QR-Code in der Lobby ist dunkel auf Papier gezeichnet, mit hellem Rand; er ist eine Hilfe für Geräte mit Kamera, die Adresse als Text bleibt der Hauptweg. Er wird im Client erzeugt, ohne fremden Dienst.
 
 **Abrechnung an der Projektion:** Der Segmentbalken des Netzvertrauens verliert seine Kästchen einzeln, Vorfall für Vorfall. Das ist der einzige Moment, in dem das Spiel sich Zeit für Wirkung nimmt.
 
 ### 5.6 Umsetzung
 
-Die ganze Anmutung steht in **einer** Stildatei mit benannten Werten für die Palette, die Schriften und die Kante. Ansichten benutzen nur diese Werte und die Elemente aus §5.5; eigene Farben oder Formen in einzelnen Ansichten gibt es nicht. So bleibt das Spiel einheitlich, und die Anmutung lässt sich später an einer Stelle ändern.
+Die ganze Anmutung steht in **einem** Theme (`packages/client/lib/theme`) mit benannten Werten für die Palette, die Schriften und die Kante. Ansichten benutzen nur diese Werte und die Elemente aus §5.5; eigene Farben oder Formen in einzelnen Ansichten gibt es nicht. So bleibt das Spiel einheitlich, und die Anmutung lässt sich später an einer Stelle ändern.

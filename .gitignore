@@ -1,0 +1,11 @@
+.dart_tool/
+build/
+.idea/
+*.iml
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+
+# Game state and the XCA package stay out of the repository (Architektur.md §2, §5)
+*.sqlite
+*.db
+downloads/

@@ -1,0 +1,341 @@
+# TrustNet – Architektur
+
+> **Zweck:** Dieses Dokument legt fest, wie das Spiel technisch aufgebaut ist: Rahmenbedingungen, Bausteine, Datenmodell, Schnittstellen und Teststrategie. Was das Spiel tut, steht in [`../spiel/Game_Design.md`](../spiel/Game_Design.md) und [`../spiel/Spielregeln.md`](../spiel/Spielregeln.md).
+>
+> **Verbindlichkeit:** Die Abschnitte 1 bis 4 und 8 bis 10 sind verbindlich. Datenmodell (§5) und Schnittstellen (§6, §7) sind ein durchdachter Vorschlag; die Umsetzung darf davon abweichen, wenn sie die Regeln vollständig abbildet und die Abweichung hier nachträgt.
+>
+> **Herkunft:** Die Untersuchung zu XCA (Einbetten, Datenaustausch) stammt aus dem früheren Konzept `archiv/01_Technisches_Konzept.md` und ist hier in §2 zusammengefasst.
+
+---
+
+## 1. Rahmenbedingungen
+
+| Bedingung | Folge |
+|---|---|
+| Die Lehrkraft startet den Server auf ihrem eigenen Rechner und zeigt die Adresse am Beamer oder schreibt sie an die Tafel. | Start mit einem einzigen Befehl oder Doppelklick. Keine Installation mit Adminrechten, keine Datenbank, die getrennt läuft. |
+| Schulnetz ohne Internet oder mit gesperrtem Internet. | Der Server liefert alles selbst aus. Keine Schriften, Skripte oder Stile von fremden Servern. |
+| Schülerrechner mit Windows oder Linux, ohne Adminrechte. | Der Client läuft im Browser. Einzige weitere Software ist XCA als portables Paket, das der Server zum Herunterladen anbietet. |
+| Die Lehrkraft pflegt den Code selbst weiter. | Klare Schichten, wenig Abhängigkeiten, Tests für alle Regeln. |
+| Eine Klasse: bis zu 16 Firmen, bis zu 35 Geräte. | Ein Prozess, eine SQLite-Datei. Keine Vorkehrungen für Lastverteilung. |
+
+**Technikwahl** (28.12.2026: Dart und Flutter statt Python und FastAPI, vom Auftraggeber entschieden):
+
+| Schicht | Technik | Grund |
+|---|---|---|
+| Server | Dart, Paket `shelf` | HTTP-Schnittstelle, Live-Kanal und Auslieferung des Clients aus einer Hand; wird zu einem Programm ohne Installation kompiliert |
+| Kryptografie | Paket `pointycastle` für RSA und SHA-256, dazu ein eigenes Modul für den Aufbau und das Zerlegen von Zertifikaten, Anträgen und Sperrlisten (§7.2) | reines Dart; kein Aufruf externer Programme im Spielbetrieb |
+| Speicher | SQLite, Paket `sqlite3` | eine Datei, kein eigener Dienst |
+| Live-Kanal | WebSocket, mit Abfrage in Abständen als Ersatz | Schulnetze blockieren WebSockets gelegentlich |
+| Client | Flutter Web | dieselbe Sprache wie der Server; Datentypen der Schnittstelle werden geteilt |
+
+**Grund für den Wechsel:** Der Auftraggeber pflegt den Code selbst und arbeitet mit Dart und Flutter. Preis dafür: Für Zertifikate gibt es in Dart keine so vollständige Bibliothek wie `cryptography` in Python; das eigene Modul (§7.2) muss deshalb besonders gründlich getestet werden. Ein Versuch am 28.12.2026 hat gezeigt, dass der Weg trägt: Root, Firmen-CA mit Namensbeschränkung, Kundenzertifikat und Sperrliste aus Dart wurden von OpenSSL angenommen.
+
+**Client ohne Internet:** Flutter lädt Teile seiner Laufzeit und Schriften sonst von Servern bei Google nach. Deshalb gilt:
+
+- Gebaut wird mit `flutter build web --no-web-resources-cdn`.
+- Alle benutzten Schriften liegen im Projekt und sind im Theme ausdrücklich gesetzt ([`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §5.3). Sie müssen jedes Zeichen enthalten, das die Oberfläche benutzt, auch Pfeile und Zeichen wie ✗; für fehlende Zeichen versucht Flutter, eine Ersatzschrift aus dem Internet zu laden.
+- Der erste Aufruf überträgt je Browser grob 10 MB. Der Server liefert komprimiert aus und erlaubt das Zwischenspeichern, sorgt aber dafür, dass nach einem Update kein alter Client weiterläuft.
+
+**Adresse:** Der Server lauscht auf allen Netzwerkschnittstellen. Voreingestellt ist Port 80, damit die Adresse an der Tafel nur aus der IP-Adresse besteht; der Port ist einstellbar. Beim Start gibt der Server die Adressen aus, unter denen er im Netz erreichbar ist, und die Adressen von Projektion und Leitstand. Hat der Rechner mehrere Netzwerkadressen (WLAN, Kabel, virtuelle Adapter), wählt die Lehrkraft im Leitstand, welche die Projektion zeigt. Ausgeliefert wird über HTTP ohne Verschlüsselung. Folge: Der Browser gibt die Zwischenablage über HTTP nicht verlässlich frei, weder zum Lesen noch zum Schreiben; Einfügen in ein Textfeld, Kopieren aus einem markierten Textfeld und Hochladen von Dateien funktionieren ([`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1).
+
+**Kein eigenes Serverfenster:** Der Server ist ein reines Dart-Programm ohne grafische Oberfläche. Alles, was die Lehrkraft sieht und bedient, steht im Leitstand; für den Beamer gibt es die Projektion. So bleibt es bei einer Oberfläche in einer Technik, und der Leitstand lässt sich auch von einem anderen Gerät aus öffnen. Nach dem Start öffnet der Server den Leitstand im Standardbrowser; das ist abschaltbar, und gelingt es nicht, genügt die ausgegebene Adresse. Sichtbar ist sonst nur das Konsolenfenster des Programms: Es zeigt Adressen und Fehlermeldungen; wer es schließt, beendet den Server.
+
+---
+
+## 2. Zusammenspiel mit XCA
+
+- XCA ist ein eigenständiges Desktop-Programm. Es wird **nicht** in das Spiel eingebettet. Browser und XCA stehen nebeneinander.
+- Spiel und XCA tauschen **Dateien** aus: Die Lernenden laden einen CSR aus dem Spiel herunter, bearbeiten ihn in XCA und laden das exportierte Zertifikat oder die Sperrliste im Spiel hoch. Das Exportieren und Importieren gehört zum Lernstoff.
+- Das Spiel liest die XCA-Datenbank nicht und ruft XCA nicht auf.
+- Angenommen werden PEM und DER, als Datei oder als eingefügter Text.
+- Private Schlüssel werden beim Hochladen erkannt und abgewiesen ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §6.1).
+- XCA 2.9.0 liegt als ZIP-Datei im Server und wird auf dem Beitrittsbildschirm angeboten. Die Datei gehört nicht ins Quellcode-Archiv; der Server erwartet sie in einem Ordner `downloads/` und zeigt die Schaltfläche nur, wenn sie vorhanden ist.
+
+---
+
+## 3. Bausteine
+
+```mermaid
+flowchart TB
+    subgraph Clients
+        F["Firmenansicht"]
+        P["Projektion"]
+        L["Leitstand"]
+    end
+    subgraph Server
+        API["Schnittstelle<br/>HTTP + Live-Kanal"]
+        SP["Spielablauf<br/>Zustände · Runden · Fristen"]
+        VG["Vorgangserzeugung<br/>Auswahl · Taktung"]
+        SG["Szenario-Generator<br/>baut Anträge, Zertifikate, Sperrlisten"]
+        WE["Wertung<br/>Wertungsereignisse · Netzvertrauen"]
+        VK["Verifikationskern<br/>Prüfliste → Mängel"]
+        VZ["Verzeichnis<br/>Root · Firmen · Sperrlisten"]
+        KA["Katalog<br/>Daten"]
+        DB[("SQLite")]
+    end
+    F & P & L <--> API
+    API --> SP
+    SP --> VG --> SG
+    SG --> KA
+    SG --> VZ
+    SP --> WE --> VK
+    VK --> VZ
+    SP & WE & VZ --> DB
+```
+
+| Baustein | Aufgabe | Kennt |
+|---|---|---|
+| **Verifikationskern** | Prüft ein Zertifikat gegen die Prüfliste ([`Spielregeln.md`](../spiel/Spielregeln.md) §5.2) und liefert die Liste der Mängel. Prüft außerdem CSR und Sperrlisten formal. | nur Kryptografie und die übergebenen Daten; keine Datenbank, kein Spielzustand |
+| **Verzeichnis** | Hält Root, Sub-CA-Zertifikate, Namensräume und Sperrlisten aller Firmen. | Speicher |
+| **Katalog** | Die Einträge aus [`Katalog.md`](../spiel/Katalog.md) als Daten: Bauanleitung, richtiges Urteil, Gründe, Texte. | nichts |
+| **Szenario-Generator** | Baut zu einem Katalogeintrag die konkreten Schlüssel, Anträge, Zertifikate und Ketten. | Katalog, Verzeichnis, Kryptografie |
+| **Vorgangserzeugung** | Entscheidet, welcher Vorgang als Nächstes an welchen Platz kommt ([`Spielregeln.md`](../spiel/Spielregeln.md) §4.4). | Spielzustand, Szenario-Generator, Zufall |
+| **Wertung** | Bestimmt zu einem Urteil den Wertungsfall, schreibt Wertungsereignisse, berechnet Punkte und Netzvertrauen. | Verifikationskern, Regeln, Konfiguration |
+| **Spielablauf** | Zustandsautomat des Spiels, Rundenzeit, Fristen, Pausen, Rundenende. | alle oben |
+| **Schnittstelle** | Nimmt Anfragen entgegen, prüft Berechtigung, verteilt Änderungen an die Clients. | Spielablauf |
+
+---
+
+## 4. Schichten und Ordner
+
+Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete heißen `trustnet_server`, `trustnet_client` und `trustnet_shared`. Ordner unterhalb von `lib/` entstehen, sobald sie gebraucht werden.
+
+```text
+<Projektordner>/
+├── pubspec.yaml                    # Workspace und Melos-Skripte
+├── docs/konzept/                   # Spielkonzept, Technik, Unterricht
+└── packages/
+    ├── server/                     # reines Dart, ohne Flutter
+    │   ├── bin/                    # Startprogramm
+    │   ├── lib/
+    │   │   ├── domain/             # reine Logik, keine Ein-/Ausgabe
+    │   │   │   ├── pki/            # Verifikationskern, Erzeugen und Zerlegen von Zertifikaten, CSR, Sperrlisten
+    │   │   │   ├── catalog/        # Katalogeinträge als Daten
+    │   │   │   ├── scenario/       # Szenario-Generator
+    │   │   │   ├── game/           # Spielzustände, Vorgänge, Vorgangserzeugung, Fristen
+    │   │   │   ├── sidetasks/      # Sonderaufträge: je Art ein Modul mit Bau, Prüfung der Abgabe, Auflösung
+    │   │   │   └── scoring/        # Wertungsfälle, Punkte, Netzvertrauen
+    │   │   ├── application/        # Anwendungsfälle: beitreten, Urteil abgeben, Runde starten …
+    │   │   ├── infrastructure/
+    │   │   │   ├── persistence/    # SQLite
+    │   │   │   ├── clock.dart      # Uhr (austauschbar für Tests)
+    │   │   │   └── random.dart     # Zufall (mit festem Startwert für Tests)
+    │   │   └── api/                # HTTP-Schnittstelle, Live-Kanal, Auslieferung des Clients
+    │   ├── config/                 # Konfigurationsdatei mit allen Zahlenwerten
+    │   └── test/
+    ├── client/                     # Flutter Web
+    │   ├── lib/
+    │   │   ├── company/            # Firmenansicht
+    │   │   ├── projection/         # Projektion
+    │   │   ├── console/            # Leitstand
+    │   │   └── theme/              # Palette, Schriften, Kanten, Grundelemente
+    │   ├── fonts/                  # mitgelieferte Schriften mit Lizenztexten
+    │   └── test/
+    └── shared/                     # Datentypen der Schnittstelle, reines Dart
+```
+
+- `server` und `client` hängen von `shared` ab, nie voneinander.
+- Innerhalb von `server` zeigen Abhängigkeiten nur nach innen. `domain` kennt weder `shelf` noch SQLite.
+- **`shared` enthält nur, was der Client sehen darf:** Anfragen, Antworten und Aufzählungen der Schnittstelle. Katalog, Prüflogik, richtige Urteile und Lösungen liegen ausschließlich in `server`. Alles, was in `client` oder `shared` steht, wird an jeden Browser ausgeliefert und lässt sich dort lesen (§8).
+
+**Sprache im Code:** Bezeichner auf Englisch. Die Zuordnung der deutschen Fachbegriffe zu den Namen im Code steht verbindlich in [`../../../GLOSSARY.md`](../../../GLOSSARY.md). Texte für Lernende auf Deutsch, an einer Stelle gesammelt (Katalog und eine Textdatei für die Oberfläche).
+
+**Uhr und Zufall** werden überall als Abhängigkeit hereingereicht, nie direkt aufgerufen. Nur so lassen sich Fristen, Eilmeldungen und die Vorgangsauswahl testen.
+
+---
+
+## 5. Datenmodell (Vorschlag)
+
+```mermaid
+classDiagram
+    class Game { state; currentRound; networkTrust; difficulty }
+    class Round { number; startedAt; endsAt; paused; pendingDamage }
+    class Company { name; slug; joinCode; isNpc; operational; points }
+    class CaCertificate { pem; fingerprint; replacedAt }
+    class Crl { pem; publishedAt; serials }
+    class Customer { number; name; slug }
+    class Case { kind; desk; catalogId; isBriefing; state; createdAt; deadline; payload }
+    class IssuedCertificate { pem; serial; defects; shownCount; complained }
+    class Verdict { decision; reason; givenAt }
+    class ScoringEvent { caseKind; points; damage; visibleFromRound }
+    class HintPurchase { level }
+    class TutorialProgress { step; passedAt }
+    class SideTask { kind; round; appearsAt; deadline; state; instance; answer; solved; duelGroup; submittedAt; duelWon }
+    class SideTaskDrawCount { kind; count }
+    Game "1" --> "*" Round
+    Game "1" --> "*" Company
+    Company "1" --> "*" CaCertificate
+    Company "1" --> "0..1" Crl
+    Company "1" --> "*" Customer
+    Company "1" --> "*" Case
+    Case "1" --> "0..1" Verdict
+    Case "1" --> "0..1" IssuedCertificate
+    Case "1" --> "*" HintPurchase
+    Company "1" --> "*" ScoringEvent
+    Company "1" --> "*" TutorialProgress
+    Company "1" --> "*" SideTask
+```
+
+Erläuterungen:
+
+- **Case** ist der Vorgang. `kind`: Antrag, Reklamation, Eilmeldung, Verbindungsanfrage. `payload` enthält, was die Firma sieht (Anschreiben, Akte, CSR oder Ziel und Kette), **und getrennt davon**, was nur der Server weiß (richtiges Urteil, Mängel, richtige Gründe, privater Schlüssel des Kunden).
+- **IssuedCertificate** ist ein von einer Schülerfirma hochgeladenes Zertifikat. `defects` ist das Ergebnis der stillen Prüfung. `shownCount` zählt die Vorlagen an anderen Pforten.
+- **ScoringEvent** ist das Wertungsereignis. Punkte und Netzvertrauen sind immer die Summe der Ereignisse; es gibt keinen zweiten Speicherort, der davon abweichen könnte.
+- **SideTask** ist ein Sonderauftrag einer Firma ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §14). `instance` enthält die Ausprägung, getrennt in das, was die Firma sieht, und die Lösung. `answer` ist der gemeinsame Bearbeitungsstand der Firma. **SideTaskDrawCount** zählt je Art, wie oft sie in früheren Spielen gezogen wurde, und bleibt bei „Neues Spiel" erhalten.
+- Private Schlüssel, die der Server erzeugt (Root, Nachbarfirmen, Kunden, Angreifer), liegen unverschlüsselt in der SQLite-Datei. Das ist für ein Lernspiel im Klassennetz vertretbar; die Datei gehört nicht ins Quellcode-Archiv.
+
+---
+
+## 6. Schnittstelle (Vorschlag)
+
+**Anmeldung:** Beim Gründen oder Beitreten erhält der Browser ein zufälliges Kennzeichen für die Firma und speichert es. Jede weitere Anfrage trägt es. Der Leitstand meldet sich mit dem Kennwort an, das beim Serverstart gesetzt oder ausgegeben wurde. Die Projektion braucht keine Anmeldung und zeigt nur, was alle sehen dürfen.
+
+| Bereich | Vorgänge der Schnittstelle |
+|---|---|
+| Beitritt | Firma gründen · Firma beitreten · XCA herunterladen |
+| Tutorial | Stand abrufen · Schritt einreichen · CSR zur Betriebsaufnahme einreichen · Werkbank-Station: Stand abrufen, Handgriff ausführen, Entscheidung abgeben |
+| Firmenpult | Stand abrufen (Vorgänge, Punkte, Runde) · Vorgang abrufen · Zertifikat hochladen · Antrag ablehnen · vertrauen · abweisen · Hinweis freischalten · Sperrliste hochladen |
+| Sonderauftrag | abrufen · Bearbeitungsstand speichern · abgeben · liegen lassen |
+| Werkzeuge | Zertifikat zerlegen (Felder für die Zertifikatsansicht) · Signatur prüfen (liefert die Einzelwerte der Werkbank, §7.1) · Sperrliste einer Firma abrufen |
+| Verzeichnis | Root und Firmen abrufen · Zertifikat herunterladen |
+| Abrechnung | eigene Abrechnung einer Runde abrufen |
+| Projektion | Stand abrufen |
+| Leitstand | Zustandswechsel · Einstellungen · Übersicht je Firma · Firma anhalten und fortsetzen · Betriebsaufnahme zurücksetzen · neues Spiel |
+
+**Live-Kanal:** Der Server meldet den Clients, *dass* sich etwas geändert hat (zum Beispiel „Firmenpult geändert", „Spielzustand geändert", „Verzeichnis geändert"); der Client ruft daraufhin den Stand neu ab. Das hält den Live-Kanal einfach und macht den Ersatz durch regelmäßiges Abfragen (alle 2 Sekunden) gleichwertig.
+
+---
+
+## 7. Verifikationskern (Vorschlag für die Schnittstelle)
+
+```dart
+List<Defect> checkCertificate({
+  required Certificate cert,
+  required List<Certificate> presentedChain, // von der Gegenseite mitgeschickt
+  required DirectorySnapshot directory,      // Root, Firmen-CAs, Namensräume, Sperrlisten
+  required Purpose purpose,                  // tlsServer oder tlsClient
+  required DateTime now,
+  String? targetHost,                        // nur an der Pforte
+  RequestContext? request,                   // nur am Schalter: Akte, Anschreiben-Name
+});
+```
+
+- Die Funktion ist rein: gleiche Eingaben, gleiches Ergebnis. Sie liest nichts selbst.
+- Sie wird an vier Stellen benutzt: stille Prüfung am Schalter, Wertung an der Pforte, Sofortprüfung im Tutorial, Tests des Katalogs.
+- Die Werkzeuge der Pforte („Signatur prüfen", „Zertifikat zerlegen") sind eigene, kleinere Funktionen desselben Moduls.
+
+### 7.1 Werkbank und Kettenbild
+
+Regeln: [`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §13. Beides sind reine Funktionen im Modul `domain/pki`, ohne Datenbank und ohne Spielzustand:
+
+```dart
+class SignatureSteps {
+  final Uint8List digestOfContent;        // SHA-256 über cert.tbsCertificateBytes
+  final Uint8List? digestFromSignature;   // null, wenn sich die Signatur nicht öffnen lässt
+  final Uint8List rawOpened;              // was die RSA-Operation mit dem öffentlichen Schlüssel liefert
+  final bool matches;
+  final bool stepsAvailable;              // false bei anderem Verfahren als SHA-256 mit RSA (PKCS#1 v1.5)
+}
+
+SignatureSteps signatureSteps(Certificate cert, Certificate keyCert);
+
+class ChainLink {
+  final Certificate cert;
+  final Origin origin;                    // presented, sentAlong, directory
+  final bool issuerFound;
+  final bool? signatureMatches;           // null, wenn kein Aussteller gefunden
+  final List<Defect> defects;             // Mängel, die an diesem Zertifikat hängen
+}
+
+List<ChainLink> traceChain(
+  Certificate cert,
+  List<Certificate> presentedChain,
+  DirectorySnapshot directory,
+  List<Defect> defects,
+);
+```
+
+(Konstruktoren weggelassen.)
+
+Hinweise zur Umsetzung:
+
+- **Signatur öffnen:** Bei RSA ist das die Rechnung `signatur.modPow(e, n)` mit den Zahlen des öffentlichen Schlüssels (`BigInt`). Hat das Ergebnis die Form einer PKCS#1-v1.5-Signatur (Auffüllung, dann die Kennung für SHA-256, dann 32 Bytes), sind diese 32 Bytes `digestFromSignature`. Sonst ist `digestFromSignature` leer, und die Werkbank zeigt den Anfang von `rawOpened` als „kein lesbares Ergebnis". Führende Nullen gehen bei `BigInt` verloren und müssen bis zur Länge des Schlüssels ergänzt werden.
+- **`matches`** muss immer dasselbe ergeben wie die gewöhnliche Signaturprüfung von `pointycastle` (`RSASigner`). Dafür gibt es einen Test (§9). Als Vergleich dient die reine Prüfung der Signatur über den Inhalt mit dem öffentlichen Schlüssel, nicht eine Methode, die zusätzlich Aussteller- und Inhabernamen vergleicht – die Werkbank prüft bewusst auch gegen Zertifikate mit unpassendem Namen.
+- **Manipulationsversuch** (Station B): Der veränderte Inhalt lässt sich bilden, indem das Zertifikat mit geänderter Basiseinschränkung und einem Wegwerfschlüssel neu gebaut und dessen `tbsCertificateBytes` verwendet wird. Gespeichert wird davon nichts.
+- **`traceChain`** rechnet keine Mängel aus. Es bekommt die Mängel von `checkCertificate` und ordnet sie den Gliedern zu.
+- **Sonderaufträge** haben alle dieselbe Form, damit neue Arten ohne Änderung am Spielablauf dazukommen: `Instance build(context, random)` (Ausprägung mit sichtbarem Teil und Lösung), `bool check(instance, answer)` (gelöst?) und `Resolution resolve(instance, answer)` (Lösung, markierte Fehler, Erklärtext). Eine Art meldet sich mit Kennung und Mindestrunde in einem Verzeichnis der Arten an; die Ziehung ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §14.2) kennt nur dieses Verzeichnis.
+- **Stand einer Station:** Der Server führt je Firma und Station, welcher Schritt erreicht ist und ob es einen Fehlgriff gab (`TutorialProgress`, ergänzt um `station`, `step`, `hadMiss`). Die richtigen Antworten der Entscheidungen bleiben auf dem Server; der Client schickt die gewählte Antwort und erhält „richtig" oder die Erklärung.
+
+### 7.2 Zertifikate lesen und bauen
+
+Ein eigenes Modul in `domain/pki` baut und zerlegt Zertifikate, CSR und Sperrlisten im DER-Format. Nach außen zeigt es nur fachliche Typen (`Certificate`, `Csr`, `Crl`) und Funktionen zum Bauen, Lesen und Signieren; DER und `pointycastle` bleiben dahinter verborgen.
+
+- **Umfang:** RSA, Signatur „SHA-256 mit RSA" und die Erweiterungen aus der Zertifikatsansicht ([`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §2.11), einschließlich Namensbeschränkung. Unbekannte Erweiterungen werden beim Lesen übergangen, nicht abgelehnt.
+- **Inhalt unverändert behalten:** `tbsCertificateBytes` sind genau die Bytes aus der gelesenen Datei, nie eine Neukodierung. Sonst stimmt die Prüfsumme fremder Zertifikate nicht.
+- **Fehlerhafte Eingaben** (abgeschnitten, falsche Längen, kein DER) führen zu einer verständlichen Ablehnung, nie zum Absturz des Servers.
+- **Vorhandene Pakete:** `basic_utils` kann Teile davon, kennt aber in Version 5.8.2 keine Namensbeschränkung. Es darf als Hilfe dienen, aber nur hinter der Schnittstelle dieses Moduls.
+- **Schlüssel auf Vorrat:** Ein RSA-Schlüssel mit 2048 Bit braucht in Dart etwa 0,1 bis 0,3 Sekunden (gemessen am 28.12.2026). Der Server erzeugt Schlüssel deshalb im Hintergrund (eigenes Isolate) auf Vorrat, damit Vorgänge für 16 Firmen ohne Stocken erscheinen.
+
+---
+
+## 8. Was der Client nie erfahren darf
+
+Das Spiel lebt davon, dass die Auflösung erst in der Abrechnung kommt. Deshalb gilt:
+
+- Antworten an die Firmenansicht enthalten während einer Runde **nie** das richtige Urteil, die Mängel, das Kettenbild, die Katalogkennung oder den Hinweis, ob ein Vorgang ein Angriff ist. Ausnahmen wie in [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1.
+- Vorgänge erhalten zufällige Kennungen, aus denen sich nichts ablesen lässt.
+- Seriennummern, Zeitstempel und Dateinamen von erzeugten Zertifikaten dürfen Angriffe nicht von zulässigen Vorgängen unterscheidbar machen.
+- Die Lösung eines Sonderauftrags verlässt den Server erst mit der Auflösung nach der Abgabe.
+- Private Schlüssel, die der Server hält, verlassen den Server nie.
+- Katalog, Prüflogik und Lösungen stehen weder in `client` noch in `shared` (§4).
+- Die Schnittstelle prüft bei jeder Anfrage, dass der Vorgang zur anfragenden Firma gehört.
+
+Dafür gibt es eigene Tests (§9).
+
+---
+
+## 9. Tests
+
+| Ebene | Was geprüft wird |
+|---|---|
+| **Katalog** | Für jeden Eintrag aus [`Katalog.md`](../spiel/Katalog.md): Der Szenario-Generator baut den Vorgang, der Verifikationskern meldet genau die angegebenen Mängel. Für zulässige Vorgänge: kein Mangel. Auch für jede getarnte Variante. |
+| **Verifikationskern** | Jeder Punkt der Prüfliste einzeln, mit einem Zertifikat, das nur diesen Punkt verletzt, und einem einwandfreien Gegenstück. |
+| **Zertifikate lesen und bauen** | Gebaute Zertifikate, CSR und Sperrlisten werden von OpenSSL angenommen und mit denselben Werten angezeigt; von OpenSSL gebaute und echte XCA-Exporte werden richtig gelesen; beschädigte Dateien werden abgelehnt. OpenSSL ist nur für diese Tests nötig, nicht für den Spielbetrieb. |
+| **Werkbank und Kettenbild** | `signatureSteps`: `matches` stimmt für jedes Zertifikat des Katalogs und für die echten XCA-Exporte mit der Signaturprüfung von `pointycastle` überein; falscher Schlüssel liefert kein lesbares Ergebnis; veränderter Inhalt liefert eine andere Prüfsumme. `traceChain`: für K1, K2, K3 und Z3 und ein einwandfreies Zertifikat das erwartete Bild. Stationen: Durchlauf ohne Fehlgriff bringt die Punkte einmal, mit Fehlgriff oder beim zweiten Durchlauf nicht. |
+| **Sonderaufträge** | Je Art: Die Musterlösung der gebauten Ausprägung gilt als gelöst, eine an einer Stelle veränderte nicht; zwei Ausprägungen mit verschiedenem Zufallsstartwert unterscheiden sich. Ziehung: keine Art zweimal je Spiel, Mindestrunde beachtet, seltener gezogene Arten zuerst. Ablauf: eine Abgabe, Frist, Pause, Rundenende – mit gestellter Uhr. Duell: Gruppenbildung bei gerader und ungerader Firmenzahl, gleiche Ausprägung und gleicher Zeitpunkt in der Gruppe, Sieg der ersten richtigen Abgabe, kein Sieger ohne richtige Abgabe. Einbruchsversuch: nur im Duell ziehbar; Zufallswahl nach Fristablauf; alle vier Kombinationen aus abgewehrt und eingedrungen; Dreiergruppe im Ring. |
+| **Wertung** | Jede Zeile der Tabellen in [`Spielregeln.md`](../spiel/Spielregeln.md) §6 und jede Zeile der Punkttabelle im Game Design §8.2 als Testfall. |
+| **Spielablauf** | Zustandswechsel, Fristen, Pause, Rundenende, Eilmeldung und Umlauf des gestohlenen Zertifikats – mit gestellter Uhr. |
+| **Vorgangserzeugung** | Anteile und Wiederholungsregel – mit festem Zufallsstartwert. |
+| **Geheimhaltung** | Antworten der Schnittstelle während einer Runde enthalten keine der in §8 genannten Angaben. `client` und `shared` hängen nicht von `server` ab. |
+| **Client** | Widget-Tests für die Ansichten; der gebaute Client lädt im Browser ohne Internet und stellt keine Anfrage an fremde Server. |
+| **Durchlauf** | Ein ganzes Spiel mit simulierten Firmen über die Schnittstelle: beitreten, Betriebsaufnahme, vier Runden mit Urteilen, Abrechnungen. Die simulierten Firmen stellen Zertifikate mit dem eigenen Modul (§7.2) aus statt mit XCA. |
+
+Zertifikate, wie XCA 2.9.0 sie tatsächlich erzeugt, weichen in Einzelheiten von selbst gebauten ab. Deshalb gehört ein kleiner Satz echter XCA-Exporte als Testdaten ins Projekt: ein CA-CSR, je ein Kundenzertifikat mit den Vorlagen TLS_server und TLS_client, eines mit der CA-Vorlage, eine Sperrliste. Sie müssen von Hand in XCA erzeugt werden (siehe §11).
+
+---
+
+## 10. Speicher und Wiederanlauf
+
+- Der gesamte Spielstand liegt in einer SQLite-Datei neben dem Programm.
+- Nach einem Absturz oder Neustart des Servers läuft das Spiel im gespeicherten Zustand weiter. Eine laufende Runde gilt nach dem Neustart als pausiert; die Lehrkraft setzt sie im Leitstand fort.
+- Root und Nachbarfirmen werden beim ersten Start erzeugt und bleiben über „Neues Spiel" hinweg erhalten.
+
+---
+
+## 11. Offene technische Punkte
+
+Diese Punkte lassen sich nur am echten System klären. Sie sind vor oder während der Umsetzung zu prüfen und das Ergebnis hier einzutragen.
+
+| Punkt | Zu klären | Betrifft |
+|---|---|---|
+| CSR in XCA signieren | Übernimmt XCA 2.9.0 beim Signieren Erweiterungswünsche aus dem CSR, und lässt sich das abstellen? Wie heißt die Einstellung? | Z1; alternativer Name in ausgestellten Zertifikaten; Tutorial |
+| Namensbeschränkung | Importiert XCA 2.9.0 ein CA-Zertifikat mit der Erweiterung Name Constraints (nicht kritisch) ohne Warnung, und signiert es damit Kundenzertifikate wie gewohnt? Falls nicht: Erweiterung weglassen; die Namensraum-Regel gilt dann allein durch das Verzeichnis. | Betriebsaufnahme (Spielregeln §2) |
+| Vorlagen | Genaue Namen der mitgelieferten Vorlagen für TLS-Server und TLS-Client und welche Erweiterungen sie setzen | Prüfliste Punkte 4 und 5; Hinweistexte |
+| Import in XCA | Klickpfade zum Importieren von CSR und Zertifikaten; Verhalten beim Import eines Root-Zertifikats | Tutorial, Betriebsaufnahme |
+| Sperrliste | Exportformat und ob XCA beim Widerruf einen Grund verlangt | Runde 4 |
+| Signaturverfahren | Signiert XCA 2.9.0 mit RSA-Schlüsseln und den mitgelieferten Vorlagen nach „SHA-256 mit RSA" (PKCS#1 v1.5)? Nur dann zeigt die Werkbank Einzelschritte für Schülerzertifikate. | Werkbank (Spielregeln §13.2) |
+| Port 80 | Lässt sich Port 80 auf dem Lehrerrechner ohne Adminrechte öffnen, und fragt die Firewall nach? | Start; sonst anderer Port und Adresse mit Portangabe |
+| WebSocket im Schulnetz | Funktioniert der Live-Kanal, oder greift der Ersatz? | Live-Kanal |
+| Auslieferung | `dart build cli` erzeugt einen Programmordner (Programm und SQLite-Bibliothek), dazu kommen der gebaute Client und die Konfiguration. Zu klären: Startet er auf dem Lehrerrechner ohne Warnung von Windows oder Virenschutz? | letzter Meilenstein |
+| Flutter im Schulnetz | Lädt der Client auf einem Schülerrechner ohne Internet und über HTTP, und wie lange dauert der erste Aufruf, wenn eine Klasse gleichzeitig lädt? | M1 |
+| Bedienung in Flutter Web | Text markieren und kopieren, PEM einfügen, Datei auswählen, hineinziehen und herunterladen, „Bewegung verringern" | M1; [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1, §5 |
