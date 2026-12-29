@@ -308,6 +308,10 @@ class _Companies extends StatelessWidget {
                 onPressed: () => _open(context, company.slug),
               ),
               Text(operationalStatus(company.operational)),
+              SizedBox(
+                width: double.infinity,
+                child: Text(ConsoleTexts.counterLine(company.counter)),
+              ),
             ],
           ),
         // A company that is gone has no dialog left to say this in.

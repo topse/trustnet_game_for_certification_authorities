@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -8,8 +9,9 @@ import 'package:test/test.dart';
 import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/application/game_service.dart';
 import 'package:trustnet_server/domain/game/authorities.dart';
+import 'package:trustnet_server/domain/game/key_source.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
-import 'package:trustnet_shared/trustnet_shared.dart';
+import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 
 const password = 'kennwort';
 const addresses = ['http://192.168.1.20:4211', 'http://10.0.0.5:4211'];
@@ -20,6 +22,30 @@ PrivateKey fixtureKey(String name) => _keys[name] ??= readPrivateKey(
 );
 
 final _keys = <String, PrivateKey>{};
+
+/// Customer keys without the cost of generating them: the fixtures in turn, or
+/// none at all while [empty].
+class TestKeys implements KeySource {
+  TestKeys({this.empty = false});
+
+  bool empty;
+
+  int _taken = 0;
+  final _arrivals = StreamController<void>.broadcast(sync: true);
+
+  @override
+  PrivateKey? take() =>
+      empty ? null : fixtureKey(const ['customer', 'attacker'][_taken++ % 2]);
+
+  @override
+  Stream<void> get arrivals => _arrivals.stream;
+
+  /// Keys are there from now on.
+  void arrive() {
+    empty = false;
+    _arrivals.add(null);
+  }
+}
 
 /// Root and neighbour companies as a first start at [now] would make them.
 Authorities testAuthorities(DateTime now) => createAuthorities(
@@ -40,6 +66,7 @@ class TestServer {
       clock: clock ?? Clock(() => now),
       random: Random(7),
       authorities: testAuthorities(now),
+      keys: keys,
       password: password,
       addresses: (all: addresses, preselected: addresses.first),
       findAddresses: () async => inNetwork,
@@ -53,6 +80,8 @@ class TestServer {
   }
 
   DateTime now = DateTime.utc(2027, 1, 11, 8);
+
+  final TestKeys keys = TestKeys();
 
   /// What the service finds when it looks for addresses again.
   GameAddresses inNetwork = (all: addresses, preselected: addresses.first);
@@ -118,6 +147,14 @@ class TestServer {
         }, token: token),
       );
 
+  /// The verdict "issue" with the certificate file as its bytes.
+  Future<Response> issue(String token, String caseId, List<int> file) => send(
+    'POST',
+    ApiPaths.issueCertificate,
+    body: jsonEncode({'caseId': caseId, 'content': base64.encode(file)}),
+    token: token,
+  );
+
   Future<DirectoryView> directory(String token) async =>
       DirectoryViewMapper.fromJson(await get(ApiPaths.directory, token: token));
 
@@ -146,6 +183,47 @@ class TestServer {
     expect(response.statusCode, 200, reason: body);
     return body;
   }
+}
+
+/// The certificate a team makes in XCA for the request [csrPem], by default a
+/// flawless one of the company whose CA has the key `ca`. The parameters are
+/// what a team can get wrong.
+Certificate signRequest(
+  String csrPem, {
+  required DateTime now,
+  String company = 'NordCert',
+  String? issuerName,
+  PrivateKey? signingKey,
+  String? hostName,
+  bool isCa = false,
+  Set<KeyUsage> keyUsage = const {
+    KeyUsage.digitalSignature,
+    KeyUsage.keyEncipherment,
+  },
+  Set<ExtendedKeyUsage>? extendedKeyUsage = const {ExtendedKeyUsage.serverAuth},
+}) {
+  final csr = readCsr(utf8.encode(csrPem));
+  final subject = hostName == null
+      ? csr.subject
+      : DistinguishedName.of(commonName: hostName);
+  return buildCertificate(
+    subject: subject,
+    publicKey: csr.publicKey,
+    issuer: DistinguishedName.of(
+      commonName: issuerName ?? '$company CA',
+      organization: issuerName == null ? company : null,
+    ),
+    signingKey: signingKey ?? fixtureKey('ca'),
+    notBefore: now.subtract(const Duration(days: 1)),
+    notAfter: now.add(const Duration(days: 365)),
+    random: Random(5),
+    extensions: CertificateExtensions(
+      dnsNames: hostName == null ? csr.extensions.dnsNames : [hostName],
+      basicConstraints: BasicConstraints(isCa: isCa),
+      keyUsage: keyUsage,
+      extendedKeyUsage: extendedKeyUsage,
+    ),
+  );
 }
 
 /// Expects a refusal with this status and code.

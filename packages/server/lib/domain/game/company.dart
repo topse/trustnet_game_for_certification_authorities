@@ -1,6 +1,7 @@
 import 'package:trustnet_shared/trustnet_shared.dart' show OnboardingState;
 
 import '../pki/pki.dart';
+import 'counter.dart';
 import 'namespace.dart';
 
 /// A CA certificate the Root has signed and the company still has to import.
@@ -8,7 +9,12 @@ typedef PendingCa = ({Certificate certificate, bool nameChanged});
 
 /// A certification authority in the game, run by a team of pupils.
 class Company {
-  Company({required this.name, required this.slug, required this.joinCode});
+  Company({
+    required this.name,
+    required this.slug,
+    required this.joinCode,
+    required this.counter,
+  });
 
   final String name;
 
@@ -18,6 +24,8 @@ class Company {
   final String joinCode;
 
   String get namespace => namespaceOf(slug);
+
+  final Counter counter;
 
   Certificate? _caCertificate;
 

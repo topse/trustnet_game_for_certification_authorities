@@ -5,6 +5,8 @@ import 'pinned_header.dart';
 
 const _maxWidth = 720.0;
 const _margin = 24.0;
+const _gap = 16.0;
+const _overlayRoom = 72.0;
 
 /// A view with one narrow element in its middle; scrolls when it doesn't fit.
 class CenteredPage extends StatelessWidget {
@@ -29,31 +31,74 @@ class CenteredPage extends StatelessWidget {
 /// A narrow view that starts at the top, so that nothing moves when its content
 /// changes. [header] stays visible while [child] scrolls.
 class TopAlignedPage extends StatelessWidget {
-  const TopAlignedPage({super.key, required this.header, required this.child});
+  const TopAlignedPage({
+    super.key,
+    required this.header,
+    required this.child,
+    this.scrollKey,
+    this.overlay,
+  });
+
+  /// Lies over the bottom of the page without taking clicks and without moving
+  /// anything; the page ends with room for it.
+  final Widget? overlay;
+
+  /// Tells views apart that are each scrolled on their own.
+  final Key? scrollKey;
 
   final Widget header;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: CustomScrollView(
-      slivers: [
-        PinnedHeaderIfItFits(
-          // Hides what scrolls underneath.
-          child: ColoredBox(
-            color: Palette.desk,
-            child: _NarrowColumn(
-              padding: const EdgeInsets.fromLTRB(_margin, _margin, _margin, 16),
-              child: header,
+    body: Stack(
+      fit: StackFit.expand,
+      children: [
+        CustomScrollView(
+          key: scrollKey,
+          slivers: [
+            PinnedHeaderIfItFits(
+              // Hides what scrolls underneath.
+              child: ColoredBox(
+                color: Palette.desk,
+                child: _NarrowColumn(
+                  padding: const EdgeInsets.fromLTRB(
+                    _margin,
+                    _margin,
+                    _margin,
+                    // The rest of the gap is below, so that the header doesn't
+                    // cover the focus ring of what follows.
+                    _gap - FocusRing.reach,
+                  ),
+                  child: header,
+                ),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: _NarrowColumn(
+                padding: EdgeInsets.fromLTRB(
+                  _margin,
+                  FocusRing.reach,
+                  _margin,
+                  overlay == null ? _margin : _overlayRoom,
+                ),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+        if (overlay case final overlay?)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: IgnorePointer(
+              child: _NarrowColumn(
+                padding: const EdgeInsets.fromLTRB(_margin, 0, _margin, 8),
+                child: overlay,
+              ),
             ),
           ),
-        ),
-        SliverToBoxAdapter(
-          child: _NarrowColumn(
-            padding: const EdgeInsets.fromLTRB(_margin, 0, _margin, _margin),
-            child: child,
-          ),
-        ),
       ],
     ),
   );
@@ -70,6 +115,7 @@ class _NarrowColumn extends StatelessWidget {
     padding: padding,
     child: Align(
       alignment: Alignment.topCenter,
+      heightFactor: 1,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _maxWidth),
         child: SizedBox(width: double.infinity, child: child),

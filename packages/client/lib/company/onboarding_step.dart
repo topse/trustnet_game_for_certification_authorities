@@ -21,11 +21,13 @@ class OnboardingStep extends WatchingWidget {
     super.key,
     required this.model,
     required this.company,
+    required this.xca,
     this.children = const [],
   });
 
   final CompanyModel model;
   final CompanyView company;
+  final XcaLanguageModel xca;
   final List<Widget> children;
 
   @override
@@ -35,10 +37,6 @@ class OnboardingStep extends WatchingWidget {
       dispose: (onboarding) => onboarding.dispose(),
     );
     watch(onboarding);
-    final xca = createOnce(
-      XcaLanguageModel.new,
-      dispose: (xca) => xca.dispose(),
-    );
     final language = watch(xca).language;
     final view = company.onboarding;
     final possible = view.submissionPossible;

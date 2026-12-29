@@ -19,6 +19,7 @@ void main() {
       clock: Clock(() => now),
       random: Random(1),
       authorities: testAuthorities(now),
+      keys: TestKeys(),
     );
     company = game.found('Nord Cert');
   });
@@ -154,6 +155,7 @@ void main() {
         clock: Clock(() => now),
         random: Random(1),
         authorities: testAuthorities(now),
+        keys: TestKeys(),
       );
 
       expect(

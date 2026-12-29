@@ -27,6 +27,10 @@ abstract final class ApiPaths {
   /// possible if this isn't the certificate signed last.
   static const confirmCaImport = '/api/company/ca-import';
 
+  /// POST [IssueCertificateRequest], company: [CompanyView]. The verdict
+  /// "issue" on a request at the counter.
+  static const issueCertificate = '/api/company/issue';
+
   /// GET, company: [DirectoryView].
   static const directory = '/api/directory';
 

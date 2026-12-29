@@ -56,6 +56,7 @@
 | **Reklamation** | Vorgang am Schalter: Ein eigenes Zertifikat wurde zu Recht abgewiesen und muss neu ausgestellt werden | `CaseKind.complaint` |
 | **Eilmeldung** | Vorgang am Schalter: Ein Kunde meldet einen gestohlenen Schlüssel | `CaseKind.alert` |
 | **Frist** | Zeit, nach der ein Vorgang abläuft | `deadline` |
+| **Spielzeit** | Zeit, die nur weiterläuft, solange das Spiel nicht pausiert; daran hängen Rundenende, Fristen und Wartezeiten | `PlayClock` |
 | **Dienstanweisung** | die Regel, die eine Runde neu einführt, als Text zu Rundenbeginn | `briefingText` |
 | **Einweisungsfall** | erster Vorgang zu einer neuen Regel; sofortige Auflösung, keine Wertung | `Case.isBriefing` |
 | **Hinweis** | abrufbare Hilfe in drei Stufen, kostet Punkte | `Hint` |

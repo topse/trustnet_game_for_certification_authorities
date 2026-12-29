@@ -11,13 +11,18 @@ export 'app_window.dart';
 export 'caps_text.dart';
 export 'counter.dart';
 export 'edges.dart';
+export 'folder.dart';
 export 'inline_message.dart';
 export 'palette.dart';
 export 'paper_sheet.dart';
+export 'pressable.dart';
 export 'screen_field.dart';
 export 'segment_bar.dart';
+export 'stamp.dart';
+export 'telex.dart';
 export 'text_styles.dart';
 export 'title_lettering.dart';
+export 'urgent_frame.dart';
 
 /// The one theme of the game (Bildschirme.md §5.6). With [projection] all text
 /// is at least 28 px. It replaces everything Material would otherwise bring in:

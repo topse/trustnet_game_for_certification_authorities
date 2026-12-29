@@ -1,30 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
-import '../files/file_texts.dart';
-import '../files/pem_text.dart';
+import '../files/pem_actions.dart';
 import '../theme/theme.dart';
 import '../widgets/copyable_area.dart';
 import 'certificate_texts.dart';
 
 /// A certificate with all its fields in a fixed order (Bildschirme.md §2.11).
 /// It states facts and neither judges nor highlights.
-class CertificateView extends StatefulWidget {
+class CertificateView extends StatelessWidget {
   const CertificateView({super.key, required this.certificate});
 
   final CertificateDetails certificate;
 
   @override
-  State<CertificateView> createState() => _CertificateViewState();
-}
-
-class _CertificateViewState extends State<CertificateView> {
-  /// How often the PEM text was asked for; each request selects it anew.
-  int _pemRequests = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final certificate = widget.certificate;
     const absent = [CertificateTexts.absent];
     List<String> list(List<String>? values) =>
         values == null || values.isEmpty ? absent : values;
@@ -86,16 +76,7 @@ class _CertificateViewState extends State<CertificateView> {
             ),
           ),
         ),
-        Wrap(
-          children: [
-            AppButton.secondary(
-              label: FileTexts.showPem,
-              onPressed: () => setState(() => _pemRequests++),
-            ),
-          ],
-        ),
-        if (_pemRequests > 0)
-          PemText(key: ValueKey(_pemRequests), pem: certificate.pem),
+        PemActions(pem: certificate.pem),
       ],
     );
   }

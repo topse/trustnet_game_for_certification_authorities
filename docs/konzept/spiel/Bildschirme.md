@@ -82,9 +82,9 @@ Bei schmalem Fenster dürfen die Spalten als zwei Reiter „Schalter" und „Pfo
 
 - **Anschreiben** (Text).
 - **Kundenakte** (Kundennummer, Name, registrierte Namen).
-- **CSR:** Schaltflächen „CSR herunterladen" und „PEM-Text kopieren". Ab Runde 3 zusätzlich „CSR einsehen": zeigt Inhaber, gewünschte Namen und gewünschte Erweiterungen.
+- **CSR:** Schaltflächen „CSR herunterladen" und „PEM-Text anzeigen". Ab Runde 3 zusätzlich „CSR einsehen": zeigt Inhaber, gewünschte Namen und gewünschte Erweiterungen.
 - **Urteil:**
-  - **„Ausstellen"**: Feld zum Hochladen des Zertifikats. Rückmeldung der Annahmeprüfung sofort ([`Spielregeln.md`](Spielregeln.md) §6.1). Nach erfolgreicher Annahme: „Zertifikat ist beim Kunden." Der Vorgang schließt sich.
+  - **„Ausstellen"**: Feld zum Hochladen des Zertifikats. Rückmeldung der Annahmeprüfung sofort ([`Spielregeln.md`](Spielregeln.md) §6.1). Darüber lässt sich eine Kurzanleitung für XCA aufklappen. Nach erfolgreicher Annahme: „Zertifikat ist beim Kunden." Der Vorgang schließt sich.
   - **„Ablehnen"**: Auswahl des Grundes aus der Liste der Runde, dann „Ablehnung absenden". In Runde 1 gibt es diese Schaltfläche nicht.
 - **Hinweis:** Schaltfläche „Hinweis (kostet 2 Punkte)"; nach dem Freischalten steht dort der Text und die Schaltfläche für die nächste Stufe mit ihrem Preis.
 
@@ -317,6 +317,8 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 | Zuletzt aktiv | Zeit seit dem letzten Urteil |
 
 **Verlauf** (eigene Ansicht, jederzeit): je Firma und Runde die Zahl richtiger und falscher Urteile, getrennt nach Schalter und Pforte, Anteil richtiger Gründe, Hinweise, Reklamationen, Zeit bis zur Sperrliste. Schaltfläche „Als Datei speichern" (CSV). Das ist die Grundlage für den Bewertungsbogen ([`../unterricht/Lehrer-Ablaufplan.md`](../unterricht/Lehrer-Ablaufplan.md) §5). Urteile werden der Firma zugeordnet, nicht einzelnen Personen.
+
+**Vorstufe seit M3:** Je Firma steht in der Übersicht, wie viele Anträge offen, ausgestellt, davon mit Mangel, und abgelaufen sind (ganzes Spiel). Ein Klick auf die Firma zeigt ihre ausgestellten Zertifikate, die neuesten zuerst, mit Runde, Kunde, Name und den Mängeln im Klartext; bei einem Mangel, dessen Regel noch nicht eingeführt ist, steht „zählt erst ab Runde <n>".
 
 Diese Tabelle zeigt, anders als die Firmenansicht, die Wertung der **laufenden** Runde. Firmen mit mehr als 3 Minuten ohne Urteil sind hervorgehoben.
 

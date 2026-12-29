@@ -516,6 +516,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       MapperContainer.globals.use(_instance = CompanyViewMapper._());
       OnboardingViewMapper.ensureInitialized();
       GameStatusMapper.ensureInitialized();
+      DeskViewMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -549,6 +550,12 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
   );
   static GameStatus _$game(CompanyView v) => v.game;
   static const Field<CompanyView, GameStatus> _f$game = Field('game', _$game);
+  static DeskView? _$desk(CompanyView v) => v.desk;
+  static const Field<CompanyView, DeskView> _f$desk = Field(
+    'desk',
+    _$desk,
+    opt: true,
+  );
 
   @override
   final MappableFields<CompanyView> fields = const {
@@ -559,6 +566,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #vanishesOnLeaving: _f$vanishesOnLeaving,
     #onboarding: _f$onboarding,
     #game: _f$game,
+    #desk: _f$desk,
   };
 
   static CompanyView _instantiate(DecodingData data) {
@@ -570,6 +578,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       vanishesOnLeaving: data.dec(_f$vanishesOnLeaving),
       onboarding: data.dec(_f$onboarding),
       game: data.dec(_f$game),
+      desk: data.dec(_f$desk),
     );
   }
 
@@ -635,6 +644,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   OnboardingViewCopyWith<$R, OnboardingView, OnboardingView> get onboarding;
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game;
+  DeskViewCopyWith<$R, DeskView, DeskView>? get desk;
   $R call({
     String? name,
     String? slug,
@@ -643,6 +653,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     bool? vanishesOnLeaving,
     OnboardingView? onboarding,
     GameStatus? game,
+    DeskView? desk,
   });
   CompanyViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -662,6 +673,9 @@ class _CompanyViewCopyWithImpl<$R, $Out>
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game =>
       $value.game.copyWith.$chain((v) => call(game: v));
   @override
+  DeskViewCopyWith<$R, DeskView, DeskView>? get desk =>
+      $value.desk?.copyWith.$chain((v) => call(desk: v));
+  @override
   $R call({
     String? name,
     String? slug,
@@ -670,6 +684,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     bool? vanishesOnLeaving,
     OnboardingView? onboarding,
     GameStatus? game,
+    Object? desk = $none,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -679,6 +694,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (vanishesOnLeaving != null) #vanishesOnLeaving: vanishesOnLeaving,
       if (onboarding != null) #onboarding: onboarding,
       if (game != null) #game: game,
+      if (desk != $none) #desk: desk,
     }),
   );
   @override
@@ -693,6 +709,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     ),
     onboarding: data.get(#onboarding, or: $value.onboarding),
     game: data.get(#game, or: $value.game),
+    desk: data.get(#desk, or: $value.desk),
   );
 
   @override

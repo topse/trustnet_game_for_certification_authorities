@@ -55,6 +55,12 @@ class ApiErrorCodeMapper extends EnumMapper<ApiErrorCode> {
         return ApiErrorCode.containsPrivateKey;
       case r'notDuringRound':
         return ApiErrorCode.notDuringRound;
+      case r'caseClosed':
+        return ApiErrorCode.caseClosed;
+      case r'notACertificate':
+        return ApiErrorCode.notACertificate;
+      case r'certificateKeyMismatch':
+        return ApiErrorCode.certificateKeyMismatch;
       case r'unknownCompany':
         return ApiErrorCode.unknownCompany;
       case r'unknownAddress':
@@ -95,6 +101,12 @@ class ApiErrorCodeMapper extends EnumMapper<ApiErrorCode> {
         return r'containsPrivateKey';
       case ApiErrorCode.notDuringRound:
         return r'notDuringRound';
+      case ApiErrorCode.caseClosed:
+        return r'caseClosed';
+      case ApiErrorCode.notACertificate:
+        return r'notACertificate';
+      case ApiErrorCode.certificateKeyMismatch:
+        return r'certificateKeyMismatch';
       case ApiErrorCode.unknownCompany:
         return r'unknownCompany';
       case ApiErrorCode.unknownAddress:

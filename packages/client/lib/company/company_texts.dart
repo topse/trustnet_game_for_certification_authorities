@@ -60,8 +60,7 @@ abstract final class CompanyTexts {
     ),
     GameState.round => (
       'Firmenpult',
-      '${paused ? 'Die Runde ist pausiert.' : 'Die Runde läuft.'} Die Vorgänge '
-          'am Schalter und an der Pforte gibt es in dieser Version noch nicht.',
+      paused ? 'Die Runde ist pausiert.' : 'Die Runde läuft.',
     ),
     GameState.settlement => (
       'Abrechnung',
@@ -116,7 +115,11 @@ abstract final class CompanyTexts {
             'was die Seite jetzt anbietet, und versuche es noch einmal.',
       ApiErrorCode.unknownCompany =>
         'Deine Firma gibt es auf dem Server nicht mehr. Lade die Seite neu.',
-      // The view offers nothing that could be refused this way.
+      // The view offers nothing that could be refused this way; the desk has
+      // its own texts for what it sends.
+      ApiErrorCode.caseClosed ||
+      ApiErrorCode.notACertificate ||
+      ApiErrorCode.certificateKeyMismatch ||
       ApiErrorCode.invalidRequest ||
       ApiErrorCode.unauthorized ||
       ApiErrorCode.wrongPassword ||

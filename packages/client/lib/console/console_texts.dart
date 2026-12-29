@@ -74,6 +74,25 @@ abstract final class ConsoleTexts {
   static const companies = 'Firmen';
   static const noCompanies = 'Noch keine Firma.';
 
+  static String counterLine(CounterRecord counter) {
+    final flawed = counter.issued.where((c) => c.defects.isNotEmpty).length;
+    return 'Anträge: ${counter.open} offen · ${counter.issued.length} '
+        'ausgestellt, davon $flawed mit Mangel · ${counter.expired} '
+        'abgelaufen';
+  }
+
+  static const issuedCertificates = 'Ausgestellte Zertifikate';
+  static const nothingIssued = 'Noch nichts ausgestellt.';
+  static String issued(IssuedRecord record) =>
+      'Runde ${record.round} · ${record.customerName}';
+  static const flawless = 'ohne Mangel';
+  static String defect(DefectNote defect, {required int round}) {
+    final later = defect.effectiveFromRound > round
+        ? ' (zählt erst ab Runde ${defect.effectiveFromRound})'
+        : '';
+    return 'Mangel: ${defect.text}$later';
+  }
+
   static String devices(int count) => 'Angemeldete Geräte: $count';
   static String companyState(String state) => 'Zustand: $state';
   static const showJoinCode = 'Beitrittscode anzeigen';
@@ -125,7 +144,10 @@ abstract final class ConsoleTexts {
       ApiErrorCode.notACsr ||
       ApiErrorCode.csrSignatureInvalid ||
       ApiErrorCode.csrKeyUnsuitable ||
-      ApiErrorCode.containsPrivateKey =>
+      ApiErrorCode.containsPrivateKey ||
+      ApiErrorCode.caseClosed ||
+      ApiErrorCode.notACertificate ||
+      ApiErrorCode.certificateKeyMismatch =>
         'Das hat nicht geklappt. Lade die Seite neu und versuche es noch '
             'einmal.',
     },

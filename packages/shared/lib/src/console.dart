@@ -84,6 +84,7 @@ class ConsoleCompany with ConsoleCompanyMappable {
     required this.deviceCount,
     required this.operational,
     required this.onboardingResettable,
+    required this.counter,
   });
 
   final String name;
@@ -99,6 +100,57 @@ class ConsoleCompany with ConsoleCompanyMappable {
   /// Whether the company has a CA certificate it could replace, and no round is
   /// running.
   final bool onboardingResettable;
+  final CounterRecord counter;
+}
+
+/// What happened at a company's counter in the whole game. For the console
+/// only: it tells what is wrong with the certificates (Architektur §8).
+@MappableClass()
+class CounterRecord with CounterRecordMappable {
+  const CounterRecord({
+    required this.open,
+    required this.expired,
+    required this.issued,
+  });
+
+  /// How many requests are open now.
+  final int open;
+
+  /// How many requests have passed their deadline.
+  final int expired;
+
+  /// The latest first.
+  final List<IssuedRecord> issued;
+}
+
+@MappableClass()
+class IssuedRecord with IssuedRecordMappable {
+  const IssuedRecord({
+    required this.round,
+    required this.customerName,
+    required this.hostName,
+    required this.defects,
+  });
+
+  final int round;
+  final String customerName;
+
+  /// The name the customer asked for.
+  final String hostName;
+
+  /// Empty for a flawless certificate.
+  final List<DefectNote> defects;
+}
+
+@MappableClass()
+class DefectNote with DefectNoteMappable {
+  const DefectNote({required this.text, required this.effectiveFromRound});
+
+  /// In German, from the server's catalog.
+  final String text;
+
+  /// The round that introduces the rule; before it the defect does not count.
+  final int effectiveFromRound;
 }
 
 @MappableClass()

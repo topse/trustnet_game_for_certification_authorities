@@ -99,7 +99,8 @@ class ViewFeed<T extends Object> extends ChangeNotifier {
   void _show(T data) {
     _data = data;
     _connectionLost = false;
-    countdown.show(_roundOf?.call(data));
+    final round = _roundOf?.call(data);
+    countdown.show(round?.remaining, paused: round?.paused ?? false);
     notifyListeners();
   }
 

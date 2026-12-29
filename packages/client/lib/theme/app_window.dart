@@ -7,9 +7,17 @@ import 'text_styles.dart';
 
 /// A window with a title bar. It is as tall as its content.
 class AppWindow extends StatelessWidget {
-  const AppWindow({super.key, required this.title, required this.child});
+  const AppWindow({
+    super.key,
+    required this.title,
+    required this.child,
+    this.titleColor = Palette.blue,
+  });
 
   final String title;
+
+  /// Behind light text: [Palette.blue] or [Palette.green].
+  final Color titleColor;
   final Widget child;
 
   @override
@@ -19,7 +27,7 @@ class AppWindow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ColoredBox(
-          color: Palette.blue,
+          color: titleColor,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Semantics(

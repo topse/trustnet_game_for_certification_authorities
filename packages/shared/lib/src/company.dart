@@ -1,5 +1,6 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
+import 'desk.dart';
 import 'game_status.dart';
 import 'onboarding.dart';
 
@@ -47,6 +48,7 @@ class CompanyView with CompanyViewMappable {
     required this.vanishesOnLeaving,
     required this.onboarding,
     required this.game,
+    this.desk,
   });
 
   final String name;
@@ -58,6 +60,9 @@ class CompanyView with CompanyViewMappable {
   final bool vanishesOnLeaving;
   final OnboardingView onboarding;
   final GameStatus game;
+
+  /// Only during a round, and only for an operational company.
+  final DeskView? desk;
 }
 
 /// What everyone may know about a company.

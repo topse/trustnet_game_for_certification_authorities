@@ -81,6 +81,18 @@ class TrustNetApi {
         token: token,
       );
 
+  /// [content] is the certificate file in Base64.
+  Future<CompanyView> issueCertificate(
+    String token,
+    String caseId,
+    String content,
+  ) => _post(
+    ApiPaths.issueCertificate,
+    IssueCertificateRequest(caseId: caseId, content: content).toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
   Future<DirectoryView> directory(String token) =>
       _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);
 

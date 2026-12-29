@@ -10,6 +10,7 @@ import 'package:trustnet_server/application/game_service.dart';
 import 'package:trustnet_server/domain/game/authorities.dart';
 import 'package:trustnet_server/infrastructure/browser.dart';
 import 'package:trustnet_server/infrastructure/key_generation.dart';
+import 'package:trustnet_server/infrastructure/key_pool.dart';
 import 'package:trustnet_server/infrastructure/network_addresses.dart';
 import 'package:trustnet_server/infrastructure/persistence/authority_store.dart';
 
@@ -26,9 +27,13 @@ const _defaultDataFile = 'trustnet.sqlite';
 const _defaultDownloadsDir = 'downloads';
 
 Future<void> main(List<String> arguments) async {
-  Logger.root.onRecord.listen(
-    (record) => stderr.writeln('${record.level.name}: ${record.message}'),
-  );
+  Logger.root.onRecord.listen((record) {
+    stderr.writeln('${record.level.name}: ${record.message}');
+    if (record.error case final error?) stderr.writeln(error);
+    if (record.level >= Level.SEVERE) {
+      if (record.stackTrace case final stackTrace?) stderr.writeln(stackTrace);
+    }
+  });
 
   final parser = ArgParser()
     ..addOption('port', defaultsTo: _defaultPort, help: 'Port des Servers')
@@ -117,6 +122,7 @@ Future<void> main(List<String> arguments) async {
 
   Future<GameAddresses> findAddresses() => findGameAddresses(port);
   final addresses = await findAddresses();
+  final keys = KeyPool(generateKeyInIsolate);
   final service = GameService(
     clock: const Clock(),
     random: random,
@@ -124,6 +130,7 @@ Future<void> main(List<String> arguments) async {
     addresses: addresses,
     findAddresses: findAddresses,
     authorities: authorities,
+    keys: keys,
   );
 
   serveCompressedOn(
@@ -164,8 +171,9 @@ Beenden mit Strg+C.''');
 
   await ProcessSignal.sigint.watch().first;
   stdout.writeln('TrustNet wird beendet.');
-  await service.close();
   await server.close(force: true);
+  await service.close();
+  await keys.close();
 }
 
 /// Easy to read off the screen and to type: two syllable pairs and a number.

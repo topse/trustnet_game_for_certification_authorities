@@ -66,6 +66,61 @@ void main() {
     expect(find.byType(AppDialog), findsOneWidget);
   });
 
+  const record = CounterRecord(
+    open: 2,
+    expired: 1,
+    issued: [
+      IssuedRecord(
+        round: 2,
+        customerName: 'Bäckerei Schmidt',
+        hostName: 'shop.schmidt.nordcert.trustnet.game',
+        defects: [
+          DefectNote(text: 'Name außerhalb', effectiveFromRound: 3),
+          DefectNote(text: 'Kette fehlt', effectiveFromRound: 1),
+        ],
+      ),
+      IssuedRecord(
+        round: 1,
+        customerName: 'Müller GmbH',
+        hostName: 'www.mueller.nordcert.trustnet.game',
+        defects: [],
+      ),
+    ],
+  );
+
+  testApp('each company has a line about its requests', (app) async {
+    app.server
+      ..addCompany('NordCert')
+      ..counterRecords['NordCert'] = record;
+    await signedIn(app);
+
+    expect(
+      find.text(
+        'Anträge: 2 offen · 2 ausgestellt, davon 1 mit Mangel · 1 abgelaufen',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testApp('the details list what was issued, with its defects', (app) async {
+    app.server.counterRecords['NordCert'] = record;
+    await opened(app);
+
+    final newer = find.textContaining('Runde 2 · Bäckerei Schmidt');
+    final older = find.textContaining('Runde 1 · Müller GmbH');
+    expect(
+      app.tester.getTopLeft(newer).dy,
+      lessThan(app.tester.getTopLeft(older).dy),
+    );
+    expect(find.text('shop.schmidt.nordcert.trustnet.game'), findsOneWidget);
+    expect(
+      find.text('Mangel: Name außerhalb (zählt erst ab Runde 3)'),
+      findsOneWidget,
+    );
+    expect(find.text('Mangel: Kette fehlt'), findsOneWidget);
+    expect(find.text('ohne Mangel'), findsOneWidget);
+  });
+
   testApp('says why a reset is not possible', (app) async {
     app.server.addCompany('NordCert');
     await signedIn(app);

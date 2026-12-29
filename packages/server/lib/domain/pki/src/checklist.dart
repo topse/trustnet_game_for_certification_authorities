@@ -12,6 +12,23 @@ const _maxChainLength = 8;
 /// bounds the number of ways through them.
 const _maxPresented = 8;
 
+/// XCA takes the start of the validity from the pupil's computer, whose clock
+/// may be ahead of the server's.
+const _clockTolerance = Duration(days: 1);
+
+/// The company of the directory whose CA the certificate names as its issuer
+/// and has really been signed by.
+DirectoryCompany? issuingCompany(
+  Certificate certificate,
+  DirectorySnapshot directory,
+) => directory.companies
+    .where(
+      (company) =>
+          company.caCertificate.subject == certificate.issuer &&
+          verifySignature(certificate, company.caCertificate.publicKey),
+    )
+    .firstOrNull;
+
 /// Checks a customer certificate against all ten points of Spielregeln.md §5.2
 /// and returns the defects in the order of that list. Which of them count in
 /// the running round is up to the caller.
@@ -69,13 +86,7 @@ List<Defect> checkCertificate({
     Purpose.tlsClient => ExtendedKeyUsage.clientAuth,
   };
 
-  final issuer = directory.companies
-      .where(
-        (company) =>
-            company.caCertificate.subject == cert.issuer &&
-            signed(company.caCertificate, cert),
-      )
-      .firstOrNull;
+  final issuer = issuingCompany(cert, directory);
   final names = hostNames(cert.subject, extensions.dnsNames);
 
   return [
@@ -94,7 +105,9 @@ List<Defect> checkCertificate({
       Defect.customerName,
     if (issuer?.revocationList?.isRevoked(cert.serialNumber) ?? false)
       Defect.revoked,
-    if (now.isBefore(cert.notBefore) || now.isAfter(cert.notAfter)) Defect.time,
+    if (now.add(_clockTolerance).isBefore(cert.notBefore) ||
+        now.isAfter(cert.notAfter))
+      Defect.time,
   ];
 }
 

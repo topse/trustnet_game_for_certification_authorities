@@ -48,6 +48,7 @@ void main() {
             deviceCount: 1,
             operational: false,
             onboardingResettable: false,
+            counter: const CounterRecord(open: 0, expired: 0, issued: []),
           ),
         ],
       ),

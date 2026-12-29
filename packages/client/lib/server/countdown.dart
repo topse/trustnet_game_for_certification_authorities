@@ -2,10 +2,9 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter/foundation.dart';
-import 'package:trustnet_shared/trustnet_shared.dart';
 
-/// The time left in the round, ticking between the server's answers; null
-/// outside a round.
+/// The time left of a round or a deadline, ticking between the server's
+/// answers; null when there is none.
 class Countdown extends ValueNotifier<Duration?> {
   Countdown(this._clock) : super(null);
 
@@ -17,9 +16,9 @@ class Countdown extends ValueNotifier<Duration?> {
   Timer? _tick;
 
   /// Takes over what the server said just now.
-  void show(RoundStatus? round) {
-    _atAnswer = round?.remaining;
-    _paused = round?.paused ?? false;
+  void show(Duration? remaining, {bool paused = false}) {
+    _atAnswer = remaining;
+    _paused = paused;
     _answeredAt = _clock.now();
     _update();
   }

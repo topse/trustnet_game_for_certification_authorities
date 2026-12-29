@@ -46,6 +46,15 @@ enum ApiErrorCode {
   /// A CA certificate can't be replaced during a round.
   notDuringRound,
 
+  /// The case is not open (any more): decided, expired or of another company.
+  caseClosed,
+
+  /// The file isn't exactly one readable certificate.
+  notACertificate,
+
+  /// The certificate's public key isn't the one of the CSR.
+  certificateKeyMismatch,
+
   /// No company has this slug (any more).
   unknownCompany,
 

@@ -375,12 +375,12 @@ Diese Texte erscheinen in der Reklamation (für den Aussteller) und in der Abrec
 
 | Mangel | Text für den Aussteller | Häufige Ursache in XCA |
 |---|---|---|
-| `KETTE` | „Dieses Zertifikat führt nicht zur TrustNet Root." | mit dem Übungs-Root aus dem Tutorial oder selbstsigniert ausgestellt statt mit der Firmen-CA |
+| `KETTE` | „Dieses Zertifikat führt nicht zur TrustNet Root." | mit dem Übungs-Root aus dem Tutorial, mit einem Kundenzertifikat oder selbstsigniert ausgestellt statt mit der Firmen-CA |
 | `SIGNATUR` | „Dieses Zertifikat nennt eure Firmen-CA als Aussteller, wurde aber nicht mit ihrem Schlüssel signiert." | mit einer alten, ersetzten Firmen-CA signiert |
 | `CA_RECHT` | „Dieses Kundenzertifikat trägt CA-Recht." | CA-Vorlage statt Vorlage für TLS-Server oder TLS-Client angewandt |
 | `ZWECK` | „Dem Zertifikat fehlt der Verwendungszweck <Zweck>." | falsche Vorlage gewählt oder Vorlage nicht mit „Alles übernehmen" übernommen |
-| `NAMENSRAUM` | „Der Name `<Name>` liegt nicht im Namensraum eurer Firma." | Subject von Hand geändert |
-| `NAME_KUNDE` | „Der Name `<Name>` gehört nicht dem Antragsteller." | Subject von Hand geändert oder unzulässigen Antrag signiert |
+| `NAMENSRAUM` | „Der Name `<Name>` liegt nicht im Namensraum eurer Firma." – hat die CA einer anderen Firma signiert: „Der Name `<Name>` liegt nicht im Namensraum von <Firma>, deren CA unterschrieben hat." | Subject von Hand geändert; falsche CA gewählt, etwa bei einer gemeinsamen XCA-Datenbank |
+| `NAME_KUNDE` | „Der Name `<Name>` gehört nicht dem Antragsteller." – Name des Kunden, aber nicht beantragt: „Der Name `<Name>` steht nicht im Anschreiben." – beantragter Name fehlt: „Der beantragte Name `<Name>` fehlt im Zertifikat." | Subject von Hand geändert oder unzulässigen Antrag signiert |
 | `ZEIT` | „Das Zertifikat ist zeitlich nicht gültig." | Gültigkeitszeitraum verstellt |
 
 Text für den Prüfer in der Abrechnung, wenn er ein fehlerhaftes Schülerzertifikat vertraut hat: „Dieses Zertifikat von <Firma> hatte einen Fehler: <Text aus der Tabelle, in der dritten Person>. Kein Angriff – aber ein Angreifer hätte denselben Fehler ausnutzen können."

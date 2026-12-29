@@ -4,21 +4,29 @@ import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../pki/pki.dart';
+import '../scenario/customer.dart';
 import 'authorities.dart';
 import 'ca_request.dart';
 import 'company.dart';
 import 'company_name.dart';
+import 'counter.dart';
 import 'directory.dart';
 import 'game_config.dart';
 import 'hex.dart';
+import 'intake_check.dart';
+import 'key_source.dart';
 import 'namespace.dart';
+import 'play_clock.dart';
 import 'refusal.dart';
 
 export 'authorities.dart';
 export 'company.dart';
+export 'counter.dart' show CounterCase, IssuedCertificate;
 export 'directory.dart';
+export 'effective_defects.dart';
 export 'game_config.dart';
 export 'hex.dart';
+export 'key_source.dart';
 export 'refusal.dart';
 
 /// Game_Design §7, in the order of the rounds.
@@ -29,47 +37,62 @@ const _roundTopics = [
   'Sperrung',
 ];
 
+/// A place at the counter at one moment; [remaining] belongs to [open].
+typedef SlotState = ({
+  CounterCase? open,
+  Duration? remaining,
+  ClosedCase? lastClosed,
+});
+
+/// What happened at a company's counter in the whole game.
+typedef CounterState = ({
+  int open,
+  int expired,
+  List<IssuedCertificate> issued,
+});
+
 /// One game from the lobby to the final standings (Spielregeln §1).
 class Game {
   Game({
     required this.clock,
     required this.random,
     required this.authorities,
+    required this.keys,
     this.config = const GameConfig(),
-  });
+  }) : _playClock = PlayClock(clock);
 
   final Clock clock;
   final Random random;
   final Authorities authorities;
+  final KeySource keys;
   final GameConfig config;
+
+  /// Its time is what rounds and cases are measured in.
+  final PlayClock _playClock;
 
   GameState _state = GameState.lobby;
 
   int _roundNumber = 1;
 
-  /// When the running round ends; null while it is paused.
-  DateTime? _endsAt;
+  /// When the running round ends, in game time.
+  Duration _roundEndsAt = Duration.zero;
 
-  /// The time left of a paused round.
-  Duration _timeLeftInPause = Duration.zero;
-
-  bool get _paused => _endsAt == null;
+  /// Whether time has changed something that [advance] has not reported yet.
+  bool _changed = false;
 
   /// Time left of the running or paused round, null outside a round.
   Duration? get remaining {
     if (_state != GameState.round) return null;
-    if (_paused) return _timeLeftInPause;
-    final left = _endsAt!.difference(clock.now());
+    final left = _roundEndsAt - _playClock.now;
     return left.isNegative ? Duration.zero : left;
   }
 
-  bool get isPaused => _state == GameState.round && _paused;
+  bool get isPaused => _state == GameState.round && _playClock.paused;
 
   /// Whether a round is on, paused or not. Asking changes nothing: ending a
-  /// round whose time is up is [endRoundIfTimeUp], which the caller has to
-  /// announce.
+  /// round whose time is up is [advance], which the caller has to announce.
   bool get _inRound =>
-      _state == GameState.round && (_paused || remaining != Duration.zero);
+      _state == GameState.round && (isPaused || remaining != Duration.zero);
 
   GameStatus get status => GameStatus(
     state: _state,
@@ -95,7 +118,17 @@ class Game {
       enteredName,
       takenSlugs: _companies.map((company) => company.slug),
     );
-    final company = Company(name: name, slug: slug, joinCode: _newJoinCode());
+    final company = Company(
+      name: name,
+      slug: slug,
+      joinCode: _newJoinCode(),
+      counter: Counter(
+        customers: drawCustomers(namespace: namespaceOf(slug), random: random),
+        config: config,
+        random: random,
+        keys: keys,
+      ),
+    );
     _companies.add(company);
     return company;
   }
@@ -219,13 +252,61 @@ class Game {
     }
   }
 
+  /// The verdict "issue": the [company] answers the case with the certificate
+  /// in [file]. It is checked at once, but the result stays with the server.
+  void issueCertificate(Company company, String caseId, List<int> file) {
+    // Whatever else is wrong, the team has to learn that its key got out.
+    if (containsPrivateKey(file)) {
+      throw const Refusal(ApiErrorCode.containsPrivateKey);
+    }
+    final now = _progress();
+    final answered = company.counter.openCase(caseId);
+    if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
+    final request = answered.request;
+    final certificate = intakeCheck(file, request.csr);
+    final listings = directory;
+    final snapshot = DirectorySnapshot(
+      root: rootCertificate,
+      companies: [
+        for (final listing in listings)
+          DirectoryCompany(
+            caCertificate: listing.certificate,
+            namespace: listing.namespace,
+          ),
+      ],
+    );
+    final defects = checkCertificate(
+      cert: certificate,
+      presentedChain: const [],
+      directory: snapshot,
+      purpose: request.purpose,
+      now: clock.now(),
+      request: RequestContext(
+        subtree: request.customer.subtree,
+        coverLetterNames: [request.hostName],
+      ),
+    );
+    final signedBy = issuingCompany(certificate, snapshot)?.caCertificate;
+    company.counter.issue(
+      IssuedCertificate(
+        answered: answered,
+        certificate: certificate,
+        defects: defects,
+        signer: listings
+            .where((listing) => listing.certificate == signedBy)
+            .firstOrNull,
+      ),
+      now: now,
+    );
+  }
+
   /// The actions the state allows, in the order of the console's buttons.
   List<GameAction> get possibleActions => switch (_state) {
     GameState.lobby => [GameAction.openTutorial, GameAction.skipTutorial],
     GameState.tutorial => [GameAction.prepareRounds],
     GameState.ready => [GameAction.startRound],
     GameState.round => [
-      _paused ? GameAction.resumeRound : GameAction.pauseRound,
+      isPaused ? GameAction.resumeRound : GameAction.pauseRound,
       GameAction.extendRound,
       GameAction.endRound,
     ],
@@ -238,7 +319,7 @@ class Game {
   };
 
   void apply(GameAction action) {
-    endRoundIfTimeUp();
+    _progress();
     if (!possibleActions.contains(action)) {
       throw const Refusal(ApiErrorCode.actionNotPossible);
     }
@@ -253,32 +334,99 @@ class Game {
         _roundNumber++;
         _startRound();
       case GameAction.pauseRound:
-        _timeLeftInPause = remaining!;
-        _endsAt = null;
+        _playClock.pause();
       case GameAction.resumeRound:
-        _endsAt = clock.now().add(_timeLeftInPause);
+        _playClock.resume();
       case GameAction.extendRound:
-        if (_paused) {
-          _timeLeftInPause += config.extension;
-        } else {
-          _endsAt = _endsAt!.add(config.extension);
-        }
+        _roundEndsAt += config.extension;
       case GameAction.endRound:
-        _state = GameState.settlement;
+        _endRound();
       case GameAction.endGame:
         _state = GameState.ended;
     }
   }
 
-  /// Ends the running round once its time has run out; says whether it did.
-  bool endRoundIfTimeUp() {
-    if (remaining != Duration.zero || _paused) return false;
-    _state = GameState.settlement;
-    return true;
+  /// Does what is due by now: cases expire, free places are filled and a round
+  /// whose time is up ends. Says whether that or anything since the last call
+  /// has changed something.
+  bool advance() {
+    _progress();
+    final changed = _changed;
+    _changed = false;
+    return changed;
+  }
+
+  /// The time until [advance] has something to do again, or null if only a
+  /// request can bring that about.
+  Duration? get untilNextEvent {
+    if (_state != GameState.round || isPaused) return null;
+    final next = [
+      _roundEndsAt,
+      for (final company in _companies) ...company.counter.events,
+    ].reduce((a, b) => a < b ? a : b);
+    final left = next - _playClock.now;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Returns the game time everything is now up to date with.
+  Duration _progress() {
+    final now = _playClock.now;
+    if (_state != GameState.round) return now;
+    final over = now >= _roundEndsAt;
+    for (final company in _companies) {
+      // Cases that outlast the round are discarded, not expired.
+      if (company.counter.expire(over ? _roundEndsAt : now)) _changed = true;
+    }
+    if (_playClock.paused) return now;
+    if (over) {
+      _endRound();
+      _changed = true;
+      return now;
+    }
+    for (final company in _companies.where((company) => company.operational)) {
+      if (company.counter.fill(now, round: _roundNumber)) _changed = true;
+    }
+    return now;
+  }
+
+  /// The places at the counter of the [company], or null if it has none to work
+  /// at. No case shown has passed its deadline.
+  List<SlotState>? deskOf(Company company) {
+    final now = _progress();
+    if (_state != GameState.round || !company.operational) return null;
+    return [
+      for (final slot in company.counter.slots)
+        (
+          open: slot.open,
+          remaining: switch (slot.open) {
+            final open? => open.deadline - now,
+            null => null,
+          },
+          lastClosed: slot.lastClosed,
+        ),
+    ];
+  }
+
+  CounterState counterRecordOf(Company company) {
+    _progress();
+    final counter = company.counter;
+    return (
+      open: counter.slots.where((slot) => slot.open != null).length,
+      expired: counter.expired,
+      issued: counter.issued,
+    );
   }
 
   void _startRound() {
     _state = GameState.round;
-    _endsAt = clock.now().add(config.roundDuration);
+    _playClock.resume();
+    _roundEndsAt = _playClock.now + config.roundDuration;
+  }
+
+  void _endRound() {
+    _state = GameState.settlement;
+    for (final company in _companies) {
+      company.counter.clear();
+    }
   }
 }

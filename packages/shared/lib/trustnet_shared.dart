@@ -9,6 +9,7 @@ export 'src/api_paths.dart';
 export 'src/certificate.dart';
 export 'src/company.dart';
 export 'src/console.dart';
+export 'src/desk.dart';
 export 'src/directory.dart';
 export 'src/game_status.dart';
 export 'src/onboarding.dart';

@@ -440,6 +440,19 @@ void main() {
     );
   });
 
+  test('the start of the validity may lie up to a day ahead', () {
+    final tomorrow = now.add(const Duration(days: 1));
+
+    expect(_check(_leaf(notBefore: tomorrow)), isEmpty);
+    expect(_check(_leaf(notBefore: tomorrow.add(const Duration(seconds: 1)))), [
+      Defect.time,
+    ]);
+    expect(_check(_leaf(notAfter: now)), isEmpty);
+    expect(_check(_leaf(notAfter: now.subtract(const Duration(seconds: 1)))), [
+      Defect.time,
+    ]);
+  });
+
   test('the certificate is valid at the time of the check', () {
     expect(_check(_leaf(notAfter: yesterday)), [Defect.time]);
     expect(_check(_leaf(notBefore: nextYear)), [Defect.time]);

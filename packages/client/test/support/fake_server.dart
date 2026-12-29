@@ -70,6 +70,26 @@ OnboardingView signed(
   ),
 );
 
+/// A request at the counter with recognisable values.
+RequestCase requestCase(
+  String id,
+  String customer, {
+  Duration remaining = const Duration(minutes: 6),
+  CertificatePurpose purpose = CertificatePurpose.tlsServer,
+}) => RequestCase(
+  id: id,
+  coverLetter: 'Guten Tag, hier schreibt $customer.',
+  purpose: purpose,
+  customer: CustomerFile(
+    number: 12345,
+    name: customer,
+    subtree: '$id.nordcert.trustnet.game',
+  ),
+  csrPem: '-----BEGIN CERTIFICATE REQUEST-----\n$id\n',
+  csrFileName: '$id.csr',
+  remaining: remaining,
+);
+
 /// Stands in for the server at the HTTP and the socket boundary.
 class FakeServer {
   GameStatus game = status(GameState.lobby);
@@ -89,6 +109,15 @@ class FakeServer {
 
   /// The fingerprints of the imports confirmed.
   final confirmed = <String>[];
+
+  /// The counter of every operational company during a round.
+  List<CounterSlot> counter = const [CounterSlot(), CounterSlot()];
+
+  /// The certificates handed in and accepted.
+  final issued = <IssueCertificateRequest>[];
+
+  /// What the console tells about a company's counter; nothing if not named.
+  final counterRecords = <String, CounterRecord>{};
 
   /// The slugs whose onboarding the console has reset.
   final resets = <String>[];
@@ -110,6 +139,9 @@ class FakeServer {
 
   /// Whether the live channel can be opened.
   bool channelsWork = true;
+
+  /// Carries out the next POST but loses its answer on the way.
+  bool loseAnswer = false;
 
   /// Refuses the next request with this code.
   ApiErrorCode? refuseNext;
@@ -192,6 +224,22 @@ class FakeServer {
         issued: null,
       );
 
+  /// Takes a case off its place, as the server does when it is decided or
+  /// its deadline passes.
+  void close(String id, CaseOutcome outcome) => counter = [
+    for (final slot in counter)
+      if (slot.request case final request? when request.id == id)
+        CounterSlot(
+          lastClosed: ClosedCase(
+            id: id,
+            customerName: request.customer.name,
+            outcome: outcome,
+          ),
+        )
+      else
+        slot,
+  ];
+
   DirectoryEntry addToDirectory(String name, {bool own = false}) {
     final entry = DirectoryEntry(
       name: name,
@@ -221,6 +269,11 @@ class FakeServer {
             issued: null,
           ),
       game: game,
+      desk:
+          game.state == GameState.round &&
+              onboarding[name]?.state == OnboardingState.completed
+          ? DeskView(counter: counter)
+          : null,
     );
   }
 
@@ -244,6 +297,9 @@ class FakeServer {
               .where((name) => name == company.name)
               .length,
           operational: company.operational,
+          counter:
+              counterRecords[company.name] ??
+              const CounterRecord(open: 0, expired: 0, issued: []),
           // The server's rule.
           onboardingResettable:
               company.operational &&
@@ -260,8 +316,11 @@ class FakeServer {
 
     // The answer is fixed when the request arrives, however late it gets out.
     final response = _respond(request);
+    final lost = loseAnswer && request.method == 'POST';
+    if (lost) loseAnswer = false;
     await hold?.future;
     if (delay case final delay?) await Future<void>.delayed(delay);
+    if (lost) throw http.ClientException('lost', request.url);
     return response;
   }
 
@@ -315,6 +374,15 @@ class FakeServer {
         }
         confirmed.add(fingerprint);
         completeOnboarding(company);
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.issueCertificate):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final handedIn = IssueCertificateRequestMapper.fromJson(request.body);
+        if (counter.every((slot) => slot.request?.id != handedIn.caseId)) {
+          return _refuse(ApiErrorCode.caseClosed);
+        }
+        issued.add(handedIn);
+        close(handedIn.caseId, CaseOutcome.issued);
         return _ok(companyView(company).toJson());
       case ('GET', ApiPaths.directory):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);

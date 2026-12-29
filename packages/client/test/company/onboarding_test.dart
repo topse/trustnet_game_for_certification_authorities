@@ -156,6 +156,18 @@ void main() {
     expect(posts(app, ApiPaths.submitCaRequest), 0);
   });
 
+  testApp('a refusal below the window is scrolled to', (app) async {
+    await founded(app);
+    setWindow(app.tester, const Size(1024, 768));
+    await app.enter(pasteLabel, csr);
+    app.server.refuseNext = ApiErrorCode.notACsr;
+
+    await app.tap('TEXT EINREICHEN');
+
+    final error = find.textContaining('kein lesbarer Antrag');
+    expect(app.tester.getBottomLeft(error).dy, lessThanOrEqualTo(768));
+  });
+
   testApp('a file over 64 KB is not sent', (app) async {
     await founded(app);
 

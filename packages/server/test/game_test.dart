@@ -17,6 +17,7 @@ void main() {
       clock: Clock(() => now),
       random: Random(1),
       authorities: testAuthorities(now),
+      keys: TestKeys(),
     );
   });
 
@@ -141,10 +142,10 @@ void main() {
   test('a round ends by itself when its time is up', () {
     applyAll(toRound);
     wait(const Duration(minutes: 12) - const Duration(milliseconds: 1));
-    expect(game.endRoundIfTimeUp(), isFalse);
+    expect(game.advance(), isFalse);
     wait(const Duration(milliseconds: 1));
 
-    expect(game.endRoundIfTimeUp(), isTrue);
+    expect(game.advance(), isTrue);
     expect(game.status.state, GameState.settlement);
     expect(game.status.round!.number, 1);
     expect(game.status.round!.remaining, isNull);
@@ -154,7 +155,7 @@ void main() {
     applyAll([...toRound, GameAction.pauseRound]);
     wait(const Duration(hours: 1));
 
-    expect(game.endRoundIfTimeUp(), isFalse);
+    expect(game.advance(), isFalse);
   });
 
   test('a repeated round keeps its number and starts over', () {

@@ -9,6 +9,11 @@ class InlineMessage extends StatelessWidget {
       _icon = Icons.close,
       _color = Palette.red;
 
+  const InlineMessage.done(this.text, {super.key})
+    : _word = 'Erledigt',
+      _icon = Icons.check,
+      _color = Palette.green;
+
   const InlineMessage.notice(this.text, {super.key})
     : _word = 'Hinweis',
       _icon = Icons.info_outline,

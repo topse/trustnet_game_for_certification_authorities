@@ -157,6 +157,14 @@ Jeder Arbeitsplatz hat **zwei Plätze**. Wird ein Platz frei (Vorgang erledigt o
 
 **Rundenbeginn:** Vorgänge mit Frist erhält eine Firma erst, wenn sie die Dienstanweisung mit „Verstanden" bestätigt hat (§7). Dann werden die Plätze gefüllt. Solange an einem Arbeitsplatz ein Einweisungsfall offen ist, bleibt der zweite Platz dieses Arbeitsplatzes leer; er füllt sich, sobald die Auflösung mit „Weiter" geschlossen ist. So läuft keine Frist ab, während die Firma die neue Regel lernt.
 
+**Einzelheiten:**
+
+- Eine Firma, die während der Runde betriebsbereit wird, erhält ihre Vorgänge sofort. Endet die Runde, sind alle Plätze leer; die nächste Runde beginnt mit neuen Vorgängen.
+- Die Frist entscheidet am Server: Kommt ein Zertifikat genau mit oder nach ihrem Ablauf an, ist der Vorgang abgelaufen. Geben zwei Geräte einer Firma ein Urteil ab, zählt das erste; das zweite erhält die Meldung, dass der Vorgang nicht mehr offen ist.
+- Auch die Wartezeit von 5 Sekunden steht in einer Pause still. Bis der nächste Vorgang kommt, zeigt der Platz, was aus dem letzten wurde.
+- Ein Hostname kommt bei einer Firma erst wieder vor, wenn alle anderen Hostnamen ihrer Kunden mit diesem Zweck schon vorkamen. Solange es geht, gehören die offenen Vorgänge am Schalter verschiedenen Kunden.
+- Kann der Koordinator gerade keinen Vorgang bauen, weil noch kein Schlüssel für den Kunden fertig ist, bleibt der Platz so lange leer; die Frist beginnt erst mit dem Erscheinen.
+
 ### 4.4 Auswahl des nächsten Vorgangs
 
 **Am Schalter:**
@@ -209,7 +217,7 @@ Der Verifikationskern prüft ein Kundenzertifikat gegen diese Liste. Jeder Punkt
 | 7 | Nur an der Pforte: Das Ziel der Verbindung ist einer der Namen im Zertifikat. Ein Platzhalter `*.x` deckt genau eine Ebene unter `x`. | `NAME_ZIEL` |
 | 8 | Nur am Schalter: Alle Namen gehören laut Kundenakte dem Antragsteller (§3) und stimmen mit den im Anschreiben genannten überein. | `NAME_KUNDE` |
 | 9 | Die Seriennummer steht nicht auf der aktuellen Sperrliste des Ausstellers im Verzeichnis. | `GESPERRT` |
-| 10 | Das Zertifikat ist zum Prüfzeitpunkt zeitlich gültig. | `ZEIT` |
+| 10 | Das Zertifikat ist zum Prüfzeitpunkt zeitlich gültig. Der Beginn darf bis zu einen Tag in der Zukunft liegen: XCA nimmt ihn von der Uhr des Schülerrechners, und die kann vorgehen. | `ZEIT` |
 
 Ein Zertifikat ist **einwandfrei**, wenn die Liste keinen wirksamen Mangel liefert (siehe unten).
 
@@ -275,7 +283,7 @@ Der Koordinator kennt zu jedem Antrag das **richtige Urteil** (ausstellen oder a
 
 **Annahmeprüfung beim Hochladen** (sofort, mit Rückmeldung, ohne Wertung): Die Datei muss genau ein Zertifikat enthalten, der öffentliche Schlüssel muss dem des CSR entsprechen, und die Datei darf keinen privaten Schlüssel enthalten. Bei Verstoß bleibt der Vorgang offen. Die drei Rückmeldungen:
 
-- „Das ist kein Zertifikat." (auch bei CSR, Sperrliste oder unlesbarer Datei)
+- „Das ist nicht genau ein Zertifikat. Exportiere in XCA nur das Kundenzertifikat als PEM (*.crt)." (auch bei CSR, Sperrliste, Zertifikatskette oder unlesbarer Datei)
 - „Dieses Zertifikat passt nicht zum Antrag: Der öffentliche Schlüssel ist ein anderer."
 - „Diese Datei enthält einen privaten Schlüssel. Der private Schlüssel verlässt deine Firma nie. Exportiere nur das Zertifikat."
 

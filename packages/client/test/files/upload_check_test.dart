@@ -39,6 +39,26 @@ void main() {
     }
   });
 
+  test('a certificate may be sent as DER, a private key is held back', () {
+    UploadProblem? certificate(List<int> bytes) =>
+        checkUpload(bytes, expected: isDerCertificate);
+    // Content, algorithm and signature, as every certificate has them.
+    const signed = [
+      0x30, 0x0d, 0x30, 0x03, 0x02, 0x01, 0x01, 0x30, 0x02, 0x06, 0x00, //
+      0x03, 0x02, 0x00, 0xff,
+    ];
+
+    expect(certificate(signed), isNull);
+    expect(certificate(utf8.encode('-----BEGIN CERTIFICATE-----\n')), isNull);
+    expect(certificate(fixture('private_ec.der')), UploadProblem.privateKey);
+    expect(certificate(fixture('private.p12')), UploadProblem.privateKey);
+    expect(certificate(fixture('ca_request.der')), isNull);
+    expect(
+      certificate([...signed, ...fixture('private_ec.der')]),
+      UploadProblem.notExpected,
+    );
+  });
+
   test('every kind of private key is held back', () {
     for (final label in [
       'PRIVATE KEY',

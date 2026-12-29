@@ -9,7 +9,7 @@ export 'src/certificate.dart'
         buildCertificate,
         buildRootCertificate,
         readCertificate;
-export 'src/checklist.dart' show checkCertificate;
+export 'src/checklist.dart' show checkCertificate, issuingCompany;
 export 'src/crl.dart' show Crl, buildCrl, readCrl;
 export 'src/csr.dart' show Csr, buildCsr, readCsr;
 export 'src/directory.dart'
@@ -23,7 +23,7 @@ export 'src/extensions.dart'
         NameConstraints;
 export 'src/keys.dart' show PrivateKey, PublicKey, generateKey, readPrivateKey;
 export 'src/names.dart' show DistinguishedName, NameAttribute;
-export 'src/namespace.dart' show hostNames, namesLieWithin;
+export 'src/namespace.dart' show hostNames, namesLieWithin, normalizedName;
 export 'src/pki_exception.dart' show PkiException;
 export 'src/private_key_detection.dart' show containsPrivateKey;
 export 'src/signed.dart' show SignatureAlgorithm, SignedObject, verifySignature;

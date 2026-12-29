@@ -13,8 +13,13 @@ import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
 import 'company_model.dart';
 import 'company_texts.dart';
+import 'desk/case_view.dart';
+import 'desk/desk_model.dart';
+import 'desk/desk_texts.dart';
+import 'desk/desk_window.dart';
 import 'onboarding_step.dart';
 import 'onboarding_texts.dart';
+import 'xca_language.dart';
 
 /// The pupils' view under `/`.
 class CompanyPage extends WatchingWidget {
@@ -27,7 +32,47 @@ class CompanyPage extends WatchingWidget {
       dispose: (model) => model.dispose(),
     );
     watch(model);
+    final desk = createOnce(
+      () => DeskModel(model),
+      dispose: (desk) => desk.dispose(),
+    );
+    watch(desk);
+    final xca = createOnce(
+      XcaLanguageModel.new,
+      dispose: (xca) => xca.dispose(),
+    );
     final data = model.feed.data;
+    final company = data?.company;
+    final openCase = desk.openCase;
+
+    // The desk starts at the top, so that nothing moves as cases come and go.
+    if (company != null &&
+        !model.welcome &&
+        (company.desk != null || openCase != null)) {
+      return CallbackShortcuts(
+        // Around the whole page, so that Escape also works from the header.
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.escape): desk.close,
+        },
+        child: TopAlignedPage(
+          // Each view keeps its own scroll position.
+          scrollKey: PageStorageKey(openCase?.id ?? 'desk'),
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (model.feed.connectionLost) const ConnectionLost(),
+              _Header(model: model, company: company),
+              if (openCase != null && !desk.openCaseGone)
+                CaseDeadline(desk: desk, request: openCase),
+            ],
+          ),
+          overlay: _Notices(desk: desk),
+          child: _Desk(model: model, desk: desk, company: company, xca: xca),
+        ),
+      );
+    }
     return CenteredPage(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -40,11 +85,16 @@ class CompanyPage extends WatchingWidget {
               title: 'TrustNet',
               child: Text(CompanyTexts.loading),
             )
-          else if (data.company case final company?)
+          else if (company != null)
             if (model.welcome)
               _Founded(model: model, company: company)
             else
-              _Game(model: model, company: company, options: data.options)
+              _Game(
+                model: model,
+                company: company,
+                options: data.options,
+                xca: xca,
+              )
           else
             _Joining(model: model, options: data.options),
         ],
@@ -53,17 +103,86 @@ class CompanyPage extends WatchingWidget {
   }
 }
 
+/// What happens at the desk, said wherever the page is scrolled to.
+class _Notices extends StatelessWidget {
+  const _Notices({required this.desk});
+
+  final DeskModel desk;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 4,
+    children: [
+      // Heard only: the cards show it. A node per case is announced once.
+      for (final MapEntry(:key, :value) in desk.urgent.entries)
+        Semantics(
+          key: ValueKey(key),
+          container: true,
+          liveRegion: true,
+          label: DeskTexts.lastMinuteOf(value),
+          child: const SizedBox(height: 1),
+        ),
+      for (final (index, customer) in desk.newCustomers.indexed)
+        Telex(key: ValueKey(index), DeskTexts.newRequest(customer)),
+    ],
+  );
+}
+
+/// What stands below the header during a round: the desk or the case opened
+/// from it.
+class _Desk extends StatelessWidget {
+  const _Desk({
+    required this.model,
+    required this.desk,
+    required this.company,
+    required this.xca,
+  });
+
+  final CompanyModel model;
+  final DeskModel desk;
+  final CompanyView company;
+  final XcaLanguageModel xca;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [
+      if (model.codeShown) ...[
+        _JoinCode(company: company),
+        _LeaveCompany(model: model),
+      ],
+      if (model.operationalNotice) _OperationalNotice(model: model),
+      if (desk.openCase case final request?)
+        CaseView(
+          key: ValueKey(request.id),
+          desk: desk,
+          request: request,
+          companyName: company.name,
+          xca: xca,
+        )
+      else
+        DeskWindow(desk: desk),
+    ],
+  );
+}
+
 /// The screen of a company that has joined, following the game's state.
 class _Game extends StatelessWidget {
   const _Game({
     required this.model,
     required this.company,
     required this.options,
+    required this.xca,
   });
 
   final CompanyModel model;
   final CompanyView company;
   final JoinOptions options;
+  final XcaLanguageModel xca;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +221,7 @@ class _Game extends StatelessWidget {
             key: ValueKey(company.slug),
             model: model,
             company: company,
+            xca: xca,
             children: [
               if (downloadXca) const Wrap(children: [_DownloadXca()]),
             ],

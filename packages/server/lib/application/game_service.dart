@@ -5,7 +5,9 @@ import 'dart:math';
 import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
+import '../domain/catalog/defect_texts.dart';
 import '../domain/game/game.dart';
+import '../domain/pki/pki.dart' show Purpose, hostNames;
 import 'certificate_details.dart';
 
 /// All addresses under which the server can be reached in the network, and the
@@ -25,6 +27,7 @@ class GameService {
     required GameAddresses addresses,
     required this._findAddresses,
     required Authorities authorities,
+    required KeySource keys,
     GameConfig config = const GameConfig(),
   }) : _random = random,
        _gameAddresses = addresses.all,
@@ -33,8 +36,11 @@ class GameService {
          clock: clock,
          random: random,
          authorities: authorities,
+         keys: keys,
          config: config,
-       );
+       ) {
+    _keyArrivals = keys.arrivals.listen((_) => _advance());
+  }
 
   /// The console's password.
   final String password;
@@ -50,26 +56,33 @@ class GameService {
 
   final _changes = StreamController<void>.broadcast();
 
-  /// Ends the running round when its time is up.
-  Timer? _roundEnd;
+  /// Fires when the game has something to do next.
+  Timer? _nextEvent;
+
+  /// A place may have been waiting for a key.
+  late final StreamSubscription<void> _keyArrivals;
 
   /// Says that some view is different now, without saying which or how.
   Stream<void> get changes => _changes.stream;
 
-  Future<void> close() {
-    _roundEnd?.cancel();
-    return _changes.close();
+  /// Requests still being answered afterwards are neither announced nor do
+  /// they schedule anything.
+  Future<void> close() async {
+    final changesClosed = _changes.close();
+    _nextEvent?.cancel();
+    await _keyArrivals.cancel();
+    await changesClosed;
   }
 
   CompanySession found(String name) {
     final company = _game.found(name);
-    _changes.add(null);
+    _notify();
     return _openSession(company);
   }
 
   CompanySession join(String joinCode) {
     final session = _openSession(_game.companyWithJoinCode(joinCode));
-    _changes.add(null);
+    _notify();
     return session;
   }
 
@@ -77,7 +90,7 @@ class GameService {
   void leave(String? token) {
     final company = _companyTokens.remove(token) ?? _unauthorized();
     if (!_companyTokens.containsValue(company)) _game.abandon(company);
-    _changes.add(null);
+    _notify();
   }
 
   CompanyView companyView(String? token) => _viewOf(_companyOf(token));
@@ -85,17 +98,26 @@ class GameService {
   /// Takes the file with the request for the company's CA.
   CompanyView submitCaRequest(String? token, List<int> file) {
     final company = _companyOf(token);
-    _endRoundIfTimeUp();
+    _advance();
     _game.submitCaRequest(company, file);
-    _changes.add(null);
+    _announce();
     return _viewOf(company);
   }
 
   CompanyView confirmCaImport(String? token, String fingerprint) {
     final company = _companyOf(token);
-    _endRoundIfTimeUp();
+    _advance();
     _game.confirmCaImport(company, fingerprint);
-    _changes.add(null);
+    _announce();
+    return _viewOf(company);
+  }
+
+  /// Takes the certificate a company has issued for a request at its counter.
+  CompanyView issueCertificate(String? token, String caseId, List<int> file) {
+    final company = _companyOf(token);
+    _advance();
+    _game.issueCertificate(company, caseId, file);
+    _announce();
     return _viewOf(company);
   }
 
@@ -116,7 +138,7 @@ class GameService {
   }
 
   ProjectionView projectionView() {
-    _endRoundIfTimeUp();
+    _advance();
     return ProjectionView(
       gameAddress: _selectedAddress,
       companies: _summaries(),
@@ -140,10 +162,9 @@ class GameService {
 
   ConsoleView act(String? token, GameAction action) {
     _requireConsole(token);
-    _endRoundIfTimeUp();
+    _advance();
     _game.apply(action);
-    _scheduleRoundEnd();
-    _changes.add(null);
+    _announce();
     return _consoleView();
   }
 
@@ -153,15 +174,15 @@ class GameService {
       throw const Refusal(ApiErrorCode.unknownAddress);
     }
     _selectedAddress = address;
-    _changes.add(null);
+    _notify();
     return _consoleView();
   }
 
   ConsoleView resetOnboarding(String? token, String slug) {
     _requireConsole(token);
-    _endRoundIfTimeUp();
+    _advance();
     _game.resetOnboarding(slug);
-    _changes.add(null);
+    _announce();
     return _consoleView();
   }
 
@@ -174,7 +195,7 @@ class GameService {
     if (!_gameAddresses.contains(_selectedAddress)) {
       _selectedAddress = found.preselected;
     }
-    _changes.add(null);
+    _notify();
     return _consoleView();
   }
 
@@ -187,23 +208,34 @@ class GameService {
     if (!_consoleTokens.contains(token)) _unauthorized();
   }
 
-  void _endRoundIfTimeUp() {
-    if (_game.endRoundIfTimeUp()) _changes.add(null);
+  void _notify() {
+    if (!_changes.isClosed) _changes.add(null);
   }
 
-  void _scheduleRoundEnd() {
-    _roundEnd?.cancel();
-    final left = _game.remaining;
-    if (left == null || _game.isPaused) return;
-    _roundEnd = Timer(left, () {
-      _endRoundIfTimeUp();
-      // The timer may run a moment ahead of the clock.
-      _scheduleRoundEnd();
-    });
+  /// Does what is due and tells the others if that changed anything.
+  void _advance() {
+    if (_game.advance()) _notify();
+    _scheduleNextEvent();
+  }
+
+  /// After a request that changed something: does what follows from it and
+  /// tells the others, once for both.
+  void _announce() {
+    _game.advance();
+    _scheduleNextEvent();
+    _notify();
+  }
+
+  void _scheduleNextEvent() {
+    _nextEvent?.cancel();
+    if (_changes.isClosed) return;
+    final left = _game.untilNextEvent;
+    // A timer may run a moment ahead of the clock; then this schedules again.
+    _nextEvent = left == null ? null : Timer(left, _advance);
   }
 
   ConsoleView _consoleView() {
-    _endRoundIfTimeUp();
+    _advance();
     return ConsoleView(
       game: _game.status,
       possibleActions: _game.possibleActions,
@@ -218,8 +250,88 @@ class GameService {
             deviceCount: _deviceCount(company),
             operational: company.operational,
             onboardingResettable: _game.onboardingResettable(company),
+            counter: _counterRecordOf(company),
           ),
       ],
+    );
+  }
+
+  CounterRecord _counterRecordOf(Company company) {
+    final (:open, :expired, :issued) = _game.counterRecordOf(company);
+    return CounterRecord(
+      open: open,
+      expired: expired,
+      issued: [
+        for (final certificate in issued.reversed)
+          _issuedRecord(company, certificate),
+      ],
+    );
+  }
+
+  IssuedRecord _issuedRecord(Company company, IssuedCertificate issued) {
+    final request = issued.answered.request;
+    final certificate = issued.certificate;
+    final signer = issued.signer;
+    return IssuedRecord(
+      round: issued.answered.round,
+      customerName: request.customer.name,
+      hostName: request.hostName,
+      defects: [
+        for (final defect in issued.defects)
+          DefectNote(
+            text: defectText(
+              defect,
+              purpose: request.purpose,
+              names: hostNames(
+                certificate.subject,
+                certificate.extensions.dnsNames,
+              ),
+              hostName: request.hostName,
+              subtree: request.customer.subtree,
+              namespace: signer?.namespace ?? company.namespace,
+              otherSigner: signer == null || signer.slug == company.slug
+                  ? null
+                  : signer.name,
+            ),
+            effectiveFromRound: effectiveFromRound(defect),
+          ),
+      ],
+    );
+  }
+
+  DeskView? _deskOf(Company company) {
+    final slots = _game.deskOf(company);
+    if (slots == null) return null;
+    return DeskView(
+      counter: [
+        for (final (:open, :remaining, :lastClosed) in slots)
+          CounterSlot(
+            request: open == null || remaining == null
+                ? null
+                : _requestCase(open, remaining),
+            lastClosed: lastClosed,
+          ),
+      ],
+    );
+  }
+
+  RequestCase _requestCase(CounterCase open, Duration remaining) {
+    final request = open.request;
+    return RequestCase(
+      id: open.id,
+      coverLetter: request.coverLetter,
+      purpose: switch (request.purpose) {
+        Purpose.tlsServer => CertificatePurpose.tlsServer,
+        Purpose.tlsClient => CertificatePurpose.tlsClient,
+      },
+      customer: CustomerFile(
+        number: request.customer.number,
+        name: request.customer.name,
+        subtree: request.customer.subtree,
+      ),
+      csrPem: request.csr.toPem(),
+      csrFileName: request.csrFileName,
+      remaining: remaining,
     );
   }
 
@@ -230,7 +342,8 @@ class GameService {
   }
 
   CompanyView _viewOf(Company company) {
-    _endRoundIfTimeUp();
+    _advance();
+    final desk = _deskOf(company);
     return CompanyView(
       name: company.name,
       slug: company.slug,
@@ -240,6 +353,7 @@ class GameService {
           _game.abandonedCompaniesVanish && _deviceCount(company) == 1,
       onboarding: _onboardingOf(company),
       game: _game.status,
+      desk: desk,
     );
   }
 

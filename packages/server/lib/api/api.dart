@@ -59,6 +59,15 @@ Handler trustnetHandler({
         service.confirmCaImport(_token(request), body.fingerprint).toJson(),
       );
     })
+    ..post(ApiPaths.issueCertificate, (Request request) async {
+      final (:caseId, :file) = await _read(request, (json) {
+        final body = IssueCertificateRequestMapper.fromJson(json);
+        return (caseId: body.caseId, file: base64.decode(body.content));
+      });
+      return _json(
+        service.issueCertificate(_token(request), caseId, file).toJson(),
+      );
+    })
     ..get(
       ApiPaths.directory,
       (Request request) =>
@@ -116,7 +125,9 @@ Handler _interface(Handler inner) => (request) async {
       ApiError(refusal.code).toJson(),
       status: switch (refusal.code) {
         ApiErrorCode.unauthorized || ApiErrorCode.wrongPassword => 401,
-        ApiErrorCode.actionNotPossible || ApiErrorCode.notDuringRound => 409,
+        ApiErrorCode.actionNotPossible ||
+        ApiErrorCode.notDuringRound ||
+        ApiErrorCode.caseClosed => 409,
         _ => 400,
       },
     );

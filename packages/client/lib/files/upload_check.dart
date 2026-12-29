@@ -7,6 +7,7 @@ final _privateKey = RegExp('-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----');
 
 const _objectIdentifier = 0x06;
 const _integer = 0x02;
+const _bitString = 0x03;
 const _octetString = 0x04;
 const _sequence = 0x30;
 
@@ -40,6 +41,21 @@ bool isDerCsr(List<int> bytes) {
   final info = _Element.at(bytes, request.content);
   if (info == null || info.tag != _sequence) return false;
   return _Element.at(bytes, info.content)?.tag == _integer;
+}
+
+/// Anything signed, as a certificate is: SEQUENCE { SEQUENCE, SEQUENCE
+/// algorithm, BIT STRING signature } and nothing after it. No form of private
+/// key looks like that.
+bool isDerCertificate(List<int> bytes) {
+  final signed = _Element.at(bytes, 0);
+  if (signed == null || signed.tag != _sequence) return false;
+  if (signed.end != bytes.length) return false;
+  final content = _Element.at(bytes, signed.content);
+  if (content == null || content.tag != _sequence) return false;
+  final algorithm = _Element.at(bytes, content.end);
+  if (algorithm == null || algorithm.tag != _sequence) return false;
+  final signature = _Element.at(bytes, algorithm.end);
+  return signature?.tag == _bitString && signature?.end == bytes.length;
 }
 
 /// Unencrypted keys and PKCS#12 start with a version number; an encrypted

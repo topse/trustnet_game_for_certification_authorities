@@ -562,6 +562,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
   static ConsoleCompanyMapper ensureInitialized() {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = ConsoleCompanyMapper._());
+      CounterRecordMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -594,6 +595,11 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     'onboardingResettable',
     _$onboardingResettable,
   );
+  static CounterRecord _$counter(ConsoleCompany v) => v.counter;
+  static const Field<ConsoleCompany, CounterRecord> _f$counter = Field(
+    'counter',
+    _$counter,
+  );
 
   @override
   final MappableFields<ConsoleCompany> fields = const {
@@ -603,6 +609,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     #deviceCount: _f$deviceCount,
     #operational: _f$operational,
     #onboardingResettable: _f$onboardingResettable,
+    #counter: _f$counter,
   };
 
   static ConsoleCompany _instantiate(DecodingData data) {
@@ -613,6 +620,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       deviceCount: data.dec(_f$deviceCount),
       operational: data.dec(_f$operational),
       onboardingResettable: data.dec(_f$onboardingResettable),
+      counter: data.dec(_f$counter),
     );
   }
 
@@ -678,6 +686,7 @@ extension ConsoleCompanyValueCopy<$R, $Out>
 
 abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
+  CounterRecordCopyWith<$R, CounterRecord, CounterRecord> get counter;
   $R call({
     String? name,
     String? slug,
@@ -685,6 +694,7 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     int? deviceCount,
     bool? operational,
     bool? onboardingResettable,
+    CounterRecord? counter,
   });
   ConsoleCompanyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -700,6 +710,9 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
   late final ClassMapperBase<ConsoleCompany> $mapper =
       ConsoleCompanyMapper.ensureInitialized();
   @override
+  CounterRecordCopyWith<$R, CounterRecord, CounterRecord> get counter =>
+      $value.counter.copyWith.$chain((v) => call(counter: v));
+  @override
   $R call({
     String? name,
     String? slug,
@@ -707,6 +720,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     int? deviceCount,
     bool? operational,
     bool? onboardingResettable,
+    CounterRecord? counter,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -716,6 +730,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       if (operational != null) #operational: operational,
       if (onboardingResettable != null)
         #onboardingResettable: onboardingResettable,
+      if (counter != null) #counter: counter,
     }),
   );
   @override
@@ -729,12 +744,463 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       #onboardingResettable,
       or: $value.onboardingResettable,
     ),
+    counter: data.get(#counter, or: $value.counter),
   );
 
   @override
   ConsoleCompanyCopyWith<$R2, ConsoleCompany, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _ConsoleCompanyCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class CounterRecordMapper extends ClassMapperBase<CounterRecord> {
+  CounterRecordMapper._();
+
+  static CounterRecordMapper? _instance;
+  static CounterRecordMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = CounterRecordMapper._());
+      IssuedRecordMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'CounterRecord';
+
+  static int _$open(CounterRecord v) => v.open;
+  static const Field<CounterRecord, int> _f$open = Field('open', _$open);
+  static int _$expired(CounterRecord v) => v.expired;
+  static const Field<CounterRecord, int> _f$expired = Field(
+    'expired',
+    _$expired,
+  );
+  static List<IssuedRecord> _$issued(CounterRecord v) => v.issued;
+  static const Field<CounterRecord, List<IssuedRecord>> _f$issued = Field(
+    'issued',
+    _$issued,
+  );
+
+  @override
+  final MappableFields<CounterRecord> fields = const {
+    #open: _f$open,
+    #expired: _f$expired,
+    #issued: _f$issued,
+  };
+
+  static CounterRecord _instantiate(DecodingData data) {
+    return CounterRecord(
+      open: data.dec(_f$open),
+      expired: data.dec(_f$expired),
+      issued: data.dec(_f$issued),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static CounterRecord fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<CounterRecord>(map);
+  }
+
+  static CounterRecord fromJson(String json) {
+    return ensureInitialized().decodeJson<CounterRecord>(json);
+  }
+}
+
+mixin CounterRecordMappable {
+  String toJson() {
+    return CounterRecordMapper.ensureInitialized().encodeJson<CounterRecord>(
+      this as CounterRecord,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return CounterRecordMapper.ensureInitialized().encodeMap<CounterRecord>(
+      this as CounterRecord,
+    );
+  }
+
+  CounterRecordCopyWith<CounterRecord, CounterRecord, CounterRecord>
+  get copyWith => _CounterRecordCopyWithImpl<CounterRecord, CounterRecord>(
+    this as CounterRecord,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return CounterRecordMapper.ensureInitialized().stringifyValue(
+      this as CounterRecord,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return CounterRecordMapper.ensureInitialized().equalsValue(
+      this as CounterRecord,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return CounterRecordMapper.ensureInitialized().hashValue(
+      this as CounterRecord,
+    );
+  }
+}
+
+extension CounterRecordValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, CounterRecord, $Out> {
+  CounterRecordCopyWith<$R, CounterRecord, $Out> get $asCounterRecord =>
+      $base.as((v, t, t2) => _CounterRecordCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class CounterRecordCopyWith<$R, $In extends CounterRecord, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    IssuedRecord,
+    IssuedRecordCopyWith<$R, IssuedRecord, IssuedRecord>
+  >
+  get issued;
+  $R call({int? open, int? expired, List<IssuedRecord>? issued});
+  CounterRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _CounterRecordCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, CounterRecord, $Out>
+    implements CounterRecordCopyWith<$R, CounterRecord, $Out> {
+  _CounterRecordCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<CounterRecord> $mapper =
+      CounterRecordMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    IssuedRecord,
+    IssuedRecordCopyWith<$R, IssuedRecord, IssuedRecord>
+  >
+  get issued => ListCopyWith(
+    $value.issued,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(issued: v),
+  );
+  @override
+  $R call({int? open, int? expired, List<IssuedRecord>? issued}) => $apply(
+    FieldCopyWithData({
+      if (open != null) #open: open,
+      if (expired != null) #expired: expired,
+      if (issued != null) #issued: issued,
+    }),
+  );
+  @override
+  CounterRecord $make(CopyWithData data) => CounterRecord(
+    open: data.get(#open, or: $value.open),
+    expired: data.get(#expired, or: $value.expired),
+    issued: data.get(#issued, or: $value.issued),
+  );
+
+  @override
+  CounterRecordCopyWith<$R2, CounterRecord, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _CounterRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
+  IssuedRecordMapper._();
+
+  static IssuedRecordMapper? _instance;
+  static IssuedRecordMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = IssuedRecordMapper._());
+      DefectNoteMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'IssuedRecord';
+
+  static int _$round(IssuedRecord v) => v.round;
+  static const Field<IssuedRecord, int> _f$round = Field('round', _$round);
+  static String _$customerName(IssuedRecord v) => v.customerName;
+  static const Field<IssuedRecord, String> _f$customerName = Field(
+    'customerName',
+    _$customerName,
+  );
+  static String _$hostName(IssuedRecord v) => v.hostName;
+  static const Field<IssuedRecord, String> _f$hostName = Field(
+    'hostName',
+    _$hostName,
+  );
+  static List<DefectNote> _$defects(IssuedRecord v) => v.defects;
+  static const Field<IssuedRecord, List<DefectNote>> _f$defects = Field(
+    'defects',
+    _$defects,
+  );
+
+  @override
+  final MappableFields<IssuedRecord> fields = const {
+    #round: _f$round,
+    #customerName: _f$customerName,
+    #hostName: _f$hostName,
+    #defects: _f$defects,
+  };
+
+  static IssuedRecord _instantiate(DecodingData data) {
+    return IssuedRecord(
+      round: data.dec(_f$round),
+      customerName: data.dec(_f$customerName),
+      hostName: data.dec(_f$hostName),
+      defects: data.dec(_f$defects),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static IssuedRecord fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<IssuedRecord>(map);
+  }
+
+  static IssuedRecord fromJson(String json) {
+    return ensureInitialized().decodeJson<IssuedRecord>(json);
+  }
+}
+
+mixin IssuedRecordMappable {
+  String toJson() {
+    return IssuedRecordMapper.ensureInitialized().encodeJson<IssuedRecord>(
+      this as IssuedRecord,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return IssuedRecordMapper.ensureInitialized().encodeMap<IssuedRecord>(
+      this as IssuedRecord,
+    );
+  }
+
+  IssuedRecordCopyWith<IssuedRecord, IssuedRecord, IssuedRecord> get copyWith =>
+      _IssuedRecordCopyWithImpl<IssuedRecord, IssuedRecord>(
+        this as IssuedRecord,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return IssuedRecordMapper.ensureInitialized().stringifyValue(
+      this as IssuedRecord,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return IssuedRecordMapper.ensureInitialized().equalsValue(
+      this as IssuedRecord,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return IssuedRecordMapper.ensureInitialized().hashValue(
+      this as IssuedRecord,
+    );
+  }
+}
+
+extension IssuedRecordValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, IssuedRecord, $Out> {
+  IssuedRecordCopyWith<$R, IssuedRecord, $Out> get $asIssuedRecord =>
+      $base.as((v, t, t2) => _IssuedRecordCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class IssuedRecordCopyWith<$R, $In extends IssuedRecord, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<$R, DefectNote, DefectNoteCopyWith<$R, DefectNote, DefectNote>>
+  get defects;
+  $R call({
+    int? round,
+    String? customerName,
+    String? hostName,
+    List<DefectNote>? defects,
+  });
+  IssuedRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _IssuedRecordCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, IssuedRecord, $Out>
+    implements IssuedRecordCopyWith<$R, IssuedRecord, $Out> {
+  _IssuedRecordCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<IssuedRecord> $mapper =
+      IssuedRecordMapper.ensureInitialized();
+  @override
+  ListCopyWith<$R, DefectNote, DefectNoteCopyWith<$R, DefectNote, DefectNote>>
+  get defects => ListCopyWith(
+    $value.defects,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(defects: v),
+  );
+  @override
+  $R call({
+    int? round,
+    String? customerName,
+    String? hostName,
+    List<DefectNote>? defects,
+  }) => $apply(
+    FieldCopyWithData({
+      if (round != null) #round: round,
+      if (customerName != null) #customerName: customerName,
+      if (hostName != null) #hostName: hostName,
+      if (defects != null) #defects: defects,
+    }),
+  );
+  @override
+  IssuedRecord $make(CopyWithData data) => IssuedRecord(
+    round: data.get(#round, or: $value.round),
+    customerName: data.get(#customerName, or: $value.customerName),
+    hostName: data.get(#hostName, or: $value.hostName),
+    defects: data.get(#defects, or: $value.defects),
+  );
+
+  @override
+  IssuedRecordCopyWith<$R2, IssuedRecord, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _IssuedRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class DefectNoteMapper extends ClassMapperBase<DefectNote> {
+  DefectNoteMapper._();
+
+  static DefectNoteMapper? _instance;
+  static DefectNoteMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DefectNoteMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'DefectNote';
+
+  static String _$text(DefectNote v) => v.text;
+  static const Field<DefectNote, String> _f$text = Field('text', _$text);
+  static int _$effectiveFromRound(DefectNote v) => v.effectiveFromRound;
+  static const Field<DefectNote, int> _f$effectiveFromRound = Field(
+    'effectiveFromRound',
+    _$effectiveFromRound,
+  );
+
+  @override
+  final MappableFields<DefectNote> fields = const {
+    #text: _f$text,
+    #effectiveFromRound: _f$effectiveFromRound,
+  };
+
+  static DefectNote _instantiate(DecodingData data) {
+    return DefectNote(
+      text: data.dec(_f$text),
+      effectiveFromRound: data.dec(_f$effectiveFromRound),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static DefectNote fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<DefectNote>(map);
+  }
+
+  static DefectNote fromJson(String json) {
+    return ensureInitialized().decodeJson<DefectNote>(json);
+  }
+}
+
+mixin DefectNoteMappable {
+  String toJson() {
+    return DefectNoteMapper.ensureInitialized().encodeJson<DefectNote>(
+      this as DefectNote,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return DefectNoteMapper.ensureInitialized().encodeMap<DefectNote>(
+      this as DefectNote,
+    );
+  }
+
+  DefectNoteCopyWith<DefectNote, DefectNote, DefectNote> get copyWith =>
+      _DefectNoteCopyWithImpl<DefectNote, DefectNote>(
+        this as DefectNote,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return DefectNoteMapper.ensureInitialized().stringifyValue(
+      this as DefectNote,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return DefectNoteMapper.ensureInitialized().equalsValue(
+      this as DefectNote,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return DefectNoteMapper.ensureInitialized().hashValue(this as DefectNote);
+  }
+}
+
+extension DefectNoteValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, DefectNote, $Out> {
+  DefectNoteCopyWith<$R, DefectNote, $Out> get $asDefectNote =>
+      $base.as((v, t, t2) => _DefectNoteCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class DefectNoteCopyWith<$R, $In extends DefectNote, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? text, int? effectiveFromRound});
+  DefectNoteCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _DefectNoteCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, DefectNote, $Out>
+    implements DefectNoteCopyWith<$R, DefectNote, $Out> {
+  _DefectNoteCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<DefectNote> $mapper =
+      DefectNoteMapper.ensureInitialized();
+  @override
+  $R call({String? text, int? effectiveFromRound}) => $apply(
+    FieldCopyWithData({
+      if (text != null) #text: text,
+      if (effectiveFromRound != null) #effectiveFromRound: effectiveFromRound,
+    }),
+  );
+  @override
+  DefectNote $make(CopyWithData data) => DefectNote(
+    text: data.get(#text, or: $value.text),
+    effectiveFromRound: data.get(
+      #effectiveFromRound,
+      or: $value.effectiveFromRound,
+    ),
+  );
+
+  @override
+  DefectNoteCopyWith<$R2, DefectNote, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _DefectNoteCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {

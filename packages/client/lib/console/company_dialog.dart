@@ -52,6 +52,7 @@ class CompanyDialog extends WatchingWidget {
 
     return AppDialog(
       title: company.name,
+      maxWidth: 640,
       actions: [
         AppButton(
           label: ConsoleTexts.close,
@@ -90,6 +91,10 @@ class CompanyDialog extends WatchingWidget {
           if (model.companyFailure case (slug: final failed, :final failure)
               when failed == slug)
             InlineMessage.error(ConsoleTexts.failure(failure)),
+          const Heading(ConsoleTexts.issuedCertificates),
+          if (company.counter.issued.isEmpty)
+            const Text(ConsoleTexts.nothingIssued),
+          for (final record in company.counter.issued) _Issued(record),
         ],
       ),
     );
@@ -108,4 +113,28 @@ class CompanyDialog extends WatchingWidget {
     );
     if (confirmed) await model.resetOnboarding(slug);
   }
+}
+
+/// One certificate the company has issued.
+class _Issued extends StatelessWidget {
+  const _Issued(this.record);
+
+  final IssuedRecord record;
+
+  @override
+  Widget build(BuildContext context) => PaperSheet(
+    child: CopyableArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          Text(ConsoleTexts.issued(record)),
+          Text(record.hostName, style: AppText.of(context).data),
+          if (record.defects.isEmpty) const Text(ConsoleTexts.flawless),
+          for (final defect in record.defects)
+            Text(ConsoleTexts.defect(defect, round: record.round)),
+        ],
+      ),
+    ),
+  );
 }

@@ -39,6 +39,29 @@ class FileInput extends StatefulWidget {
 class _FileInputState extends State<FileInput> {
   bool _readFailed = false;
 
+  final _message = GlobalKey();
+
+  /// A file was just handed in; what is said about it is to be seen.
+  bool _reveal = false;
+
+  void _hand(Uint8List bytes) {
+    _reveal = true;
+    widget.onFile(bytes);
+  }
+
+  void _revealMessage() {
+    if (!_reveal || (widget.error == null && !_readFailed)) return;
+    _reveal = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final message = _message.currentContext;
+      if (message == null) return;
+      Scrollable.ensureVisible(
+        message,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
   Future<void> _choose() async {
     final file = await FilePicker.pickFile();
     if (file != null) await _read(file.name, file.readAsBytes);
@@ -49,57 +72,65 @@ class _FileInputState extends State<FileInput> {
       final bytes = await read();
       if (!mounted) return;
       setState(() => _readFailed = false);
-      widget.onFile(bytes);
+      _hand(bytes);
     } on Exception catch (error) {
       debugPrint('Reading "$name" failed: $error');
-      if (mounted) setState(() => _readFailed = true);
+      if (!mounted) return;
+      _reveal = true;
+      setState(() => _readFailed = true);
     }
   }
 
   void _submitText() {
     setState(() => _readFailed = false);
-    widget.onFile(utf8.encode(widget.pasted.text));
+    _hand(utf8.encode(widget.pasted.text));
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 12,
-    children: [
-      Wrap(
-        children: [
-          AppButton(
-            label: FileTexts.choose,
-            onPressed: widget.busy ? null : _choose,
-          ),
-        ],
-      ),
-      DropArea(onFile: _read),
-      AppTextField(
-        label: widget.textLabel,
-        controller: widget.pasted,
-        data: true,
-        minLines: 3,
-        maxLines: 8,
-      ),
-      Wrap(
-        children: [
-          ValueListenableBuilder(
-            valueListenable: widget.pasted,
-            builder: (context, value, _) => AppButton.secondary(
-              label: FileTexts.submitText,
-              onPressed: widget.busy || value.text.trim().isEmpty
-                  ? null
-                  : _submitText,
+  Widget build(BuildContext context) {
+    _revealMessage();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Wrap(
+          children: [
+            AppButton(
+              label: FileTexts.choose,
+              onPressed: widget.busy ? null : _choose,
             ),
-          ),
-        ],
-      ),
-      if (_readFailed)
-        const InlineMessage.error(FileTexts.readFailed)
-      else if (widget.error case final error?)
-        InlineMessage.error(error),
-    ],
-  );
+          ],
+        ),
+        DropArea(onFile: _read),
+        AppTextField(
+          label: widget.textLabel,
+          controller: widget.pasted,
+          data: true,
+          minLines: 3,
+          maxLines: 8,
+        ),
+        Wrap(
+          children: [
+            ValueListenableBuilder(
+              valueListenable: widget.pasted,
+              builder: (context, value, _) => AppButton.secondary(
+                label: FileTexts.submitText,
+                onPressed: widget.busy || value.text.trim().isEmpty
+                    ? null
+                    : _submitText,
+              ),
+            ),
+          ],
+        ),
+        if (_readFailed)
+          KeyedSubtree(
+            key: _message,
+            child: const InlineMessage.error(FileTexts.readFailed),
+          )
+        else if (widget.error case final error?)
+          KeyedSubtree(key: _message, child: InlineMessage.error(error)),
+      ],
+    );
+  }
 }
