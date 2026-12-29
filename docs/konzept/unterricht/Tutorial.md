@@ -23,44 +23,44 @@ flowchart LR
 ## Tutorial-Inhalt (vom Client angezeigt)
 
 ### Schritt 0.1 – Neue Datenbank anlegen · ⏱ 5 min
-1. Menü **File → New Database**.
+1. Menü **Datei → Neue Datenbank**.
 2. Dateinamen wählen, z. B. `meine-ca.xdb`, und speichern.
-3. Im Dialog **New Password** ein Passwort vergeben und mit **OK** bestätigen.
+3. Im Dialog **Neues Passwort** ein Passwort vergeben und mit **OK** bestätigen.
 
-*In-App-Hilfe:* Ist *New Certificate* ausgegraut, ist keine Datenbank geöffnet (über *File → Open Database* öffnen).
+*In-App-Hilfe:* Ist *Neues Zertifikat* ausgegraut, ist keine Datenbank geöffnet (über *Datei → Datenbank öffnen* öffnen).
 
 ### Schritt 0.2 – Schlüsselpaar erzeugen · ⏱ 5 min
-1. Reiter **Private Keys** → **New Key**.
-2. Interner Name z. B. `Root-Schluessel`, Keytyp **RSA**, Größe **2048** → **Create**.
+1. Reiter **Private Schlüssel** → **Neuer Schlüssel**.
+2. Interner Name z. B. `Root-Schluessel`, Keytyp **RSA**, Größe **2048** → **Erstellen**.
 
-➡️ **✅ P1:** öffentlichen Schlüssel exportieren (Rechtsklick → *Export* → **PEM public (\*.pem)**) und einreichen.
+➡️ **✅ P1:** öffentlichen Schlüssel exportieren (Rechtsklick → *Export* → **PEM öffentlich (\*.pem)**) und einreichen.
 *Warnung im Client:* Der **private** Schlüssel verlässt die Stelle nie; private Schlüssel werden bei der Einreichung abgewiesen.
 
 ### Schritt 0.3 – Root-Zertifikat (selbstsigniert) · ⏱ 12 min
-1. Reiter **Certificates** → **New Certificate**.
-2. Reiter **Source:** **„Create a self signed certificate"** gewählt lassen; Vorlage **„default CA"** → **Apply all**.
-3. Reiter **Subject:** Internal name `Uebungs-Root`; Distinguished Name (CN `Übungs-Root <euer Firmenname>` – **nicht** „TrustNet Root", so heißt die Root des Spiels); unter **Private key** den `Root-Schluessel` wählen.
-4. Reiter **Extensions:** Time Range (10 Jahre) ok.
+1. Reiter **Zertifikate** → **Neues Zertifikat**.
+2. Reiter **Herkunft:** **„Selbstsigniertes Zertifikat erstellen"** gewählt lassen; Vorlage **„[default] CA"** → **Alles übernehmen**.
+3. Reiter **Inhaber:** Interner Name `Uebungs-Root`; Eindeutiger Name (CN `Übungs-Root <euer Firmenname>` – **nicht** „TrustNet Root", so heißt die Root des Spiels); unter **Privater Schlüssel** den `Root-Schluessel` wählen.
+4. Reiter **Erweiterungen:** Zeitspanne (10 Jahre) ok.
 5. **OK**.
 
 ➡️ **✅ P2:** Root-Zertifikat exportieren (Rechtsklick → *Export* → **PEM (\*.crt)**) und einreichen.
-*In-App-Hilfe:* Fehlt `CA:TRUE`, wurde in 0.3.2 die Vorlage „default CA" nicht mit *Apply all* angewandt.
+*In-App-Hilfe:* Fehlt `CA:TRUE`, wurde in 0.3.2 die Vorlage „[default] CA" nicht mit *Alles übernehmen* angewandt.
 
 ### Schritt 0.4 – Antrag (CSR) für die Sub-CA · ⏱ 10 min
-1. Reiter **Certificate signing requests** → **New Request**.
-2. Reiter **Source:** Vorlage **„default CA"** → **Apply all**.
-3. Reiter **Subject:** Internal name `SubCA-Antrag`, CN `Übungs-CA <euer Firmenname>`; **Generate a new key** (`SubCA-Schluessel`) → **Create**.
+1. Reiter **Zertifikatsanträge** → **Neuer Zertifikatsantrag**.
+2. Reiter **Herkunft:** Vorlage **„[default] CA"** → **Alles übernehmen**.
+3. Reiter **Inhaber:** Interner Name `SubCA-Antrag`, CN `Übungs-CA <euer Firmenname>`; **Erstelle einen neuen Schlüssel** (`SubCA-Schluessel`) → **Erstellen**.
 4. **OK**.
 
 ➡️ **✅ P3:** CSR exportieren (Rechtsklick → *Export* → **PEM (\*.csr)**) und einreichen.
 
 ### Schritt 0.5 – CSR mit der Root signieren (Kette) · ⏱ 12 min
-1. Reiter **Certificate signing requests:** Rechtsklick auf `SubCA-Antrag` → **Sign**.
-2. Reiter **Source:** in **Signing** „Use this Certificate for signing" → **`Uebungs-Root`** wählen; Vorlage **„default CA"** → **Apply extensions**.
+1. Reiter **Zertifikatsanträge:** Rechtsklick auf `SubCA-Antrag` → **Unterschreiben**.
+2. Reiter **Herkunft:** in **Unterschreiben** „Verwende dieses Zertifikat zum Unterschreiben" → **`Uebungs-Root`** wählen; Vorlage **„[default] CA"** → **Erweiterungen übernehmen**.
 3. **OK**.
 
-➡️ **✅ P4:** Sub-CA-Zertifikat exportieren (Certificates-Reiter, **PEM (\*.crt)**) und einreichen. Geprüft wird die **Kette Sub-CA → Root**.
-*In-App-Hilfe:* Erscheint die Sub-CA im *Certificates*-Reiter eingerückt unter dem Root, ist die Kette korrekt.
+➡️ **✅ P4:** Sub-CA-Zertifikat exportieren (Reiter *Zertifikate*, **PEM (\*.crt)**) und einreichen. Geprüft wird die **Kette Sub-CA → Root**.
+*In-App-Hilfe:* Erscheint die Sub-CA im Reiter *Zertifikate* eingerückt unter dem Root, ist die Kette korrekt.
 
 ### Werkbank-Station A – Signieren von Hand · ⏱ 4 min
 
@@ -81,13 +81,13 @@ flowchart LR
 ➡️ **✅ W-A:** alle Schritte erledigt. Ohne Fehlgriff beim ersten Durchlauf: +5 Punkte.
 
 ### Schritt 0.6 – Server-Zertifikat ausstellen & exportieren · ⏱ 15 min
-1. Reiter **Certificates** → **New Certificate**.
-2. Reiter **Source:** Vorlage **„(default) TLS_server"** → **Apply all**; in **Signing** die **`Sub-CA`** als Signierer.
-3. Reiter **Subject:** Internal name & CN = FQDN, z. B. `www.kunde-mueller.de`; **Generate a new key** → **Create**.
-4. **Extensions:** Time Range prüfen. **OK**.
+1. Reiter **Zertifikate** → **Neues Zertifikat**.
+2. Reiter **Herkunft:** Vorlage **„[default] TLS_server"** → **Alles übernehmen**; in **Unterschreiben** die **`Sub-CA`** als Signierer.
+3. Reiter **Inhaber:** Interner Name und CN = FQDN, z. B. `www.kunde-mueller.de`; **Erstelle einen neuen Schlüssel** → **Erstellen**.
+4. **Erweiterungen:** Zeitspanne prüfen. **OK**.
 
 ➡️ **✅ P5:** Server-Zertifikat als **PEM (\*.crt)** exportieren und einreichen. Geprüft: KeyUsage/EKU korrekt, Kette bis Root gültig.
-*In-App-Zusatz (stärkere Teams):* unter Extensions einen **SAN** mit demselben FQDN ergänzen.
+*In-App-Zusatz (stärkere Teams):* unter „Erweiterungen" einen **SAN** mit demselben FQDN ergänzen.
 
 ### Werkbank-Station B – Prüfen von Hand · ⏱ 6 min
 
@@ -110,9 +110,9 @@ flowchart LR
 ➡️ **✅ W-B:** alle Schritte erledigt. Ohne Fehlgriff beim ersten Durchlauf: +5 Punkte.
 
 ### Schritt 0.7 – Sperren & CRL veröffentlichen · ⏱ 12 min
-1. Reiter **Certificates:** Rechtsklick auf das Server-Zertifikat → **Revoke**.
-2. Rechtsklick auf die signierende **`Sub-CA`** → **CA → Generate CRL** → **OK**.
-3. Reiter **Revocation lists:** Rechtsklick auf die CRL → **Export** → Format **DER** (oder PEM) → **OK**.
+1. Reiter **Zertifikate:** Rechtsklick auf das Server-Zertifikat → **Sperren**.
+2. Rechtsklick auf die signierende **`Sub-CA`** → **CA → CRL erstellen** → **OK**.
+3. Reiter **Sperrlisten:** Rechtsklick auf die CRL → **Export** → Format **DER** (oder PEM) → **OK**.
 
 ➡️ **✅ P6:** CRL einreichen. Geprüft: Seriennummer des gesperrten Zertifikats in gültiger, von der ausstellenden CA signierter CRL.
 
@@ -120,14 +120,14 @@ flowchart LR
 
 Bisher habt ihr mit einem eigenen Übungs-Root gearbeitet. Dem vertraut außer euch niemand. Im Spiel gibt es **eine** Root für alle: die TrustNet Root. Sie wird vom Spiel betrieben. Eure Firma braucht eine eigene Zertifizierungsstelle, die von der TrustNet Root signiert ist.
 
-1. Reiter **Certificate signing requests** → **New Request**.
-2. Reiter **Source:** Vorlage **„default CA"** → **Apply all**.
-3. Reiter **Subject:** Internal name `Firmen-CA`, CN = `<euer Firmenname> CA`; **Generate a new key** (`Firmen-CA-Schluessel`) → **Create**.
+1. Reiter **Zertifikatsanträge** → **Neuer Zertifikatsantrag**.
+2. Reiter **Herkunft:** Vorlage **„[default] CA"** → **Alles übernehmen**.
+3. Reiter **Inhaber:** Interner Name `Firmen-CA`, CN = `<euer Firmenname> CA`; **Erstelle einen neuen Schlüssel** (`Firmen-CA-Schluessel`) → **Erstellen**.
 4. **OK**. Den Antrag exportieren (**PEM (\*.csr)**) und im Spiel einreichen.
 5. Das Spiel signiert den Antrag sofort mit der TrustNet Root und bietet zwei Dateien an: **Root-Zertifikat** und **euer Firmen-CA-Zertifikat**. Beide herunterladen.
-6. In XCA im Reiter **Certificates** → **Import**: zuerst das Root-Zertifikat, dann das Firmen-CA-Zertifikat importieren.
+6. In XCA im Reiter **Zertifikate** → **Import**: zuerst das Root-Zertifikat, dann das Firmen-CA-Zertifikat importieren.
 
-➡️ **✅ P7:** Der Antrag ist eingereicht und signiert. Im *Certificates*-Reiter steht eure Firmen-CA eingerückt unter der TrustNet Root und trägt das Schlüsselsymbol (XCA hat den privaten Schlüssel dem importierten Zertifikat zugeordnet).
+➡️ **✅ P7:** Der Antrag ist eingereicht und signiert. Im Reiter *Zertifikate* steht eure Firmen-CA eingerückt unter der TrustNet Root und trägt das Schlüsselsymbol (XCA hat den privaten Schlüssel dem importierten Zertifikat zugeordnet).
 
 *In-App-Hilfe:* Steht die Firmen-CA nicht unter der TrustNet Root, wurde das Root-Zertifikat nicht importiert. Fehlt das Schlüsselsymbol, wurde der Antrag in einer anderen XCA-Datenbank erzeugt.
 
@@ -145,7 +145,7 @@ Die Prüfungen benutzen denselben Verifikationskern wie das Spiel ([`../technik/
 
 | Prüfpunkt | Artefakt | Prüfung |
 |---|---|---|
-| P1 | öffentlicher Schlüssel (PEM public) | wohlgeformt; **privater** Schlüssel wird abgewiesen |
+| P1 | öffentlicher Schlüssel (PEM öffentlich) | wohlgeformt; **privater** Schlüssel wird abgewiesen |
 | P2 | Root-Zertifikat | selbstsigniert, `CA:TRUE`, `keyCertSign`, Signatur gültig |
 | P3 | CSR | wohlgeformter PKCS#10-Request, Request-Signatur gültig |
 | P4 | Sub-CA-Zertifikat | Kette Sub-CA → Root verifizierbar, `CA:TRUE`, Pfadlänge plausibel |
@@ -171,7 +171,7 @@ Die Prüfungen benutzen denselben Verifikationskern wie das Spiel ([`../technik/
 5. Ein Zertifikat ist öffentlich. Benutzen kann es nur, wer den privaten Schlüssel dazu besitzt.
 
 ### Typische Fehler
-- *Apply all* mit „default CA" vergessen → P2 ohne `CA:TRUE`.
+- *Alles übernehmen* mit „[default] CA" vergessen → P2 ohne `CA:TRUE`.
 - privaten statt öffentlichen Schlüssel exportiert → P1 abgewiesen.
 - falscher Signierer in 0.5 → P4-Kette nicht verifizierbar.
 - CN ist kein FQDN (0.6) → P5-Warnung.

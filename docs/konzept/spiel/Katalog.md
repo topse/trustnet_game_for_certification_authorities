@@ -378,7 +378,7 @@ Diese Texte erscheinen in der Reklamation (für den Aussteller) und in der Abrec
 | `KETTE` | „Dieses Zertifikat führt nicht zur TrustNet Root." | mit dem Übungs-Root aus dem Tutorial oder selbstsigniert ausgestellt statt mit der Firmen-CA |
 | `SIGNATUR` | „Dieses Zertifikat nennt eure Firmen-CA als Aussteller, wurde aber nicht mit ihrem Schlüssel signiert." | mit einer alten, ersetzten Firmen-CA signiert |
 | `CA_RECHT` | „Dieses Kundenzertifikat trägt CA-Recht." | CA-Vorlage statt Vorlage für TLS-Server oder TLS-Client angewandt |
-| `ZWECK` | „Dem Zertifikat fehlt der Verwendungszweck <Zweck>." | falsche Vorlage gewählt oder Vorlage nicht mit „Apply all" übernommen |
+| `ZWECK` | „Dem Zertifikat fehlt der Verwendungszweck <Zweck>." | falsche Vorlage gewählt oder Vorlage nicht mit „Alles übernehmen" übernommen |
 | `NAMENSRAUM` | „Der Name `<Name>` liegt nicht im Namensraum eurer Firma." | Subject von Hand geändert |
 | `NAME_KUNDE` | „Der Name `<Name>` gehört nicht dem Antragsteller." | Subject von Hand geändert oder unzulässigen Antrag signiert |
 | `ZEIT` | „Das Zertifikat ist zeitlich nicht gültig." | Gültigkeitszeitraum verstellt |
@@ -395,10 +395,10 @@ Hinweise dürfen nicht verraten, ob ein Vorgang ein Angriff ist. Deshalb gibt es
 
 | Runde | Stufe 1 – Denkanstoß | Stufe 2 – nächster Schritt | Stufe 3 – Lösungsweg |
 |---|---|---|---|
-| 1 | „Womit muss ein Kundenzertifikat signiert sein, damit andere ihm vertrauen?" | „Importiere den CSR in XCA und signiere ihn. Achte darauf, welches Zertifikat du als Signierer wählst." | „In XCA: Reiter *Certificate signing requests* → *Import* → CSR wählen. Rechtsklick → *Sign*. Unter *Signing* eure Firmen-CA auswählen, Vorlage TLS_server, *Apply all*. Danach im Reiter *Certificates* Rechtsklick → *Export* → PEM und hier hochladen." |
+| 1 | „Womit muss ein Kundenzertifikat signiert sein, damit andere ihm vertrauen?" | „Importiere den CSR in XCA und signiere ihn. Achte darauf, welches Zertifikat du als Signierer wählst." | „In XCA: Reiter *Zertifikatsanträge* → *Import* → CSR wählen. Rechtsklick → *Unterschreiben*. Unter *Unterschreiben* eure Firmen-CA auswählen, Vorlage TLS_server, *Alles übernehmen*. Danach im Reiter *Zertifikate* Rechtsklick → *Export* → PEM und hier hochladen." |
 | 2 | „Wofür will der Kunde das Zertifikat benutzen – und darf er das?" | „Lies das Anschreiben genau. Es gibt zwei erlaubte Zwecke; jeder hat eine eigene Vorlage in XCA. CA-Recht bekommt kein Kunde." | „Zweck TLS-Server → Vorlage TLS_server. Zweck TLS-Client → Vorlage TLS_client. Verlangt das Anschreiben CA-Recht oder das Ausstellen eigener Zertifikate → ablehnen mit ‚unzulässige Rechte beantragt'." |
 | 3 | „Wem gehört der Name, der im CSR steht?" | „Öffne den CSR und lies den Namen dort, nicht im Anschreiben. Vergleiche ihn mit den registrierten Namen in der Kundenakte." | „Der CSR lautet auf `<Name im CSR>`. Die Akte nennt `<Teilbaum des Antragstellers>`. Liegt der Name darunter? Stimmt er mit dem Anschreiben überein? Liegt er im Namensraum eurer Firma (`<Namensraum der Firma>`)? Nur wenn alle drei Antworten Ja lauten: ausstellen." |
-| 4 | „Was muss geschehen, damit andere Firmen von einer Sperrung erfahren?" | „Widerrufen in XCA allein genügt nicht. Die Sperrliste muss neu erzeugt und hier veröffentlicht werden." | „In XCA: Reiter *Certificates*, Rechtsklick auf das Zertifikat → *Revoke*. Dann Rechtsklick auf eure Firmen-CA → *CA* → *Generate CRL*. Reiter *Revocation lists* → Rechtsklick → *Export*. Die Datei unter ‚Sperrliste veröffentlichen' hochladen." |
+| 4 | „Was muss geschehen, damit andere Firmen von einer Sperrung erfahren?" | „Widerrufen in XCA allein genügt nicht. Die Sperrliste muss neu erzeugt und hier veröffentlicht werden." | „In XCA: Reiter *Zertifikate*, Rechtsklick auf das Zertifikat → *Sperren*. Dann Rechtsklick auf eure Firmen-CA → *CA* → *CRL erstellen*. Reiter *Sperrlisten* → Rechtsklick → *Export*. Die Datei unter ‚Sperrliste veröffentlichen' hochladen." |
 
 ### Pforte
 

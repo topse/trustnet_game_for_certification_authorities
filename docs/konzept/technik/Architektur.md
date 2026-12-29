@@ -47,6 +47,7 @@
 
 - XCA ist ein eigenständiges Desktop-Programm. Es wird **nicht** in das Spiel eingebettet. Browser und XCA stehen nebeneinander.
 - Spiel und XCA tauschen **Dateien** aus: Die Lernenden laden einen CSR aus dem Spiel herunter, bearbeiten ihn in XCA und laden das exportierte Zertifikat oder die Sperrliste im Spiel hoch. Das Exportieren und Importieren gehört zum Lernstoff.
+- XCA wählt seine Sprache nach dem Betriebssystem. Die deutschen Bezeichnungen stehen in `lang/xca_de.ts` im Quelltext von XCA (Stand 2.9.0); neue Anleitungstexte von dort übernehmen, nicht selbst übersetzen.
 - Das Spiel liest die XCA-Datenbank nicht und ruft XCA nicht auf.
 - Angenommen werden PEM und DER, als Datei oder als eingefügter Text.
 - Private Schlüssel werden beim Hochladen erkannt und abgewiesen ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §6.1).
@@ -338,7 +339,7 @@ Diese Punkte lassen sich nur am echten System klären. Sie sind vor oder währen
 
 | Punkt | Zu klären | Betrifft |
 |---|---|---|
-| CSR in XCA signieren | Übernimmt XCA 2.9.0 beim Signieren Erweiterungswünsche aus dem CSR, und lässt sich das abstellen? Wie heißt die Einstellung? | Z1; alternativer Name in ausgestellten Zertifikaten; Tutorial |
+| CSR in XCA signieren | Im Quelltext von 2.9.0 nachgesehen: Der Haken „Erweiterungen aus dem Zertifikatsantrag kopieren" (Copy extensions from the request) im Reiter „Herkunft" ist voreingestellt und lässt sich abschalten. Offen: am Programm bestätigen, auch das Zusammenspiel mit der gewählten Vorlage. | Z1; alternativer Name in ausgestellten Zertifikaten; Tutorial |
 | Namensbeschränkung | Importiert XCA 2.9.0 ein CA-Zertifikat mit der Erweiterung Name Constraints (nicht kritisch) ohne Warnung, und signiert es damit Kundenzertifikate wie gewohnt? Falls nicht: Erweiterung weglassen; die Namensraum-Regel gilt dann allein durch das Verzeichnis. | Betriebsaufnahme (Spielregeln §2) |
 | Vorlagen | Genaue Namen der mitgelieferten Vorlagen für TLS-Server und TLS-Client und welche Erweiterungen sie setzen | Prüfliste Punkte 4 und 5; Hinweistexte |
 | Import in XCA | Klickpfade zum Importieren von CSR und Zertifikaten; Verhalten beim Import eines Root-Zertifikats | Tutorial, Betriebsaufnahme |

@@ -29,14 +29,23 @@ flowchart LR
 
 | Aufgabe | Klickpfad |
 |---|---|
-| Kunden-CSR importieren | Reiter **Certificate signing requests → Import** → Datei wählen |
-| CSR signieren | Rechtsklick auf den Antrag → **Sign** → *Signing:* **eure Firmen-CA** + Vorlage → **Apply all** → **OK** |
+| Kunden-CSR importieren | Reiter **Zertifikatsanträge → Import** → Datei wählen |
+| CSR signieren | Rechtsklick auf den Antrag → **Unterschreiben** → *Unterschreiben:* **eure Firmen-CA** + Vorlage → **Alles übernehmen** → **OK** |
 | Vorlage wählen | Zweck TLS-Server → **TLS_server** · Zweck TLS-Client → **TLS_client** |
-| CSR ansehen | Doppelklick auf den Antrag (Name unter *Subject*, Wünsche unter *Extensions*) |
-| Zertifikat exportieren | Reiter **Certificates** → Rechtsklick → **Export** → **PEM (\*.crt)** |
-| Zertifikat sperren | Reiter **Certificates** → Rechtsklick → **Revoke** |
-| Sperrliste erzeugen | Rechtsklick auf **eure Firmen-CA** → **CA → Generate CRL** → **OK** |
-| Sperrliste exportieren | Reiter **Revocation lists** → Rechtsklick → **Export** |
+| CSR ansehen | Doppelklick auf den Antrag (Name unter *Inhaber*, Wünsche unter *Erweiterungen*) |
+| Zertifikat exportieren | Reiter **Zertifikate** → Rechtsklick → **Export** → **PEM (\*.crt)** |
+| Zertifikat sperren | Reiter **Zertifikate** → Rechtsklick → **Sperren** |
+| Sperrliste erzeugen | Rechtsklick auf **eure Firmen-CA** → **CA → CRL erstellen** → **OK** |
+| Sperrliste exportieren | Reiter **Sperrlisten** → Rechtsklick → **Export** |
+
+XCA richtet sich nach der Sprache des Betriebssystems. Steht es auf Englisch, heißen die Stellen so (umstellen: Menü **Datei → Sprache**):
+
+| Deutsch | Englisch |
+|---|---|
+| Zertifikatsanträge · Zertifikate · Sperrlisten | Certificate signing requests · Certificates · Revocation lists |
+| Herkunft · Inhaber · Erweiterungen | Source · Subject · Extensions |
+| Unterschreiben · Alles übernehmen | Sign / Signing · Apply all |
+| Sperren · CRL erstellen | Revoke · Generate CRL |
 
 > ⚠️ Nie den **privaten** Schlüssel exportieren oder hochladen – nur Zertifikate, Anträge oder Sperrlisten.
 

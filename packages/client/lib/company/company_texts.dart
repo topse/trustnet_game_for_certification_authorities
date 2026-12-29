@@ -94,8 +94,8 @@ abstract final class CompanyTexts {
         'Zu diesem Code gibt es keine Firma. Frag dein Team nach dem Code und '
             'gib ihn noch einmal ein.',
       ApiErrorCode.notACsr =>
-        'Das ist kein lesbarer Antrag. Exportiere in XCA im Reiter „Certificate '
-            'signing requests“ genau einen Antrag als PEM (*.csr) und reiche '
+        'Das ist kein lesbarer Antrag. Exportiere in XCA im Reiter '
+            '„Zertifikatsanträge“ (Certificate signing requests) genau einen Antrag als PEM (*.csr) und reiche '
             'diese Datei ein.',
       ApiErrorCode.csrSignatureInvalid =>
         'Die Signatur des Antrags passt nicht zu seinem Inhalt, die Datei ist '
