@@ -155,6 +155,8 @@ README.md                     dieses Dokument
 GLOSSARY.md                   Begriffe und Namen im Code
 PROMPT.md                     Startauftrag für die nächste KI-Sitzung
 CHANGELOG.md                  nennenswerte Änderungen
+CONTRIBUTING.md               wie man mitmacht: Issues, Pull Requests, Reviews
+LICENSE.md                    MIT-Lizenz
 CLAUDE.md                     Hinweise für Claude Code
 .claude/rules/                Projektregeln
 pubspec.yaml                  Workspace und Melos-Skripte
@@ -208,3 +210,7 @@ Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion 
 | `--data-file <Datei>` | Datei mit Spielstand, Root und Nachbarfirmen | `trustnet.sqlite` |
 
 Relative Ordner und Dateien gelten ab dem Ordner, in dem der Server gestartet wird; mit melos ist das `packages/server`.
+
+## 10. Mitmachen und Lizenz
+
+Wie man Fehler meldet, Vorschläge macht und Änderungen beisteuert, steht in [CONTRIBUTING.md](CONTRIBUTING.md). TrustNet steht unter der [MIT-Lizenz](LICENSE.md).
