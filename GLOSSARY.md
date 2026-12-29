@@ -57,6 +57,9 @@
 | **Eilmeldung** | Vorgang am Schalter: Ein Kunde meldet einen gestohlenen Schlüssel | `UrgentNotice` |
 | **Frist** | Zeit, nach der ein Vorgang abläuft | `deadline` |
 | **Spielzeit** | Zeit, die nur weiterläuft, solange das Spiel nicht pausiert; daran hängen Rundenende, Fristen und Wartezeiten | `PlayClock` |
+| **Schrittprotokoll** | der gespeicherte Spielstand: alle Schritte des laufenden Spiels in ihrer Reihenfolge | `GameJournal` |
+| **Schritt** | eine Änderung des Spiels mit Zeitpunkt, Zufallsstartwert und allem, was von außen kam | `GameStep` |
+| **Kontrollzahl** | zeigt beim erneuten Abspielen, ob ein Schritt noch dasselbe ergibt | `GameStep.check` |
 | **Dienstanweisung** | die Regel, die eine Runde neu einführt, als Text zu Rundenbeginn | `Briefing` |
 | **Einweisungsfall** | erster Vorgang zu einer neuen Regel; sofortige Auflösung, keine Wertung | `briefing` am Vorgang; danach `JudgedBriefing` |
 | **Hinweis** | abrufbare Hilfe in drei Stufen, kostet Punkte | `Hint` |

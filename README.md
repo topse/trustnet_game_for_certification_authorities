@@ -2,7 +2,7 @@
 
 > **Dieses Dokument ist der Einstieg.** Es ist so geschrieben, dass es einer KI als Arbeitsauftrag gegeben werden kann, die das Projekt ohne Vorwissen übernimmt. Es sagt, worum es geht, was feststeht, was zu tun ist und in welcher Reihenfolge die übrigen Dokumente zu lesen sind.
 
-**Stand:** 29.12.2026 (Entwurf 3: Werkbank, Kettenbild, Sonderaufträge und Anmutung ergänzt; nach zwei unabhängigen Reviews überarbeitet). Das Spiel ist entworfen und dokumentiert. Umgesetzt sind die ersten neun Meilensteine: Firmen lassen sich gründen und per Code betreten, die Lehrkraft führt im Leitstand durch die Spielzustände mit Rundenuhr, und Firmenansicht und Projektion folgen live. Im Tutorial bauen sie in XCA eine Übungskette, das Spiel prüft jeden Schritt sofort, und an zwei Werkbank-Stationen signieren und prüfen sie von Hand. Firmen reichen ihren CSR ein, erhalten ihr Firmen-CA-Zertifikat von der TrustNet Root und erscheinen im Verzeichnis; der Verifikationskern prüft die vollständige Prüfliste. In der Runde gehen am Schalter Kundenanträge ein; Firmen signieren sie in XCA und reichen das Zertifikat ein, ab Runde 2 lehnen sie unzulässige Anträge mit Grund ab; der Leitstand zeigt die Mängel. An der Pforte prüfen sie Verbindungsanfragen und die Zertifikate der anderen Firmen, rechnen Signaturen an der Werkbank nach und vertrauen oder weisen ab; ein zu Recht abgewiesenes Schülerzertifikat kommt als Reklamation zum Aussteller zurück. Jede Runde beginnt mit einer Dienstanweisung und Einweisungsfällen und endet mit der Abrechnung: Punkte, Netzvertrauen und die Auflösung jedes Urteils mit Kettenbild. In Runde 4 sperren sie gestohlene und fehlerhafte Zertifikate, veröffentlichen Sperrlisten und schlagen in denen der anderen nach. Damit sind alle vier Runden in drei Schwierigkeitsstufen spielbar. Wer festhängt, kauft Hinweise; je Runde kommt ein freiwilliger Sonderauftrag dazu. Die Lehrkraft kann einzelne Firmen anhalten, die nächste Runde frei wählen und den Verlauf als Datei speichern. Der Spielstand übersteht einen Neustart des Servers noch nicht. Das Design ist noch nicht im Probespiel getestet.
+**Stand:** 29.12.2026 (Entwurf 3: Werkbank, Kettenbild, Sonderaufträge und Anmutung ergänzt; nach zwei unabhängigen Reviews überarbeitet). Das Spiel ist entworfen und dokumentiert. Umgesetzt sind die ersten zehn Meilensteine: Firmen lassen sich gründen und per Code betreten, die Lehrkraft führt im Leitstand durch die Spielzustände mit Rundenuhr, und Firmenansicht und Projektion folgen live. Im Tutorial bauen sie in XCA eine Übungskette, das Spiel prüft jeden Schritt sofort, und an zwei Werkbank-Stationen signieren und prüfen sie von Hand. Firmen reichen ihren CSR ein, erhalten ihr Firmen-CA-Zertifikat von der TrustNet Root und erscheinen im Verzeichnis; der Verifikationskern prüft die vollständige Prüfliste. In der Runde gehen am Schalter Kundenanträge ein; Firmen signieren sie in XCA und reichen das Zertifikat ein, ab Runde 2 lehnen sie unzulässige Anträge mit Grund ab; der Leitstand zeigt die Mängel. An der Pforte prüfen sie Verbindungsanfragen und die Zertifikate der anderen Firmen, rechnen Signaturen an der Werkbank nach und vertrauen oder weisen ab; ein zu Recht abgewiesenes Schülerzertifikat kommt als Reklamation zum Aussteller zurück. Jede Runde beginnt mit einer Dienstanweisung und Einweisungsfällen und endet mit der Abrechnung: Punkte, Netzvertrauen und die Auflösung jedes Urteils mit Kettenbild. In Runde 4 sperren sie gestohlene und fehlerhafte Zertifikate, veröffentlichen Sperrlisten und schlagen in denen der anderen nach. Damit sind alle vier Runden in drei Schwierigkeitsstufen spielbar. Wer festhängt, kauft Hinweise; je Runde kommt ein freiwilliger Sonderauftrag dazu. Die Lehrkraft kann einzelne Firmen anhalten, die nächste Runde frei wählen und den Verlauf als Datei speichern. Der Spielstand übersteht einen Neustart des Servers. Für den Unterricht gibt es einen Programmordner, der ohne Installation startet, mit [Kurzanleitung](docs/Kurzanleitung.md). Der Durchlauf ist mit simulierten Firmen getestet, noch nicht mit einer echten Gruppe; es fehlen drei weitere Sonderaufträge und das Duell (M11). Das Design ist noch nicht im Probespiel getestet.
 
 ---
 
@@ -158,11 +158,14 @@ CHANGELOG.md                  nennenswerte Änderungen
 CLAUDE.md                     Hinweise für Claude Code
 .claude/rules/                Projektregeln
 pubspec.yaml                  Workspace und Melos-Skripte
+tool/                         Programmordner bauen
 packages/
   server/                     Spielserver (Dart)
   client/                     Firmenansicht, Projektion, Leitstand (Flutter Web)
   shared/                     Datentypen der Schnittstelle – nur, was der Client sehen darf
 docs/
+  Kurzanleitung.md            Start und Betrieb für die Lehrkraft, liegt auch im Programmordner
+  adr/                        spätere Entscheidungen mit Begründung
   agents/                     Einstellungen für die Skills
   konzept/
     spiel/
@@ -187,11 +190,12 @@ Befehle im Projektordner; einmal zu Beginn `dart pub get`:
 | `dart run melos run analyze` | Code aller Pakete prüfen |
 | `dart run melos run test` | Tests aller Pakete, die einen Ordner `test/` haben |
 | `dart run melos run build:client` | Client bauen, ohne Abhängigkeit vom Internet beim Spielen |
-| `dart run melos run build:server` | Server als Programmordner bauen |
+| `dart run melos run build:server` | nur den Server als Programm bauen |
+| `dart run melos run build:package` | unter Windows den Programmordner für Lehrkräfte bauen: `dist/TrustNet` mit Server, Client, Spielwerten und Kurzanleitung |
 | `dart run build_runner build` | erzeugte Dateien neu schreiben, nach Änderungen an den Datentypen (in `packages/shared`) oder an den Datenbanktabellen (in `packages/server`) |
 | `dart run melos run start` | Server mit dem gebauten Client starten, http://localhost:4211; Startoptionen dahinter nach `--`, z. B. `dart run melos run start -- --port 4212` |
 
-Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion und Leitstand und das Kennwort für den Leitstand aus und öffnet den Leitstand im Standardbrowser. Beendet wird er mit Strg+C; der Spielstand liegt nur im Arbeitsspeicher und ist dann verloren. Erhalten bleiben Root und Nachbarfirmen: Der Server erzeugt sie beim ersten Start und speichert sie samt ihren privaten Schlüsseln unverschlüsselt in `trustnet.sqlite`. Wer diese Datei löscht, macht alle bisher ausgestellten Zertifikate wertlos.
+Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion und Leitstand und das Kennwort für den Leitstand aus und öffnet den Leitstand im Standardbrowser. Beendet wird er mit Strg+C. Der Spielstand bleibt in `trustnet.sqlite` erhalten, und der nächste Start setzt ihn fort ([ADR 0001](docs/adr/0001-game-state-as-journal.md)). In derselben Datei stehen Root und Nachbarfirmen samt ihren privaten Schlüsseln, unverschlüsselt; der Server erzeugt sie beim ersten Start. Wer diese Datei löscht, macht alle bisher ausgestellten Zertifikate wertlos.
 
 | Startoption | Wirkung | Voreinstellung |
 |---|---|---|
@@ -201,6 +205,6 @@ Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion 
 | `--client-dir <Ordner>` | Ordner mit dem gebauten Client | `../client/build/web` |
 | `--downloads-dir <Ordner>` | Ordner mit dem XCA-Paket; angeboten wird die erste ZIP-Datei darin | `downloads` |
 | `--config <Datei>` | Konfigurationsdatei mit allen Zahlenwerten; Vorlage mit Erklärungen: [`packages/server/config/trustnet.yaml`](packages/server/config/trustnet.yaml). Beim Start steht im Fenster, welche Werte gelten | `trustnet.yaml` im Arbeitsordner, sonst Voreinstellungen |
-| `--data-file <Datei>` | Datei mit Root und Nachbarfirmen | `trustnet.sqlite` |
+| `--data-file <Datei>` | Datei mit Spielstand, Root und Nachbarfirmen | `trustnet.sqlite` |
 
 Relative Ordner und Dateien gelten ab dem Ordner, in dem der Server gestartet wird; mit melos ist das `packages/server`.

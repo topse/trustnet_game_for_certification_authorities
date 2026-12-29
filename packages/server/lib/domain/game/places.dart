@@ -34,7 +34,7 @@ class Place<C extends PlacedCase, T, J> {
   /// What stood here until just now; null as soon as the next case is there.
   T? lastClosed;
 
-  /// By the company's clock; null while there is nothing to wait for.
+  /// By the company's clock; null if there is nothing to wait for.
   Duration? refillAt;
 }
 
@@ -76,9 +76,13 @@ class Places<C extends PlacedCase, T, J> {
   /// The open cases.
   Iterable<C> get open => [for (final place in _places) ?place.open];
 
-  /// When the next case expires or the next place is refilled.
-  Iterable<Duration> get events => [
-    for (final place in _places) ?(place.open?.deadline ?? place.refillAt),
+  /// When the next case expires or the next place is refilled. A place whose
+  /// waiting time is over [now] waits for something else.
+  Iterable<Duration> eventsAfter(Duration now) => [
+    for (final place in _places)
+      if (place.open?.deadline ?? place.refillAt case final event?
+          when event > now)
+        event,
   ];
 
   /// Closes the cases whose deadline has passed and returns them.
@@ -104,7 +108,8 @@ class Places<C extends PlacedCase, T, J> {
 
   /// Asks [next] for a case for every free place whose waiting time is over;
   /// null leaves the place free until the next call. A briefing case is
-  /// [single]: only the first place gets it. Says whether there is a new case.
+  /// [single]: only the first place gets it. Says whether there is a new case;
+  /// if not, nothing has changed.
   bool fill(
     Duration now,
     C? Function(Place<C, T, J>) next, {
@@ -115,12 +120,12 @@ class Places<C extends PlacedCase, T, J> {
     for (final place in single ? _places.take(1) : _places) {
       final waiting = place.refillAt;
       if (place.open != null || (waiting != null && now < waiting)) continue;
-      place.refillAt = null;
       final opened = next(place);
       if (opened == null) continue;
       place
         ..open = opened
-        ..lastClosed = null;
+        ..lastClosed = null
+        ..refillAt = null;
       any = true;
     }
     return any;

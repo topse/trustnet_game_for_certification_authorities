@@ -92,10 +92,31 @@ PublicKey readPublicKey(List<int> input) => PublicKey.fromDer(
   DerValue.parse(singleObject(input, const {'PUBLIC KEY'})),
 );
 
+/// Gives the signature over a content, which it can [calculate] or know from
+/// before.
+typedef Signing = Uint8List Function(
+  Uint8List content,
+  Uint8List Function() calculate,
+);
+
 /// An RSA private key.
 class PrivateKey {
   PrivateKey._(this._d, this._p, this._q, BigInt exponent)
-    : publicKey = PublicKey.rsa(_p * _q, exponent);
+    : publicKey = PublicKey.rsa(_p * _q, exponent),
+      _signing = null;
+
+  PrivateKey._through(this._signing, PrivateKey key)
+    : _d = key._d,
+      _p = key._p,
+      _q = key._q,
+      publicKey = key.publicKey;
+
+  /// The same key, but [signing] is asked for everything that is signed with
+  /// it.
+  PrivateKey signingThrough(Signing signing) =>
+      PrivateKey._through(signing, this);
+
+  final Signing? _signing;
 
   final BigInt _d;
   final BigInt _p;
@@ -189,7 +210,16 @@ Uint8List sha1(Uint8List bytes) => pc.SHA1Digest().process(bytes);
 
 Uint8List sha256(Uint8List bytes) => pc.SHA256Digest().process(bytes);
 
-Uint8List signSha256(PrivateKey key, Uint8List content) {
+Uint8List signSha256(PrivateKey key, Uint8List content) =>
+    switch (key._signing) {
+      null => _calculateSignature(key, content),
+      final signing => signing(
+        content,
+        () => _calculateSignature(key, content),
+      ),
+    };
+
+Uint8List _calculateSignature(PrivateKey key, Uint8List content) {
   final signer = Hash.sha256.signer
     ..init(
       true,

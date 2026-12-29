@@ -221,12 +221,18 @@ Authority disguisedForeignCa(
 /// Issues the certificates of neighbour companies, of the foreign CA and of the
 /// sample chain anew, with the same keys, if they expire in less than a year.
 /// Returns [authorities] itself otherwise.
+///
+/// A game that is stored can only be continued with the same certificates
+/// ([gameStored]); then they are kept until they have less than 30 days left.
 Authorities renewExpiring(
   Authorities authorities, {
   required DateTime now,
   required Random random,
+  bool gameStored = false,
 }) {
-  final limit = _yearsAfter(now, 1);
+  final limit = gameStored
+      ? now.add(const Duration(days: 30))
+      : _yearsAfter(now, 1);
   bool expiring(Authority authority) =>
       authority.certificate.notAfter.isBefore(limit);
   final foreignExpiring = expiring(authorities.foreignCa);

@@ -25,7 +25,14 @@ export 'src/extensions.dart'
         KeyUsage,
         NameConstraints;
 export 'src/keys.dart'
-    show PrivateKey, PublicKey, generateKey, readPrivateKey, readPublicKey;
+    show
+        PrivateKey,
+        PublicKey,
+        Signing,
+        generateKey,
+        readPrivateKey,
+        readPublicKey,
+        sha256;
 export 'src/names.dart' show DistinguishedName, NameAttribute;
 export 'src/namespace.dart' show hostNames, namesLieWithin, normalizedName;
 export 'src/pki_exception.dart' show PkiException;

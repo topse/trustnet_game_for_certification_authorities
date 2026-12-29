@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:clock/clock.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:test/test.dart';
+import 'package:trustnet_server/application/game_journal.dart';
 import 'package:trustnet_server/domain/game/authorities.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_server/infrastructure/persistence/authority_database.dart';
 import 'package:trustnet_server/infrastructure/persistence/authority_store.dart';
+import 'package:trustnet_server/infrastructure/persistence/game_journal_store.dart';
 
 import 'support.dart';
 
@@ -188,6 +191,40 @@ void main() {
     );
     expect(contents(again), contents(renewed));
     expect(keysMade, 9);
+  });
+
+  test('a stored game keeps its certificates until they run out', () async {
+    final first = await open();
+    Future<void> store(void Function(GameJournalStore) write) async {
+      final journal = await openGameJournal(path);
+      write(journal);
+      await journal.close();
+    }
+
+    final step = GameStep(
+      at: DateTime.utc(2027, 1, 11, 9),
+      seed: Uint8List(32),
+      kind: 'time',
+      arguments: '{}',
+      inputs: '{}',
+      check: '',
+    );
+    await store(
+      (journal) => journal
+        ..begin('Kopf', replace: false)
+        ..append(step),
+    );
+    // Less than a year is left, then less than 30 days.
+    final later = DateTime.utc(2028, 6);
+    expect(contents(await open(later)), contents(first));
+    final urgent = await open(DateTime.utc(2029, 1, 2));
+    expect(contents(urgent), isNot(contents(first)));
+
+    // A new game without a step depends on nothing.
+    final again = DateTime.utc(2030, 6);
+    expect(contents(await open(again)), contents(urgent));
+    await store((journal) => journal.begin('neu', replace: true));
+    expect(contents(await open(again)), isNot(contents(urgent)));
   });
 
   for (final (name, content) in [

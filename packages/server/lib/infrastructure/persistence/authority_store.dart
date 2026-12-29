@@ -67,8 +67,8 @@ class AuthorityStoreException implements Exception {
 
 /// Reads the [Authorities] from the file at [path]. If it holds none they are
 /// made and stored; a file from before the foreign CAs or the sample chain gets
-/// them added. Later a certificate that expires within a year is issued anew;
-/// see [renewExpiring].
+/// them added. Later a certificate that is about to expire is issued anew; see
+/// [renewExpiring].
 ///
 /// No file is ever deleted or replaced: anything wrong with it is an
 /// [AuthorityStoreException].
@@ -221,7 +221,12 @@ Future<Authorities> _readOrCreate(
           )
         : null;
     final stored = _decode(found, path, foreign: foreign, sample: sample);
-    authorities = renewExpiring(stored, now: clock.now(), random: random);
+    authorities = renewExpiring(
+      stored,
+      now: clock.now(),
+      random: random,
+      gameStored: await _holdsGame(database),
+    );
     if (foreign != null || sample != null || authorities != stored) {
       await _save(database, authorities);
     }
@@ -233,6 +238,18 @@ Future<Authorities> _readOrCreate(
   );
   await database.customStatement('COMMIT');
   return authorities;
+}
+
+/// Whether the next game to be continued has a step. Without one nothing is lost
+/// if it can't be.
+Future<bool> _holdsGame(AuthorityDatabase database) async {
+  final steps = await database
+      .customSelect(
+        'SELECT 1 FROM game_steps '
+        'WHERE game = (SELECT max(id) FROM games) LIMIT 1',
+      )
+      .get();
+  return steps.isNotEmpty;
 }
 
 bool _hasAny(List<String> ids, List<Map<String, Object?>> rows) =>

@@ -394,5 +394,24 @@ void main() {
       }
       expect(renewed.root, authorities.root);
     });
+
+    test('but only in their last 30 days while a game depends on them', () {
+      final authorities = testAuthorities(now);
+      Authorities at(DateTime time) => renewExpiring(
+        authorities,
+        now: time,
+        random: Random(1),
+        gameStored: true,
+      );
+
+      expect(at(DateTime.utc(2028, 12, 12, 8)), same(authorities));
+      expect(
+        at(DateTime.utc(2028, 12, 13, 8))
+            .neighbours['hansesign']!
+            .certificate
+            .notAfter,
+        DateTime.utc(2030, 12, 13, 8),
+      );
+    });
   });
 }

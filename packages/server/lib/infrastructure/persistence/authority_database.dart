@@ -35,8 +35,53 @@ class SideTaskDrawTable extends Table {
   Set<Column> get primaryKey => {kind};
 }
 
-/// What outlives a game; the game itself is not stored yet.
-@DriftDatabase(tables: [AuthorityTable, SideTaskDrawTable])
+/// The games in the file. The one with the highest number is running; those
+/// before could not be continued.
+@DataClassName('GameRow')
+class GameTable extends Table {
+  @override
+  String get tableName => 'games';
+
+  IntColumn get id => integer()();
+
+  /// See `StoredGame.header`.
+  TextColumn get header => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// The steps of the games (docs/adr/0001). For the columns see `GameStep`.
+@DataClassName('GameStepRow')
+class GameStepTable extends Table {
+  @override
+  String get tableName => 'game_steps';
+
+  IntColumn get game => integer()();
+
+  /// Counts from 1.
+  IntColumn get number => integer()();
+
+  /// In microseconds since 1970, UTC.
+  IntColumn get at => integer()();
+  BlobColumn get seed => blob()();
+  TextColumn get kind => text()();
+  TextColumn get arguments => text()();
+
+  /// With private keys of customers, unencrypted like those of the
+  /// [AuthorityTable].
+  TextColumn get inputs => text()();
+
+  TextColumn get checkValue => text()();
+
+  @override
+  Set<Column> get primaryKey => {game, number};
+}
+
+/// What outlives the server.
+@DriftDatabase(
+  tables: [AuthorityTable, SideTaskDrawTable, GameTable, GameStepTable],
+)
 class AuthorityDatabase extends _$AuthorityDatabase {
   AuthorityDatabase(super.executor, {required this.onUnusable});
 
@@ -45,7 +90,7 @@ class AuthorityDatabase extends _$AuthorityDatabase {
   final void Function(String detail) onUnusable;
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -54,19 +99,24 @@ class AuthorityDatabase extends _$AuthorityDatabase {
       // database of another program.
       final foreign = await customSelect(
         "SELECT name FROM sqlite_master WHERE name NOT IN ('authorities', "
-        "'side_task_draws') AND name NOT LIKE 'sqlite_%'",
+        "'side_task_draws', 'games', 'game_steps') "
+        "AND name NOT LIKE 'sqlite_%'",
       ).get();
       if (foreign.isNotEmpty) onUnusable('sie gehört nicht zu TrustNet');
       await migrator.createAll();
     },
     onUpgrade: (migrator, from, to) async {
-      // Any other than the one before is a newer one.
-      if (from != 1) onUnusable('unbekannte Version $from der Daten');
+      // Any other than those before is a newer one.
+      if (from != 1 && from != 2) {
+        onUnusable('unbekannte Version $from der Daten');
+      }
       final own = await customSelect(
         "SELECT name FROM sqlite_master WHERE name = 'authorities'",
       ).get();
       if (own.isEmpty) onUnusable('sie gehört nicht zu TrustNet');
-      await migrator.createTable(sideTaskDrawTable);
+      if (from == 1) await migrator.createTable(sideTaskDrawTable);
+      await migrator.createTable(gameTable);
+      await migrator.createTable(gameStepTable);
     },
   );
 }

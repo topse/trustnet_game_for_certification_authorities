@@ -108,13 +108,7 @@ class Game {
     GameSettings? settings,
   }) : _playClock = PlayClock(clock),
        _notices = Notices(random: random, rules: config.revocation) {
-    _settings =
-        settings ??
-        GameSettings(
-          difficulty: Difficulty.normal,
-          roundMinutes: config.roundDuration.inMinutes,
-          sideTasks: config.sideTasks.mode,
-        );
+    _settings = settings ?? config.settings;
     _names = ConnectionNames(
       random: random,
       companies: () => companies,
@@ -138,20 +132,6 @@ class Game {
       onPointsEarned: scores.stationPassed,
     );
   }
-
-  /// The next game with other companies, in the lobby. What does not belong to
-  /// the companies stays: Root and neighbours, the settings and how often each
-  /// side task has been drawn.
-  Game successor() => Game(
-    clock: clock,
-    random: random,
-    authorities: authorities,
-    keys: keys,
-    sideTaskTypes: sideTaskTypes,
-    sideTaskDraws: sideTaskDraws,
-    config: config,
-    settings: settings,
-  );
 
   final Clock clock;
   final Random random;
@@ -747,6 +727,21 @@ class Game {
     assess: _assessWith,
   );
 
+  /// Builds what the projection will explain. Were it built when somebody
+  /// looks, reading would use up randomness.
+  void _prepareExample() {
+    switch (_settlement!.featuredAttack) {
+      case final GateAttack attack:
+        exampleConnection(attack);
+      case TheftAttack():
+        exampleConnection(GateAttack.revoked);
+      case final CounterAttack attack:
+        exampleRequest(attack);
+      case null:
+        break;
+    }
+  }
+
   /// The attack as the projection explains it, disguised if it was in the round.
   Assessment exampleConnection(GateAttack attack) =>
       _examples.connection(attack, disguised: _disguised);
@@ -781,7 +776,7 @@ class Game {
   }
 
   /// The actions the state allows, in the order of the console's buttons.
-  /// [GameAction.newGame] is not among them: see [successor].
+  /// [GameAction.newGame] is not among them: it makes another [Game].
   List<GameAction> get possibleActions => switch (_state) {
     GameState.lobby => [GameAction.openTutorial, GameAction.skipTutorial],
     GameState.tutorial => [GameAction.prepareRounds],
@@ -817,6 +812,7 @@ class Game {
           orElse: () => throw const Refusal(ApiErrorCode.invalidRequest),
         )
         .attack;
+    _prepareExample();
   }
 
   /// Showing the next step names the [shownStep] it follows, so that asking
@@ -895,14 +891,17 @@ class Game {
   }
 
   /// By the clock of the [company].
-  Iterable<Duration> _eventsOf(Company company) => [
-    ...company.counter.places.events,
-    ...company.gate.places.events,
-    if (_hasDesk(company)) ...[
-      ?_notices.nextFor(company, now: company.clock.now),
-      ?_sideTasks.nextFor(company),
-    ],
-  ];
+  Iterable<Duration> _eventsOf(Company company) {
+    final now = company.clock.now;
+    return [
+      ...company.counter.places.eventsAfter(now),
+      ...company.gate.places.eventsAfter(now),
+      if (_hasDesk(company)) ...[
+        ?_notices.nextFor(company, now: now),
+        ?_sideTasks.nextFor(company),
+      ],
+    ];
+  }
 
   /// Returns the game time everything is now up to date with.
   Duration _progress() {
@@ -1107,5 +1106,6 @@ class Game {
       }
     }
     _settlement = Settlement(round, isLastRound: _isLastRound);
+    _prepareExample();
   }
 }

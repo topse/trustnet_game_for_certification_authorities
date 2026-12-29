@@ -10,6 +10,7 @@ workspace:
   - packages/shared
 
 dev_dependencies:
+  markdown: ^7.3.0
   melos: ^8.11.1
 
 melos:
@@ -45,3 +46,6 @@ melos:
       exec: dart build cli
       packageFilters:
         scope: trustnet_server
+    build:package:
+      description: Build the folder a teacher starts without installing anything
+      run: dart run tool/package.dart

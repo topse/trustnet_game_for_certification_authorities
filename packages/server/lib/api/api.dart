@@ -90,24 +90,11 @@ Handler trustnetHandler({
     })
     ..post(ApiPaths.refuseRequest, (Request request) async {
       final body = await _read(request, RefuseRequestRequestMapper.fromJson);
-      return _json(
-        service
-            .refuseRequest(_token(request), body.caseId, body.reason)
-            .toJson(),
-      );
+      return _json(service.refuseRequest(_token(request), body).toJson());
     })
     ..post(ApiPaths.gateVerdict, (Request request) async {
       final body = await _read(request, GateVerdictRequestMapper.fromJson);
-      return _json(
-        service
-            .judgeConnection(
-              _token(request),
-              body.caseId,
-              body.decision,
-              body.reason,
-            )
-            .toJson(),
-      );
+      return _json(service.judgeConnection(_token(request), body).toJson());
     })
     ..post(ApiPaths.signatureCheck, (Request request) async {
       final body = await _read(request, SignatureCheckRequestMapper.fromJson);
@@ -115,9 +102,7 @@ Handler trustnetHandler({
     })
     ..post(ApiPaths.buyHint, (Request request) async {
       final body = await _read(request, BuyHintRequestMapper.fromJson);
-      return _json(
-        service.buyHint(_token(request), body.caseId, body.level).toJson(),
-      );
+      return _json(service.buyHint(_token(request), body).toJson());
     })
     ..post(ApiPaths.sideTaskChoice, (Request request) async {
       final body = await _read(request, SideTaskChoiceRequestMapper.fromJson);
@@ -125,9 +110,7 @@ Handler trustnetHandler({
     })
     ..post(ApiPaths.submitSideTask, (Request request) async {
       final body = await _read(request, SubmitSideTaskRequestMapper.fromJson);
-      return _json(
-        service.submitSideTask(_token(request), body.id, body.answer).toJson(),
-      );
+      return _json(service.submitSideTask(_token(request), body).toJson());
     })
     ..post(ApiPaths.dismissSideTask, (Request request) async {
       final body = await _read(request, DismissSideTaskRequestMapper.fromJson);
@@ -174,16 +157,7 @@ Handler trustnetHandler({
     )
     ..post(ApiPaths.consoleAction, (Request request) async {
       final body = await _read(request, GameActionRequestMapper.fromJson);
-      return _json(
-        service
-            .act(
-              _token(request),
-              body.action,
-              shownStep: body.shownStep,
-              round: body.round,
-            )
-            .toJson(),
-      );
+      return _json(service.act(_token(request), body).toJson());
     })
     ..post(ApiPaths.consoleAttack, (Request request) async {
       final body = await _read(request, SelectAttackRequestMapper.fromJson);

@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:trustnet_shared/trustnet_shared.dart'
-    show Difficulty, SideTaskMode;
+    show Difficulty, GameSettings, SideTaskMode;
 
 /// The game's numbers (Spielregeln §12).
 class GameConfig {
@@ -59,6 +59,13 @@ class GameConfig {
 
   final PointValues points;
   final TrustValues trust;
+
+  /// What the facilitator finds set at first.
+  GameSettings get settings => GameSettings(
+    difficulty: Difficulty.normal,
+    roundMinutes: roundDuration.inMinutes,
+    sideTasks: sideTasks.mode,
+  );
 }
 
 /// The urgent notice and the stolen certificate (Spielregeln §8).

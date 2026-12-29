@@ -7,7 +7,10 @@ import 'package:clock/clock.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 import 'package:trustnet_server/api/api.dart';
+import 'package:trustnet_server/application/game_journal.dart';
 import 'package:trustnet_server/application/game_service.dart';
+import 'package:trustnet_server/application/recorded_game.dart';
+import 'package:trustnet_server/application/restoration.dart';
 import 'package:trustnet_server/domain/game/game.dart' hide ConnectionCase;
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
@@ -109,6 +112,44 @@ class TestKeys implements KeySource {
   }
 }
 
+/// Keeps in memory what a start would find.
+class TestJournal implements GameJournal {
+  String? _header;
+  List<GameStep> _steps = [];
+
+  /// Not written before its first step.
+  String? _next;
+
+  /// As it is now; null if there is none.
+  StoredGame? get stored => switch (_header) {
+    null => null,
+    final header => StoredGame(header, [..._steps]),
+  };
+
+  set stored(StoredGame? game) {
+    _header = game?.header;
+    _steps = [...?game?.steps];
+  }
+
+  @override
+  void begin(String header, {required bool replace}) {
+    _next = header;
+    if (replace) _write();
+  }
+
+  void _write() {
+    _header = _next;
+    _next = null;
+    _steps = [];
+  }
+
+  @override
+  void append(GameStep step) {
+    if (_next != null) _write();
+    _steps.add(step);
+  }
+}
+
 /// Counts the draws of side tasks in memory.
 class TestDraws implements SideTaskDraws {
   TestDraws([Map<SideTaskKind, int> counts = const {}]) : _counts = {...counts};
@@ -177,14 +218,72 @@ class TestServer {
     List<SideTaskType> sideTaskTypes = const [],
     SideTaskDraws? sideTaskDraws,
   }) {
-    service = GameService(
-      config: config,
+    surroundings = GameSurroundings(
       clock: clock ?? Clock(() => now),
       random: Random(7),
       authorities: testAuthorities(now),
       keys: keys,
       sideTaskTypes: sideTaskTypes,
       sideTaskDraws: sideTaskDraws ?? TestDraws(),
+      journal: journal,
+      config: config,
+    );
+    _serve(RecordedGame(surroundings), downloadsDir, consoleRandom: Random(9));
+  }
+
+  /// A server started again after [before] has stopped, with a journal that
+  /// holds the [stored] game, by default everything [before] has written.
+  TestServer._restarted(
+    TestServer before, {
+    required StoredGame stored,
+    GameConfig? config,
+    Authorities? authorities,
+  }) : now = before.now {
+    journal.stored = stored;
+    final old = before.surroundings;
+    surroundings = GameSurroundings(
+      clock: Clock(() => now),
+      random: Random(8),
+      authorities: authorities ?? old.authorities,
+      keys: keys,
+      sideTaskTypes: old.sideTaskTypes,
+      sideTaskDraws: old.sideTaskDraws,
+      journal: journal,
+      config: config ?? old.config,
+    );
+  }
+
+  /// See [TestServer._restarted].
+  Future<TestServer> restarted({
+    StoredGame? stored,
+    GameConfig? config,
+    Authorities? authorities,
+  }) async {
+    final server = TestServer._restarted(
+      this,
+      stored: stored ?? journal.stored!,
+      config: config,
+      authorities: authorities,
+    );
+    final (record, restoration) = await RecordedGame.restore(
+      stored ?? journal.stored!,
+      server.surroundings,
+    );
+    server
+      ..restoration = restoration
+      .._serve(record, 'gibtsnicht', consoleRandom: Random(10));
+    return server;
+  }
+
+  void _serve(
+    RecordedGame record,
+    String downloadsDir, {
+    required Random consoleRandom,
+  }) {
+    service = GameService(
+      record: record,
+      random: consoleRandom,
+      keys: keys,
       password: password,
       addresses: (all: addresses, preselected: addresses.first),
       findAddresses: () async => inNetwork,
@@ -200,6 +299,11 @@ class TestServer {
   DateTime now = DateTime.utc(2027, 1, 11, 8);
 
   final TestKeys keys = TestKeys();
+  final TestJournal journal = TestJournal();
+  late final GameSurroundings surroundings;
+
+  /// Set after [restarted].
+  late final Restoration restoration;
 
   /// What the service finds when it looks for addresses again.
   GameAddresses inNetwork = (all: addresses, preselected: addresses.first);

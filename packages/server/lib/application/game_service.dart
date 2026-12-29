@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide SignatureSteps;
 import 'package:trustnet_shared/trustnet_shared.dart'
     as shared
@@ -10,11 +9,12 @@ import 'package:trustnet_shared/trustnet_shared.dart'
 
 import '../domain/game/game.dart' hide ConnectionCase;
 import '../domain/scoring/network_trust.dart';
-import '../domain/sidetasks/side_task_type.dart';
+import '../domain/tutorial/tutorial.dart' show Checked;
 import 'certificate_details.dart';
 import 'console_records.dart';
 import 'desk_view.dart';
 import 'history_view.dart';
+import 'recorded_game.dart';
 import 'settlement_views.dart';
 import 'signature_steps.dart';
 import 'tutorial_view.dart';
@@ -30,30 +30,21 @@ typedef AddressLookup = Future<GameAddresses> Function();
 /// for. Every refused request throws a [Refusal].
 class GameService {
   GameService({
-    required Clock clock,
-    required Random random,
+    required this._record,
+    required this._random,
     required this.password,
     required GameAddresses addresses,
     required this._findAddresses,
-    required Authorities authorities,
     required KeySource keys,
-    required List<SideTaskType> sideTaskTypes,
-    required SideTaskDraws sideTaskDraws,
-    GameConfig config = const GameConfig(),
-  }) : _random = random,
-       _gameAddresses = addresses.all,
-       _selectedAddress = addresses.preselected,
-       _game = Game(
-         clock: clock,
-         random: random,
-         authorities: authorities,
-         keys: keys,
-         sideTaskTypes: sideTaskTypes,
-         sideTaskDraws: sideTaskDraws,
-         config: config,
-       ) {
+  }) : _gameAddresses = addresses.all,
+       _selectedAddress = addresses.preselected {
     _keyArrivals = keys.arrivals.listen((_) => _advance());
+    _scheduleNextEvent();
   }
+
+  /// All changes of the game go through it.
+  final RecordedGame _record;
+  Game get _game => _record.game;
 
   /// The console's password.
   final String password;
@@ -61,10 +52,10 @@ class GameService {
   final AddressLookup _findAddresses;
   List<String> _gameAddresses;
   String _selectedAddress;
-  final Random _random;
-  Game _game;
 
-  final Map<String, Company> _companyTokens = {};
+  /// For the tokens of the console, which don't belong to the game: after a
+  /// restart the facilitator logs in again.
+  final Random _random;
   final Set<String> _consoleTokens = {};
 
   final _changes = StreamController<void>.broadcast();
@@ -87,33 +78,32 @@ class GameService {
     await changesClosed;
   }
 
-  CompanySession found(String name) {
-    final company = _game.found(name);
-    _notify();
-    return _openSession(company);
-  }
+  CompanySession found(String name) =>
+      _openSession(_step(GameChange.found, {'name': name}));
 
   CompanySession join(String joinCode) {
-    final session = _openSession(_game.companyWithJoinCode(joinCode));
-    _notify();
-    return session;
+    final company = _game.companyWithJoinCode(joinCode);
+    return _openSession(_step(GameChange.join, {'company': company.slug}));
   }
 
   /// Signs the device with this [token] out of its company.
   void leave(String? token) {
-    final company = _companyTokens.remove(token) ?? _unauthorized();
-    if (!_companyTokens.containsValue(company)) _game.abandon(company);
-    _notify();
+    _companyOf(token);
+    _step<void>(GameChange.leave, {'token': token});
   }
 
-  CompanyView companyView(String? token) => _viewOf(_companyOf(token));
+  CompanyView companyView(String? token) {
+    final company = _companyOf(token);
+    _advance();
+    return _viewOf(company);
+  }
 
   /// Takes the file with the request for the company's CA.
   CompanyView submitCaRequest(String? token, List<int> file) =>
-      _change(token, (company) => _game.submitCaRequest(company, file));
+      _change(token, GameChange.submitCaRequest, {'content': _encoded(file)});
 
   CompanyView confirmCaImport(String? token, String fingerprint) =>
-      _change(token, (company) => _game.confirmCaImport(company, fingerprint));
+      _change(token, GameChange.confirmCaImport, {'fingerprint': fingerprint});
 
   /// Checks what a company hands in for a step of the tutorial; the [file] is
   /// null for a step without one.
@@ -123,80 +113,55 @@ class GameService {
     List<int>? file,
   ) {
     final company = _companyOf(token);
-    _advance();
-    final (:faults, :notes) = _game.submitTutorialStep(company, step, file);
-    _announce();
+    final (:faults, :notes) = _step<Checked>(GameChange.submitTutorialStep, {
+      'company': company.slug,
+      'step': step.name,
+      if (file != null) 'content': _encoded(file),
+    });
     return TutorialResult(faults: faults, notes: notes, view: _viewOf(company));
   }
 
   /// A click or an answer at a workbench station.
-  CompanyView useStation(String? token, StationRequest request) {
-    return _change(token, (company) {
-      final StationRequest(:station, :stage, :action, :answer) = request;
-      switch ((action, answer)) {
-        case (final action?, null):
-          _game.actAtStation(company, station, action, stage: stage);
-        case (null, final answer?):
-          _game.answerAtStation(company, station, answer, stage: stage);
-        case _:
-          throw const Refusal(ApiErrorCode.invalidRequest);
-      }
-    });
-  }
+  CompanyView useStation(String? token, StationRequest request) =>
+      _change(token, GameChange.useStation, {'request': request.toMap()});
 
   /// Takes the certificate a company has issued for a request at its counter.
   CompanyView issueCertificate(String? token, String caseId, List<int> file) =>
-      _change(
-        token,
-        (company) => _game.issueCertificate(company, caseId, file),
-      );
+      _change(token, GameChange.issueCertificate, {
+        'caseId': caseId,
+        'content': _encoded(file),
+      });
 
   /// Takes the revocation list a company publishes.
-  CompanyView publishRevocationList(String? token, List<int> file) =>
-      _change(token, (company) => _game.publishRevocationList(company, file));
-
-  /// The verdict "refuse" of a company on a request at its counter.
-  CompanyView refuseRequest(
-    String? token,
-    String caseId,
-    RefusalReason reason,
-  ) =>
-      _change(token, (company) => _game.refuseRequest(company, caseId, reason));
-
-  /// The verdict of a company on a connection request.
-  CompanyView judgeConnection(
-    String? token,
-    String caseId,
-    Decision decision,
-    RejectionReason? reason,
-  ) => _change(
+  CompanyView publishRevocationList(String? token, List<int> file) => _change(
     token,
-    (company) => _game.judgeConnection(company, caseId, decision, reason),
+    GameChange.publishRevocationList,
+    {'content': _encoded(file)},
   );
 
-  /// Buys the next [level] of the hints on a case.
-  CompanyView buyHint(String? token, String caseId, int level) =>
-      _change(token, (company) => _game.buyHint(company, caseId, level));
+  /// The verdict "refuse" of a company on a request at its counter.
+  CompanyView refuseRequest(String? token, RefuseRequestRequest request) =>
+      _change(token, GameChange.refuseRequest, {'request': request.toMap()});
+
+  /// The verdict of a company on a connection request.
+  CompanyView judgeConnection(String? token, GateVerdictRequest request) =>
+      _change(token, GameChange.judgeConnection, {'request': request.toMap()});
+
+  /// Buys the next level of the hints on a case.
+  CompanyView buyHint(String? token, BuyHintRequest request) =>
+      _change(token, GameChange.buyHint, {'request': request.toMap()});
 
   /// Enters one choice into the answer to the side task.
   CompanyView chooseInSideTask(String? token, SideTaskChoiceRequest request) =>
-      _change(
-        token,
-        (company) => _game.chooseInSideTask(
-          company,
-          request.id,
-          request.row,
-          request.choice,
-        ),
-      );
+      _change(token, GameChange.chooseInSideTask, {'request': request.toMap()});
 
   /// Hands the side task in.
-  CompanyView submitSideTask(String? token, String id, List<int?> answer) =>
-      _change(token, (company) => _game.submitSideTask(company, id, answer));
+  CompanyView submitSideTask(String? token, SubmitSideTaskRequest request) =>
+      _change(token, GameChange.submitSideTask, {'request': request.toMap()});
 
   /// Leaves the side task alone.
   CompanyView dismissSideTask(String? token, String id) =>
-      _change(token, (company) => _game.dismissSideTask(company, id));
+      _change(token, GameChange.dismissSideTask, {'id': id});
 
   /// Checks one signature on the board of the side task.
   SideTaskCheckResult checkSideTaskSignature(
@@ -217,11 +182,11 @@ class GameService {
 
   /// The company has read the briefings up to that of the [round].
   CompanyView confirmBriefings(String? token, int round) =>
-      _change(token, (company) => _game.confirmBriefings(company, round));
+      _change(token, GameChange.confirmBriefings, {'round': round});
 
   /// The company has read what a briefing case was about.
   CompanyView closeBriefing(String? token, String caseId) =>
-      _change(token, (company) => _game.closeBriefing(company, caseId));
+      _change(token, GameChange.closeBriefing, {'caseId': caseId});
 
   SettlementsView settlements(String? token) {
     final company = _companyOf(token);
@@ -239,16 +204,22 @@ class GameService {
     SignatureCheckRequest request,
   ) {
     final company = _companyOf(token);
-    _advance();
+    if (request.completed) {
+      _step<void>(GameChange.checkSignature, {
+        'company': company.slug,
+        'request': request.toMap(),
+      });
+    } else {
+      _advance();
+    }
     final (:signature, :steps) = _game.checkSignature(
       company,
       request.caseId,
       certificate: request.certificate,
       keyOrigin: request.keyOrigin,
       keyCertificate: request.keyCertificate,
-      completed: request.completed,
+      completed: false,
     );
-    if (request.completed) _announce();
     return signatureStepsView(signature, steps);
   }
 
@@ -294,38 +265,29 @@ class GameService {
     if (enteredPassword != password) {
       throw const Refusal(ApiErrorCode.wrongPassword);
     }
-    final token = _newToken();
+    final token = newToken(_random);
     _consoleTokens.add(token);
+    _advance();
     return ConsoleSession(token: token, view: _consoleView());
   }
 
   ConsoleView consoleView(String? token) {
     _requireConsole(token);
-    return _consoleView();
-  }
-
-  /// See [Game.apply].
-  ConsoleView act(
-    String? token,
-    GameAction action, {
-    SettlementStep? shownStep,
-    int? round,
-  }) {
-    _requireConsole(token);
     _advance();
-    if (action == GameAction.newGame) {
-      _startNewGame();
-    } else {
-      _game.apply(action, shownStep: shownStep, round: round);
-    }
-    _announce();
     return _consoleView();
   }
 
-  /// The devices of the companies are signed out; the console stays.
-  void _startNewGame() {
-    _game = _game.successor();
-    _companyTokens.clear();
+  /// See [Game.apply]. A new game signs the devices of the companies out; the
+  /// console stays.
+  ConsoleView act(String? token, GameActionRequest request) {
+    if (request.action != GameAction.newGame) {
+      return _steer(token, GameChange.act, {'request': request.toMap()});
+    }
+    _requireConsole(token);
+    _record.startNew();
+    _scheduleNextEvent();
+    _notify();
+    return _consoleView();
   }
 
   /// The results of all companies in all rounds.
@@ -336,22 +298,12 @@ class GameService {
   }
 
   /// Chooses what the projection explains as the attack of the round.
-  ConsoleView selectAttack(String? token, String attack) {
-    _requireConsole(token);
-    _advance();
-    _game.featureAttack(attack);
-    _announce();
-    return _consoleView();
-  }
+  ConsoleView selectAttack(String? token, String attack) =>
+      _steer(token, GameChange.selectAttack, {'attack': attack});
 
   /// Chooses how the next round will be.
-  ConsoleView changeSettings(String? token, GameSettings settings) {
-    _requireConsole(token);
-    _advance();
-    _game.changeSettings(settings);
-    _announce();
-    return _consoleView();
-  }
+  ConsoleView changeSettings(String? token, GameSettings settings) =>
+      _steer(token, GameChange.changeSettings, {'request': settings.toMap()});
 
   ConsoleView selectAddress(String? token, String address) {
     _requireConsole(token);
@@ -360,25 +312,16 @@ class GameService {
     }
     _selectedAddress = address;
     _notify();
+    _advance();
     return _consoleView();
   }
 
-  ConsoleView resetOnboarding(String? token, String slug) {
-    _requireConsole(token);
-    _advance();
-    _game.resetOnboarding(slug);
-    _announce();
-    return _consoleView();
-  }
+  ConsoleView resetOnboarding(String? token, String slug) =>
+      _steer(token, GameChange.resetOnboarding, {'company': slug});
 
   /// Stops a company or lets it go on.
-  ConsoleView holdCompany(String? token, String slug, {required bool held}) {
-    _requireConsole(token);
-    _advance();
-    _game.holdCompany(slug, held: held);
-    _announce();
-    return _consoleView();
-  }
+  ConsoleView holdCompany(String? token, String slug, {required bool held}) =>
+      _steer(token, GameChange.holdCompany, {'company': slug, 'held': held});
 
   /// Looks for the addresses again, as the network may have changed since the
   /// start.
@@ -390,22 +333,36 @@ class GameService {
       _selectedAddress = found.preselected;
     }
     _notify();
+    _advance();
     return _consoleView();
   }
 
   /// What a company does to the game; its view follows from that.
-  CompanyView _change(String? token, void Function(Company) change) {
+  CompanyView _change(
+    String? token,
+    GameChange change,
+    Map<String, Object?> arguments,
+  ) {
     final company = _companyOf(token);
-    _advance();
-    change(company);
-    _announce();
+    _step<void>(change, {'company': company.slug, ...arguments});
     return _viewOf(company);
   }
 
-  Company _companyOf(String? token) => _companyTokens[token] ?? _unauthorized();
+  /// What the facilitator does to the game.
+  ConsoleView _steer(
+    String? token,
+    GameChange change,
+    Map<String, Object?> arguments,
+  ) {
+    _requireConsole(token);
+    _step<void>(change, arguments);
+    return _consoleView();
+  }
 
-  int _deviceCount(Company company) =>
-      _companyTokens.values.where((other) => other == company).length;
+  Company _companyOf(String? token) =>
+      _record.companyOf(token) ?? _unauthorized();
+
+  int _deviceCount(Company company) => _record.deviceCount(company);
 
   void _requireConsole(String? token) {
     if (!_consoleTokens.contains(token)) _unauthorized();
@@ -415,18 +372,16 @@ class GameService {
     if (!_changes.isClosed) _changes.add(null);
   }
 
-  /// Does what is due and tells the others if that changed anything.
-  void _advance() {
-    if (_game.advance()) _notify();
-    _scheduleNextEvent();
-  }
+  /// Every request begins with a step, if only this one: does what is due.
+  void _advance() => _step<void>(GameChange.time);
 
-  /// After a request that changed something: does what follows from it and
-  /// tells the others, once for both.
-  void _announce() {
-    _game.advance();
+  /// Changes the game and tells the others if that has changed anything. The
+  /// time of the step is also that of the answer.
+  T _step<T>(GameChange change, [Map<String, Object?> arguments = const {}]) {
+    final outcome = _record.run(change, arguments);
     _scheduleNextEvent();
-    _notify();
+    if (outcome.changed) _notify();
+    return outcome.value();
   }
 
   void _scheduleNextEvent() {
@@ -438,7 +393,6 @@ class GameService {
   }
 
   ConsoleView _consoleView() {
-    _advance();
     return ConsoleView(
       game: _game.status,
       possibleActions: [..._game.possibleActions, GameAction.newGame],
@@ -491,14 +445,10 @@ class GameService {
     );
   }
 
-  CompanySession _openSession(Company company) {
-    final token = _newToken();
-    _companyTokens[token] = company;
-    return CompanySession(token: token, view: _viewOf(company));
-  }
+  CompanySession _openSession(String token) =>
+      CompanySession(token: token, view: _viewOf(_companyOf(token)));
 
   CompanyView _viewOf(Company company) {
-    _advance();
     final issued = _game.issuedBriefings;
     return CompanyView(
       name: company.name,
@@ -549,8 +499,7 @@ class GameService {
       ),
   ];
 
-  String _newToken() =>
-      base64Url.encode(List.generate(32, (_) => _random.nextInt(256)));
+  static String _encoded(List<int> file) => base64.encode(file);
 
   Never _unauthorized() => throw const Refusal(ApiErrorCode.unauthorized);
 }
