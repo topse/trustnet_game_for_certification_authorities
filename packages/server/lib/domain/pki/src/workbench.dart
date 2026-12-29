@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'bytes.dart';
 import 'certificate.dart';
 import 'der.dart';
 import 'extensions.dart';
@@ -108,4 +110,19 @@ Uint8List digestWithCaRight(Certificate cert) {
       ]),
     ]),
   );
+}
+
+/// The same with another host name of the same length in place of [name],
+/// wherever that stands.
+Uint8List digestWithName(Certificate cert, String name, String other) {
+  final (from, to) = (ascii.encode(name), ascii.encode(other));
+  if (from.length != to.length) throw ArgumentError.value(other, 'other');
+  final content = Uint8List.fromList(cert.signedBytes);
+  for (var start = 0; start + from.length <= content.length; start++) {
+    final end = start + from.length;
+    if (sameBytes(Uint8List.sublistView(content, start, end), from)) {
+      content.setRange(start, end, to);
+    }
+  }
+  return sha256(content);
 }

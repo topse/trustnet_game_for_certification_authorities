@@ -18,6 +18,7 @@ import '../sidetasks/side_task_type.dart';
 import '../tutorial/tutorial.dart';
 import 'attack_examples.dart';
 import 'authorities.dart';
+import 'break_in_connections.dart';
 import 'ca_request.dart';
 import 'company.dart';
 import 'company_register.dart';
@@ -40,6 +41,7 @@ import 'play_clock.dart';
 import 'refusal.dart';
 import 'revocation_list.dart';
 import 'round_time.dart';
+import 'side_task.dart';
 import 'side_task_draws.dart';
 import 'side_tasks.dart';
 import 'signature_check.dart';
@@ -68,8 +70,8 @@ export 'key_source.dart';
 export 'notices.dart' show Notice;
 export 'refusal.dart';
 export 'revocation_list.dart' show PublishedList;
+export 'side_task.dart' show SideTask;
 export 'side_task_draws.dart';
-export 'side_tasks.dart' show SideTask;
 
 /// A place at the counter.
 typedef SlotState = PlaceState<CounterCase, ClosedCase, CounterVerdict>;
@@ -152,17 +154,28 @@ class Game {
     random: random,
     rules: config.sideTasks,
     pointsWhenSolved: config.points.sideTaskSolved,
-    build: (type, company) => type.build(
-      SideTaskContext(
-        company: company,
-        authorities: authorities,
-        now: clock.now(),
-        random: random,
-        namesNeeded: config.sideTasks.namesNeeded,
-      ),
+    pointsForDuel: config.points.duelWon,
+    context: (company) => SideTaskContext(
+      company: company,
+      authorities: authorities,
+      now: clock.now(),
+      random: random,
+      round: _roundNumber,
+      connections: _breakInConnections,
+      namesNeeded: config.sideTasks.namesNeeded,
     ),
-    trace: (certificate) =>
-        traceChain(certificate, const [], _register.snapshot, const []),
+    directory: () => _register.snapshot,
+    onSolved: scores.sideTaskSolved,
+    onDuelWon: scores.duelWon,
+  );
+
+  late final BreakInConnections _breakInConnections = BreakInConnections(
+    clock: clock,
+    random: random,
+    authorities: authorities,
+    names: _names,
+    neighbourLists: _register.neighbourLists,
+    assess: _assess,
   );
 
   late final HintLedger _hints = HintLedger([
@@ -591,30 +604,27 @@ class Game {
   String? get sideTaskTitle =>
       _state == GameState.round ? _sideTasks.current?.title : null;
 
-  /// How many companies have solved the side task of the round.
+  /// See [SideTasks.solved].
   int get sideTasksSolved => _sideTasks.solved;
 
   /// The one on the desk of the [company]: open or handed in.
   SideTaskOnDesk? sideTaskOf(Company company) {
-    final now = company.clock.at(_progress());
+    final now = _progress();
     final task = _hasDesk(company) ? _sideTasks.of(company) : null;
     return task == null || task.state == SideTaskState.notWorked
         ? null
-        : (task: task, remaining: task.deadline - now);
+        : (task: task, remaining: task.remaining(now));
   }
 
-  /// See [SideTasks.choose].
+  /// See [SideTask.choose].
   void chooseInSideTask(Company company, String id, int row, int? choice) =>
-      _sideTasks.choose(_openSideTask(company, id), row, choice);
+      _openSideTask(company, id).choose(row, choice);
 
   /// See [SideTasks.submit].
   void submitSideTask(Company company, String id, List<int?> answer) {
     final task = _openSideTask(company, id);
     _requireNotStopped(company);
     _sideTasks.submit(task, answer);
-    if (task.state == SideTaskState.solved) {
-      scores.sideTaskSolved(company, points: task.points);
-    }
   }
 
   void dismissSideTask(Company company, String id) =>
@@ -631,6 +641,10 @@ class Game {
     certificate: certificate,
     keyCertificate: keyCertificate,
   );
+
+  /// See [SideTasks.checksum].
+  String sideTaskChecksum(Company company, String id, int? content) =>
+      _sideTasks.checksum(_openSideTask(company, id), content);
 
   SideTask _openSideTask(Company company, String id) {
     _progress();
@@ -881,6 +895,7 @@ class Game {
     final next = [
       _time.end,
       ?_time.halftime,
+      ..._sideTasks.nextForGroups,
       for (final company in companies)
         if (!company.clock.held)
           for (final event in _eventsOf(company))
@@ -913,8 +928,8 @@ class Game {
       // Cases that outlast the round are discarded, not expired.
       final time = company.clock.at(over ? _time.end : now);
       if (_expire(company, time)) _changed = true;
-      if (_sideTasks.expire(company, now: time)) _changed = true;
     }
+    if (_sideTasks.expire(now: over ? _time.end : now)) _changed = true;
     if (_playClock.paused) return now;
     if (over) {
       _endRound();
@@ -935,11 +950,10 @@ class Game {
         scores.noticeReceived(issued);
         _changed = true;
       }
-      final task = _sideTasks.appear(company, now: now);
-      if (task != null) {
-        scores.sideTaskReceived(company, task);
-        _changed = true;
-      }
+    }
+    for (final task in _sideTasks.give(working, now: now)) {
+      scores.sideTaskReceived(task);
+      _changed = true;
     }
     for (final company in working) {
       final counterFilled = company.counter.fill(
@@ -1071,7 +1085,11 @@ class Game {
       _roundNumber,
       now: _playClock.now,
       length: length,
-      wanted: _settings.sideTasks == SideTaskMode.single,
+      mode: _settings.sideTasks,
+      participants: [
+        for (final company in companies)
+          if (company.operational) company,
+      ],
     );
     for (final company in companies) {
       company.counter.enterRound(_roundNumber);

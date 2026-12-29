@@ -19,7 +19,7 @@ typedef BuiltConnection = ({
   Presentation presentation,
 });
 
-/// Builds the attacks at the gate (Katalog §5).
+/// Builds the attacks at the gate (Katalog §5) and what they hide among.
 class AttackConnections {
   AttackConnections({
     required this.clock,
@@ -38,6 +38,25 @@ class AttackConnections {
     authorities,
     random: random,
   );
+
+  /// A flawless certificate of the neighbour that the [target] belongs to (P1).
+  BuiltConnection flawless(HostPick target, {required PrivateKey key}) {
+    final (:listing, :customer, :hostName) = target;
+    final owner = namedCompany(listing);
+    return (
+      target: hostName,
+      owner: owner,
+      issuer: owner,
+      presentation: certifiedBy(
+        authorities.neighbours[listing.slug]!,
+        hostName: hostName,
+        customer: customer,
+        key: key,
+        now: clock.now(),
+        random: random,
+      ),
+    );
+  }
 
   /// The [attack] on somebody who wants to reach the [victim]. For an attack by
   /// a neighbour that is one of its customers. [keys] are two; most attacks need

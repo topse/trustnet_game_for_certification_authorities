@@ -17,6 +17,10 @@ typedef SideTaskChecked = ({
   String certificate,
   String keyCertificate,
   bool matches,
+
+  /// Given where the key may be from the directory.
+  String? keyName,
+  KeyOrigin? origin,
 });
 
 /// The side task of the running round: what the server says about it, with the
@@ -41,6 +45,12 @@ class SideTaskModel extends ChangeNotifier {
 
   SideTaskView? get task => _task;
   SideTaskView? _task;
+
+  /// Whether its board sets things side by side and needs a wider page.
+  bool get sideBySide => switch (_task?.board) {
+    OriginalBoard() || TreeBoard() || AttackBoard() || DefenceBoard() => true,
+    _ => false,
+  };
 
   /// Its window stands where the desk is.
   bool get opened => _opened;
@@ -79,6 +89,41 @@ class SideTaskModel extends ChangeNotifier {
 
   List<SideTaskChecked> get checks => _checks;
   ApiException? get checkFailure => _checkFailure;
+
+  /// The checksums computed on this device, by content; null is the one in the
+  /// signature.
+  Map<int?, String> get checksums => _checksums;
+  final _checksums = <int?, String>{};
+  final _computing = <int?>{};
+
+  bool computing(int? content) => _computing.contains(content);
+
+  /// An attack of this device that was started; it can't be changed any more.
+  String? _launchedId;
+
+  /// The attack is chosen and the defence has not begun.
+  bool get launched => switch (_task) {
+    SideTaskView(board: AttackBoard(), :final id, :final state) =>
+      state != SideTaskState.open || id == _launchedId,
+    _ => false,
+  };
+
+  /// The defence began while the window stood on the attack.
+  bool get movedOn => _movedOn;
+  bool _movedOn = false;
+
+  /// The choice of the attack is over and the defence has not arrived: a
+  /// company that did not choose has no task in between.
+  bool get awaitingDefence => _awaitingDefence;
+  bool _awaitingDefence = false;
+
+  /// The defence runs and this device has not looked at it. Its deadline is too
+  /// short for a notice that goes by itself.
+  bool get defenceUnseen =>
+      _task?.board is DefenceBoard &&
+      _task?.state == SideTaskState.open &&
+      _task?.id != _openedId;
+  String? _openedId;
 
   /// What this device shows: the company's answer with its own choices.
   List<int?> get answer => [
@@ -121,8 +166,19 @@ class SideTaskModel extends ChangeNotifier {
     }
     if (next?.id != before?.id) {
       _returnFocus = false;
+      _movedOn =
+          _opened &&
+          next?.board is DefenceBoard &&
+          (before?.board is AttackBoard || _awaitingDefence);
+      _awaitingDefence =
+          running &&
+          next == null &&
+          (before?.board is AttackBoard || _awaitingDefence);
+      if (_opened && next != null) _openedId = next.id;
       _pending.clear();
       _checks.clear();
+      _checksums.clear();
+      _computing.clear();
       _checkFailure = _failure = null;
       _changedMeanwhile = false;
     }
@@ -137,7 +193,7 @@ class SideTaskModel extends ChangeNotifier {
     } else {
       _gone = null;
       if (next.state != SideTaskState.open) _endNotice();
-      if (_seen && before?.id != next.id) {
+      if (_seen && before?.id != next.id && next.board is! DefenceBoard) {
         _endNotice();
         _noticeTimer = Timer(_noticeTime, () {
           _noticeTimer = null;
@@ -145,7 +201,12 @@ class SideTaskModel extends ChangeNotifier {
         });
       }
     }
-    countdown.show(next?.remaining, paused: desk.blocked);
+    // Attacks are chosen in game time, which runs on for a held company
+    // (Spielregeln §14.7).
+    countdown.show(
+      next?.remaining,
+      paused: next?.board is AttackBoard ? desk.paused : desk.blocked,
+    );
     _clearOutdatedFailures();
     if (view != null) _seen = true;
     notifyListeners();
@@ -172,6 +233,7 @@ class SideTaskModel extends ChangeNotifier {
 
   void open() {
     _opened = true;
+    _openedId = _task?.id;
     _gone = null;
     _endNotice();
     notifyListeners();
@@ -180,6 +242,7 @@ class SideTaskModel extends ChangeNotifier {
   void close() {
     if (!_opened) return;
     _opened = false;
+    _movedOn = _awaitingDefence = false;
     _gone = null;
     _returnFocus = _task != null;
     notifyListeners();
@@ -195,7 +258,12 @@ class SideTaskModel extends ChangeNotifier {
   /// Enters a choice; it is shown at once and sent after the ones before.
   void choose(int row, int? choice) {
     final task = _task;
-    if (task == null || task.state != SideTaskState.open || _submitting) return;
+    if (task == null ||
+        task.state != SideTaskState.open ||
+        launched ||
+        _submitting) {
+      return;
+    }
     final number = ++_sent;
     _pending[row] = (choice, number);
     _failure = null;
@@ -235,12 +303,13 @@ class SideTaskModel extends ChangeNotifier {
           SubmitSideTaskRequest(id: task.id, answer: shown),
         ),
       );
-      if (!_disposed) {
+      // A late answer says nothing about a task that has taken its place.
+      if (!_disposed && _task?.id == task.id) {
         final refused =
             failure is RefusedException &&
             failure.code == ApiErrorCode.actionNotPossible;
-        _changedMeanwhile =
-            refused && _task != null && !listEquals(_task!.answer, shown);
+        if (failure == null && task.board is AttackBoard) _launchedId = task.id;
+        _changedMeanwhile = refused && !listEquals(_task!.answer, shown);
         if (!_changedMeanwhile) _failure = failure;
       }
     }
@@ -255,7 +324,9 @@ class SideTaskModel extends ChangeNotifier {
     final failure = await desk.company.send(
       (token) => _api.dismissSideTask(token, task.id),
     );
-    if (_disposed) return;
+    // The last to leave the choice of the attack alone gets the defence in
+    // the answer: the window stays and goes on to it.
+    if (_disposed || (_task != null && _task!.id != task.id)) return;
     if (failure == null) {
       close();
     } else {
@@ -264,7 +335,30 @@ class SideTaskModel extends ChangeNotifier {
     }
   }
 
-  Future<void> check(String certificate, String keyCertificate) async {
+  Future<void> computeChecksum(int? content) async {
+    final id = _task?.id;
+    if (id == null || !_computing.add(content)) return;
+    _checkFailure = null;
+    notifyListeners();
+    try {
+      final result = await desk.company.sideTaskChecksum(
+        SideTaskChecksumRequest(id: id, content: content),
+      );
+      if (_disposed || _task?.id != id) return;
+      _checksums[content] = result.checksum;
+    } on ApiException catch (failure) {
+      _checkFailure = failure;
+    }
+    _computing.remove(content);
+    if (!_disposed) notifyListeners();
+  }
+
+  Future<void> check(
+    String certificate,
+    String keyCertificate, {
+    String? keyName,
+    KeyOrigin? origin,
+  }) async {
     final id = _task?.id;
     if (id == null) return;
     _checkFailure = null;
@@ -288,6 +382,8 @@ class SideTaskModel extends ChangeNotifier {
           certificate: certificate,
           keyCertificate: keyCertificate,
           matches: result.matches,
+          keyName: keyName,
+          origin: origin,
         ));
     } on ApiException catch (failure) {
       _checkFailure = failure;
@@ -299,8 +395,12 @@ class SideTaskModel extends ChangeNotifier {
     _opened = _roundClosed = _returnFocus = false;
     _gone = null;
     _task = null;
+    _launchedId = _openedId = null;
+    _movedOn = _awaitingDefence = false;
     _pending.clear();
     _checks.clear();
+    _checksums.clear();
+    _computing.clear();
     _failure = _checkFailure = null;
     _endNotice();
   }

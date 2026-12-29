@@ -47,7 +47,7 @@ class CertAssembly implements SideTaskType {
           options: _options,
         ),
       ),
-      choices: _options.length,
+      choices: List.filled(items.length, _options.length),
       start: List.filled(items.length, null),
       solution: [for (final (_, option) in items) option],
       notes: List.filled(items.length, null),

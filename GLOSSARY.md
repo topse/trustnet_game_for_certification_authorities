@@ -80,7 +80,7 @@
 | **Art** (eines Sonderauftrags) | eine der neun Sorten, zum Beispiel „Kette legen" | `SideTaskKind` |
 | **Ausprägung** | der für eine Firma gebaute Sonderauftrag mit seinen Daten und seiner Lösung | `Instance` |
 | **Ziehung** | Auswahl der Art für eine Runde | `draw` |
-| **Duell** | Spielweise der Sonderaufträge: ausgeloste Firmen erhalten denselben Sonderauftrag zur selben Zeit; die erste richtige Abgabe gewinnt | `SideTaskMode.duel`, `duelGroup` |
+| **Duell** | Spielweise der Sonderaufträge: ausgeloste Firmen erhalten denselben Sonderauftrag zur selben Zeit; die erste richtige Abgabe gewinnt | `SideTaskMode.duel`, `SideTaskGroup` |
 | **Einbruchsversuch** | Sonderauftrag nur im Duell: Jede Firma wählt verdeckt einen Angriff und muss den der Gegenseite abwehren | `SideTaskKind.breakIn` |
 | **abgewehrt / eingedrungen** | Ergebnis der Abwehr im Einbruchsversuch | `repelled` / `breached` |
 | **Grundausstattung** | die sechs Arten der ersten Version | – |

@@ -79,7 +79,7 @@ class RevocationTimeline implements SideTaskType {
           options: _options,
         ),
       ),
-      choices: _options.length,
+      choices: List.filled(attempts.length, _options.length),
       start: List.filled(attempts.length, null),
       solution: [for (final attempt in attempts) attempt.choice],
       notes: [for (final attempt in attempts) attempt.why],

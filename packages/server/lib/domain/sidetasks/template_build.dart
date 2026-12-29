@@ -79,7 +79,7 @@ class TemplateBuild implements SideTaskType {
           'Stelle die Vorlage so ein, dass ein Zertifikat für diesen Zweck '
           'einwandfrei ist.',
       board: PlainBoard(TemplateBoard(order: drawn.order, switches: _switches)),
-      choices: 2,
+      choices: List.filled(_switches.length, 2),
       start: List.filled(_switches.length, 0),
       solution: drawn.solution,
       notes: List.filled(_switches.length, null),

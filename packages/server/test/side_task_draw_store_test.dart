@@ -44,7 +44,7 @@ void main() {
     );
     addTearDown(database.close);
     await database.customStatement(
-      "INSERT INTO side_task_draws (kind, count) VALUES ('breakIn', 3)",
+      "INSERT INTO side_task_draws (kind, count) VALUES ('laterKind', 3)",
     );
 
     final store = await SideTaskDrawStore.load(database);

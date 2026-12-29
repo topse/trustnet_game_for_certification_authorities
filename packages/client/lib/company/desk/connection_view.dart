@@ -40,7 +40,16 @@ class _ConnectionViewState extends State<ConnectionView> {
   Future<void> _check(CertificateDetails certificate) async {
     final choice = await chooseKey(
       context,
-      desk: desk,
+      company: desk.company,
+      changes: desk,
+      // A paused gate takes no checks; the choice stays to be read.
+      blocked: () => desk.paused
+          ? DeskTexts.gatePaused
+          : desk.openCase == null
+          ? DeskTexts.goneRoundOver
+          : desk.openCaseGone
+          ? DeskTexts.gone
+          : null,
       certificate: certificate,
       chain: connection.chain,
     );

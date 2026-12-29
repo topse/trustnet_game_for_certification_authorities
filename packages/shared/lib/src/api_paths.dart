@@ -61,6 +61,9 @@ abstract final class ApiPaths {
   /// POST [SideTaskCheckRequest], company: [SideTaskCheckResult].
   static const sideTaskCheck = '/api/company/side-task/signature-check';
 
+  /// POST [SideTaskChecksumRequest], company: [SideTaskChecksum].
+  static const sideTaskChecksum = '/api/company/side-task/checksum';
+
   /// POST [ConfirmBriefingsRequest], company: [CompanyView].
   static const confirmBriefings = '/api/company/briefings/confirm';
 

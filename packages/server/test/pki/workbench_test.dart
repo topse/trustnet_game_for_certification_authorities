@@ -218,4 +218,23 @@ void main() {
       '0511c0146e8ca51fd27b86e4865f7f61917071d4eb9f758689d67967efd75281',
     );
   });
+
+  test('a certificate with another name', () {
+    final certificate = read('xca_tls_server.crt');
+    // Calculated apart from this program; the name stands in it twice.
+    expect(
+      _hex(
+        digestWithName(
+          certificate,
+          'firmato.trustnet.game',
+          'firmata.trustnet.game',
+        ),
+      ),
+      '7b8b3ef77bc3235dbfb5196de6a039c0faed03da2a09c38cffabd25b5042255d',
+    );
+    expect(
+      () => digestWithName(certificate, 'firmato', 'firma'),
+      throwsArgumentError,
+    );
+  });
 }

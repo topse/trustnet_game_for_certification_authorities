@@ -57,6 +57,12 @@ class DirectorySnapshot {
   /// The only trust anchor.
   final Certificate root;
   final List<DirectoryCompany> companies;
+
+  /// Those of all CAs, the Root first.
+  List<Certificate> get certificates => [
+    root,
+    for (final company in companies) company.caCertificate,
+  ];
 }
 
 /// What the counter knows about a request.

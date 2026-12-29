@@ -337,8 +337,11 @@ SideTaskView sideTaskView({
   SideTaskState state = SideTaskState.open,
   Duration remaining = const Duration(minutes: 4),
   SideTaskResolution? resolution,
+  String id = 'task',
+  Duel? duel,
 }) => SideTaskView(
-  id: 'task',
+  id: id,
+  duel: duel,
   kind: kind,
   title: 'Schlüsselwahl',
   task: 'Ordne jeder Zeile einen Schlüssel zu.',
@@ -356,6 +359,14 @@ const keyResolution = SideTaskResolution(
   solution: [0, 1],
   notes: [null, 'Geprüft wird öffentlich.'],
   explanation: 'Signiert wird privat.',
+);
+
+/// What the server says about an attack that waits for the others.
+const attackWaiting = SideTaskResolution(
+  points: 0,
+  solution: [null, null],
+  notes: [null, null],
+  explanation: 'Dein Angriff steht. Gleich wird abgewehrt.',
 );
 
 /// Stands in for the server at the HTTP and the socket boundary.
@@ -456,12 +467,19 @@ class FakeServer {
   final sideTaskSubmissions = <SubmitSideTaskRequest>[];
   final sideTaskDismissals = <String>[];
 
+  /// What the company has after leaving its side task alone.
+  SideTaskView? afterDismissal;
+
   /// What a submitted side task turns into.
   SideTaskResolution? sideTaskResolution;
 
   /// The signature checks asked for on a chain board, and their answer.
   final sideTaskChecks = <SideTaskCheckRequest>[];
   bool sideTaskCheckMatches = true;
+
+  /// The checksums asked for, and what comes out, by content.
+  final sideTaskChecksums = <SideTaskChecksumRequest>[];
+  Map<int?, String> checksums = const {};
 
   /// The hints bought.
   final boughtHints = <BuyHintRequest>[];
@@ -1109,6 +1127,14 @@ class FakeServer {
           return _refuse(ApiErrorCode.actionNotPossible);
         }
         sideTaskSubmissions.add(submission);
+        if (task.board is AttackBoard) {
+          sideTask = task.copyWith(
+            state: SideTaskState.solved,
+            remaining: null,
+            resolution: attackWaiting,
+          );
+          return _ok(companyView(company).toJson());
+        }
         final resolution = sideTaskResolution!;
         sideTask = task.copyWith(
           state: resolution.points > 0
@@ -1121,8 +1147,13 @@ class FakeServer {
       case ('POST', ApiPaths.dismissSideTask):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         sideTaskDismissals.add(body['id'] as String);
-        sideTask = null;
+        sideTask = afterDismissal;
         return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.sideTaskChecksum):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final checksum = SideTaskChecksumRequestMapper.fromJson(request.body);
+        sideTaskChecksums.add(checksum);
+        return _ok(SideTaskChecksum(checksums[checksum.content]!).toJson());
       case ('POST', ApiPaths.sideTaskCheck):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         sideTaskChecks.add(SideTaskCheckRequestMapper.fromJson(request.body));

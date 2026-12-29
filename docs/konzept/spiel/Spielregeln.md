@@ -623,8 +623,8 @@ Wo eine Art Zertifikate zeigt, stehen „Einsehen" und „Signatur prüfen" (als
 Steht die Einstellung der Spielleitung auf „Duell", gelten diese Abweichungen von §14.3:
 
 - **Gruppen:** Zu Rundenbeginn lost der Koordinator unter den teilnehmenden Schülerfirmen Paare aus. Bei ungerader Zahl gibt es eine Dreiergruppe. Paarungen aus früheren Runden desselben Spiels werden vermieden, solange das möglich ist. Nimmt nur eine Firma teil, spielt sie einzeln.
-- **Gleiche Bedingungen:** Alle Firmen einer Gruppe erhalten **dieselbe Ausprägung** zum **selben Zeitpunkt**. Ist zu diesem Zeitpunkt eine Firma der Gruppe angehalten, spielt die Gruppe in dieser Runde einzeln.
-- **Sichtbar:** Jede Firma sieht den Namen der Gegenseite und ob diese schon abgegeben hat – nicht, ob richtig.
+- **Gleiche Bedingungen:** Alle Firmen einer Gruppe erhalten **dieselbe Ausprägung** zum **selben Zeitpunkt**. Ist zu diesem Zeitpunkt eine Firma der Gruppe angehalten oder hat sie die Dienstanweisung noch nicht bestätigt, spielt die Gruppe in dieser Runde einzeln.
+- **Sichtbar:** Jede Firma sieht den Namen der Gegenseite und ob diese schon abgegeben hat – nicht, ob richtig. Die Projektion zählt die Lösungen einer Gruppe deshalb erst mit, wenn dort niemand mehr abgeben kann.
 - **Sieg:** Die erste **richtige** Abgabe einer Gruppe gewinnt das Duell (maßgeblich ist die Uhr des Servers). Die Siegerfirma erhält zusätzlich zu den Punkten für „gelöst" die Zusatzpunkte für den Sieg. Jede weitere richtige Abgabe erhält die Punkte für „gelöst". Gibt niemand richtig ab, gibt es keinen Sieger.
 - **Auflösung:** wie in §14.3, ergänzt um „Duell gewonnen" oder „<Firma> war schneller" oder, wenn die Gegenseite noch nicht richtig abgegeben hat und man selbst falsch lag, „Das Duell ist noch offen".
 
@@ -649,3 +649,5 @@ Beide Firmen eines Paars können also zugleich abwehren, zugleich eindringen ode
 Die Regel „erste richtige Abgabe gewinnt" aus §14.6 gilt für den Einbruchsversuch nicht.
 
 Der Einbruchsversuch ist nur ziehbar, wenn mindestens zwei Schülerfirmen an der Runde teilnehmen. Spielt eine Firma nach §14.6 einzeln (Gegenseite angehalten, später betriebsbereit), wählt der Koordinator den Angriff gegen sie zufällig; sie wehrt nur ab und kann kein Duell gewinnen.
+
+**Sonderfälle:** Haben alle Firmen einer Gruppe gewählt, beginnt das Abwehren sofort. Dringt ein Angriff durch, während die angreifende Firma selbst noch abwehrt, sieht sie ihre Zusatzpunkte erst nach der eigenen Abgabe. Die Frist zum Wählen läuft für die ganze Gruppe gemeinsam in Spielzeit; ist eine Firma dann angehalten, wählt der Koordinator für sie. Beim Abwehren steht die Frist einer angehaltenen Firma still. „Liegen lassen" heißt beim Wählen, dass der Koordinator wählt, und beim Abwehren „eingedrungen". Endet die Runde, bevor eine Firma abgegeben hat, gilt für sie keines von beidem, und die angreifende Firma erhält nichts. Wer einzeln spielt, beginnt gleich mit dem Abwehren.

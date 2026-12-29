@@ -234,6 +234,16 @@ class TrustNetApi {
     token: token,
   );
 
+  Future<SideTaskChecksum> sideTaskChecksum(
+    String token,
+    SideTaskChecksumRequest request,
+  ) => _post(
+    ApiPaths.sideTaskChecksum,
+    request.toJson(),
+    SideTaskChecksumMapper.fromJson,
+    token: token,
+  );
+
   Future<DirectoryView> directory(String token) =>
       _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);
 

@@ -66,7 +66,7 @@ Jede Runde läuft gleich ab:
 |---|---|---|---|
 | 0 | „Runde starten" | Dienstanweisung lesen, „Verstanden" | Runde, Thema, Restzeit |
 | 0–12 | beobachten (Leitstand: Übersicht je Firma); Firmen ohne Urteil seit 3 Minuten ansprechen; bei Bedarf „+2 Minuten" | Einweisungsfall, dann Vorgänge bearbeiten | Restzeit, Zahl bearbeiteter Vorgänge |
-| 3–10 | nichts zu tun: Jede Firma erhält einmal den Sonderauftrag der Runde (freiwilliges Minispiel, höchstens 3 Minuten Frist, +10 Punkte; im Leitstand zwischen den Runden umstellbar auf „aus" oder, sobald umgesetzt, „Duell": zwei Firmen gegeneinander) | Sonderauftrag lösen oder liegen lassen | Name des Sonderauftrags, Zahl der Firmen, die ihn gelöst haben |
+| 3–10 | nichts zu tun: Jede Firma erhält einmal den Sonderauftrag der Runde (freiwilliges Minispiel, höchstens 3 Minuten Frist, +10 Punkte; im Leitstand zwischen den Runden umstellbar auf „aus" oder „Duell": zwei Firmen gegeneinander) | Sonderauftrag lösen oder liegen lassen | Name des Sonderauftrags, Zahl der Firmen, die ihn gelöst haben |
 | 6 | nichts zu tun: Das Spiel ruft „Halbzeit – Plätze tauschen" aus | Plätze tauschen | |
 | 12–17 | Abrechnung moderieren: vier Schritte einzeln weiterschalten; beim Angriff der Runde die Leitfrage stellen und eine Firma erklären lassen | eigene Abrechnung lesen, Fragen stellen | Schaden, Angriff der Runde, Rangliste, Ausblick |
 

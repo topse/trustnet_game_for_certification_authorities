@@ -249,6 +249,10 @@ class CompanyModel extends ChangeNotifier {
     SideTaskCheckRequest check,
   ) => _ask((token) => _api.checkSideTaskSignature(token, check));
 
+  /// Asks for one checksum on the board of a side task.
+  Future<SideTaskChecksum> sideTaskChecksum(SideTaskChecksumRequest request) =>
+      _ask((token) => _api.sideTaskChecksum(token, request));
+
   /// What a failure to confirm the briefings belongs to.
   String? _briefings;
 

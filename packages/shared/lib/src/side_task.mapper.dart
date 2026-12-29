@@ -39,6 +39,12 @@ class SideTaskKindMapper extends EnumMapper<SideTaskKind> {
         return SideTaskKind.nameBlitz;
       case r'revocationTimeline':
         return SideTaskKind.revocationTimeline;
+      case r'findOriginal':
+        return SideTaskKind.findOriginal;
+      case r'blastRadius':
+        return SideTaskKind.blastRadius;
+      case r'breakIn':
+        return SideTaskKind.breakIn;
       default:
         throw MapperException.unknownEnumValue(value);
     }
@@ -59,6 +65,12 @@ class SideTaskKindMapper extends EnumMapper<SideTaskKind> {
         return r'nameBlitz';
       case SideTaskKind.revocationTimeline:
         return r'revocationTimeline';
+      case SideTaskKind.findOriginal:
+        return r'findOriginal';
+      case SideTaskKind.blastRadius:
+        return r'blastRadius';
+      case SideTaskKind.breakIn:
+        return r'breakIn';
     }
   }
 }
@@ -93,6 +105,8 @@ class SideTaskModeMapper extends EnumMapper<SideTaskMode> {
         return SideTaskMode.off;
       case r'single':
         return SideTaskMode.single;
+      case r'duel':
+        return SideTaskMode.duel;
       default:
         throw MapperException.unknownEnumValue(value);
     }
@@ -105,6 +119,8 @@ class SideTaskModeMapper extends EnumMapper<SideTaskMode> {
         return r'off';
       case SideTaskMode.single:
         return r'single';
+      case SideTaskMode.duel:
+        return r'duel';
     }
   }
 }
@@ -170,6 +186,60 @@ extension SideTaskStateMapperExtension on SideTaskState {
   }
 }
 
+class DuelOutcomeMapper extends EnumMapper<DuelOutcome> {
+  DuelOutcomeMapper._();
+
+  static DuelOutcomeMapper? _instance;
+  static DuelOutcomeMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DuelOutcomeMapper._());
+    }
+    return _instance!;
+  }
+
+  static DuelOutcome fromValue(dynamic value) {
+    ensureInitialized();
+    return MapperContainer.globals.fromValue(value);
+  }
+
+  @override
+  DuelOutcome decode(dynamic value) {
+    switch (value) {
+      case r'won':
+        return DuelOutcome.won;
+      case r'lost':
+        return DuelOutcome.lost;
+      case r'undecided':
+        return DuelOutcome.undecided;
+      case r'noWinner':
+        return DuelOutcome.noWinner;
+      default:
+        throw MapperException.unknownEnumValue(value);
+    }
+  }
+
+  @override
+  dynamic encode(DuelOutcome self) {
+    switch (self) {
+      case DuelOutcome.won:
+        return r'won';
+      case DuelOutcome.lost:
+        return r'lost';
+      case DuelOutcome.undecided:
+        return r'undecided';
+      case DuelOutcome.noWinner:
+        return r'noWinner';
+    }
+  }
+}
+
+extension DuelOutcomeMapperExtension on DuelOutcome {
+  String toValue() {
+    DuelOutcomeMapper.ensureInitialized();
+    return MapperContainer.globals.toValue<DuelOutcome>(this) as String;
+  }
+}
+
 class TemplateGroupMapper extends EnumMapper<TemplateGroup> {
   TemplateGroupMapper._();
 
@@ -232,6 +302,7 @@ class SideTaskViewMapper extends ClassMapperBase<SideTaskView> {
       SideTaskBoardMapper.ensureInitialized();
       SideTaskStateMapper.ensureInitialized();
       SideTaskResolutionMapper.ensureInitialized();
+      DuelMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -277,6 +348,12 @@ class SideTaskViewMapper extends ClassMapperBase<SideTaskView> {
     'resolution',
     _$resolution,
   );
+  static Duel? _$duel(SideTaskView v) => v.duel;
+  static const Field<SideTaskView, Duel> _f$duel = Field(
+    'duel',
+    _$duel,
+    opt: true,
+  );
 
   @override
   final MappableFields<SideTaskView> fields = const {
@@ -290,6 +367,7 @@ class SideTaskViewMapper extends ClassMapperBase<SideTaskView> {
     #state: _f$state,
     #remaining: _f$remaining,
     #resolution: _f$resolution,
+    #duel: _f$duel,
   };
 
   static SideTaskView _instantiate(DecodingData data) {
@@ -304,6 +382,7 @@ class SideTaskViewMapper extends ClassMapperBase<SideTaskView> {
       state: data.dec(_f$state),
       remaining: data.dec(_f$remaining),
       resolution: data.dec(_f$resolution),
+      duel: data.dec(_f$duel),
     );
   }
 
@@ -373,6 +452,7 @@ abstract class SideTaskViewCopyWith<$R, $In extends SideTaskView, $Out>
   ListCopyWith<$R, int?, ObjectCopyWith<$R, int?, int?>?> get answer;
   SideTaskResolutionCopyWith<$R, SideTaskResolution, SideTaskResolution>?
   get resolution;
+  DuelCopyWith<$R, Duel, Duel>? get duel;
   $R call({
     String? id,
     SideTaskKind? kind,
@@ -384,6 +464,7 @@ abstract class SideTaskViewCopyWith<$R, $In extends SideTaskView, $Out>
     SideTaskState? state,
     Duration? remaining,
     SideTaskResolution? resolution,
+    Duel? duel,
   });
   SideTaskViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -411,6 +492,9 @@ class _SideTaskViewCopyWithImpl<$R, $Out>
   get resolution =>
       $value.resolution?.copyWith.$chain((v) => call(resolution: v));
   @override
+  DuelCopyWith<$R, Duel, Duel>? get duel =>
+      $value.duel?.copyWith.$chain((v) => call(duel: v));
+  @override
   $R call({
     String? id,
     SideTaskKind? kind,
@@ -422,6 +506,7 @@ class _SideTaskViewCopyWithImpl<$R, $Out>
     SideTaskState? state,
     Object? remaining = $none,
     Object? resolution = $none,
+    Object? duel = $none,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
@@ -434,6 +519,7 @@ class _SideTaskViewCopyWithImpl<$R, $Out>
       if (state != null) #state: state,
       if (remaining != $none) #remaining: remaining,
       if (resolution != $none) #resolution: resolution,
+      if (duel != $none) #duel: duel,
     }),
   );
   @override
@@ -448,6 +534,7 @@ class _SideTaskViewCopyWithImpl<$R, $Out>
     state: data.get(#state, or: $value.state),
     remaining: data.get(#remaining, or: $value.remaining),
     resolution: data.get(#resolution, or: $value.resolution),
+    duel: data.get(#duel, or: $value.duel),
   );
 
   @override
@@ -468,6 +555,10 @@ class SideTaskBoardMapper extends ClassMapperBase<SideTaskBoard> {
       TemplateBoardMapper.ensureInitialized();
       NamesBoardMapper.ensureInitialized();
       TimelineBoardMapper.ensureInitialized();
+      OriginalBoardMapper.ensureInitialized();
+      TreeBoardMapper.ensureInitialized();
+      AttackBoardMapper.ensureInitialized();
+      DefenceBoardMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -519,6 +610,7 @@ class SideTaskResolutionMapper extends ClassMapperBase<SideTaskResolution> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = SideTaskResolutionMapper._());
       ChainPictureMapper.ensureInitialized();
+      BreakInReportMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -552,6 +644,12 @@ class SideTaskResolutionMapper extends ClassMapperBase<SideTaskResolution> {
     _$chain,
     opt: true,
   );
+  static BreakInReport? _$breakIn(SideTaskResolution v) => v.breakIn;
+  static const Field<SideTaskResolution, BreakInReport> _f$breakIn = Field(
+    'breakIn',
+    _$breakIn,
+    opt: true,
+  );
 
   @override
   final MappableFields<SideTaskResolution> fields = const {
@@ -560,6 +658,7 @@ class SideTaskResolutionMapper extends ClassMapperBase<SideTaskResolution> {
     #notes: _f$notes,
     #explanation: _f$explanation,
     #chain: _f$chain,
+    #breakIn: _f$breakIn,
   };
 
   static SideTaskResolution _instantiate(DecodingData data) {
@@ -569,6 +668,7 @@ class SideTaskResolutionMapper extends ClassMapperBase<SideTaskResolution> {
       notes: data.dec(_f$notes),
       explanation: data.dec(_f$explanation),
       chain: data.dec(_f$chain),
+      breakIn: data.dec(_f$breakIn),
     );
   }
 
@@ -646,12 +746,14 @@ abstract class SideTaskResolutionCopyWith<
   ListCopyWith<$R, int?, ObjectCopyWith<$R, int?, int?>?> get solution;
   ListCopyWith<$R, String?, ObjectCopyWith<$R, String?, String?>?> get notes;
   ChainPictureCopyWith<$R, ChainPicture, ChainPicture>? get chain;
+  BreakInReportCopyWith<$R, BreakInReport, BreakInReport>? get breakIn;
   $R call({
     int? points,
     List<int?>? solution,
     List<String?>? notes,
     String? explanation,
     ChainPicture? chain,
+    BreakInReport? breakIn,
   });
   SideTaskResolutionCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -684,12 +786,16 @@ class _SideTaskResolutionCopyWithImpl<$R, $Out>
   ChainPictureCopyWith<$R, ChainPicture, ChainPicture>? get chain =>
       $value.chain?.copyWith.$chain((v) => call(chain: v));
   @override
+  BreakInReportCopyWith<$R, BreakInReport, BreakInReport>? get breakIn =>
+      $value.breakIn?.copyWith.$chain((v) => call(breakIn: v));
+  @override
   $R call({
     int? points,
     List<int?>? solution,
     List<String?>? notes,
     String? explanation,
     Object? chain = $none,
+    Object? breakIn = $none,
   }) => $apply(
     FieldCopyWithData({
       if (points != null) #points: points,
@@ -697,6 +803,7 @@ class _SideTaskResolutionCopyWithImpl<$R, $Out>
       if (notes != null) #notes: notes,
       if (explanation != null) #explanation: explanation,
       if (chain != $none) #chain: chain,
+      if (breakIn != $none) #breakIn: breakIn,
     }),
   );
   @override
@@ -706,12 +813,595 @@ class _SideTaskResolutionCopyWithImpl<$R, $Out>
     notes: data.get(#notes, or: $value.notes),
     explanation: data.get(#explanation, or: $value.explanation),
     chain: data.get(#chain, or: $value.chain),
+    breakIn: data.get(#breakIn, or: $value.breakIn),
   );
 
   @override
   SideTaskResolutionCopyWith<$R2, SideTaskResolution, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _SideTaskResolutionCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class BreakInReportMapper extends ClassMapperBase<BreakInReport> {
+  BreakInReportMapper._();
+
+  static BreakInReportMapper? _instance;
+  static BreakInReportMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = BreakInReportMapper._());
+      OwnAttackMapper.ensureInitialized();
+      ChainPictureMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'BreakInReport';
+
+  static OwnAttack? _$ownAttack(BreakInReport v) => v.ownAttack;
+  static const Field<BreakInReport, OwnAttack> _f$ownAttack = Field(
+    'ownAttack',
+    _$ownAttack,
+  );
+  static String _$attack(BreakInReport v) => v.attack;
+  static const Field<BreakInReport, String> _f$attack = Field(
+    'attack',
+    _$attack,
+  );
+  static bool? _$repelled(BreakInReport v) => v.repelled;
+  static const Field<BreakInReport, bool> _f$repelled = Field(
+    'repelled',
+    _$repelled,
+  );
+  static ChainPicture _$chain(BreakInReport v) => v.chain;
+  static const Field<BreakInReport, ChainPicture> _f$chain = Field(
+    'chain',
+    _$chain,
+  );
+
+  @override
+  final MappableFields<BreakInReport> fields = const {
+    #ownAttack: _f$ownAttack,
+    #attack: _f$attack,
+    #repelled: _f$repelled,
+    #chain: _f$chain,
+  };
+
+  static BreakInReport _instantiate(DecodingData data) {
+    return BreakInReport(
+      ownAttack: data.dec(_f$ownAttack),
+      attack: data.dec(_f$attack),
+      repelled: data.dec(_f$repelled),
+      chain: data.dec(_f$chain),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static BreakInReport fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<BreakInReport>(map);
+  }
+
+  static BreakInReport fromJson(String json) {
+    return ensureInitialized().decodeJson<BreakInReport>(json);
+  }
+}
+
+mixin BreakInReportMappable {
+  String toJson() {
+    return BreakInReportMapper.ensureInitialized().encodeJson<BreakInReport>(
+      this as BreakInReport,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return BreakInReportMapper.ensureInitialized().encodeMap<BreakInReport>(
+      this as BreakInReport,
+    );
+  }
+
+  BreakInReportCopyWith<BreakInReport, BreakInReport, BreakInReport>
+  get copyWith => _BreakInReportCopyWithImpl<BreakInReport, BreakInReport>(
+    this as BreakInReport,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return BreakInReportMapper.ensureInitialized().stringifyValue(
+      this as BreakInReport,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return BreakInReportMapper.ensureInitialized().equalsValue(
+      this as BreakInReport,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return BreakInReportMapper.ensureInitialized().hashValue(
+      this as BreakInReport,
+    );
+  }
+}
+
+extension BreakInReportValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, BreakInReport, $Out> {
+  BreakInReportCopyWith<$R, BreakInReport, $Out> get $asBreakInReport =>
+      $base.as((v, t, t2) => _BreakInReportCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class BreakInReportCopyWith<$R, $In extends BreakInReport, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  OwnAttackCopyWith<$R, OwnAttack, OwnAttack>? get ownAttack;
+  ChainPictureCopyWith<$R, ChainPicture, ChainPicture> get chain;
+  $R call({
+    OwnAttack? ownAttack,
+    String? attack,
+    bool? repelled,
+    ChainPicture? chain,
+  });
+  BreakInReportCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _BreakInReportCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, BreakInReport, $Out>
+    implements BreakInReportCopyWith<$R, BreakInReport, $Out> {
+  _BreakInReportCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<BreakInReport> $mapper =
+      BreakInReportMapper.ensureInitialized();
+  @override
+  OwnAttackCopyWith<$R, OwnAttack, OwnAttack>? get ownAttack =>
+      $value.ownAttack?.copyWith.$chain((v) => call(ownAttack: v));
+  @override
+  ChainPictureCopyWith<$R, ChainPicture, ChainPicture> get chain =>
+      $value.chain.copyWith.$chain((v) => call(chain: v));
+  @override
+  $R call({
+    Object? ownAttack = $none,
+    String? attack,
+    Object? repelled = $none,
+    ChainPicture? chain,
+  }) => $apply(
+    FieldCopyWithData({
+      if (ownAttack != $none) #ownAttack: ownAttack,
+      if (attack != null) #attack: attack,
+      if (repelled != $none) #repelled: repelled,
+      if (chain != null) #chain: chain,
+    }),
+  );
+  @override
+  BreakInReport $make(CopyWithData data) => BreakInReport(
+    ownAttack: data.get(#ownAttack, or: $value.ownAttack),
+    attack: data.get(#attack, or: $value.attack),
+    repelled: data.get(#repelled, or: $value.repelled),
+    chain: data.get(#chain, or: $value.chain),
+  );
+
+  @override
+  BreakInReportCopyWith<$R2, BreakInReport, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _BreakInReportCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class OwnAttackMapper extends ClassMapperBase<OwnAttack> {
+  OwnAttackMapper._();
+
+  static OwnAttackMapper? _instance;
+  static OwnAttackMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = OwnAttackMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'OwnAttack';
+
+  static String _$target(OwnAttack v) => v.target;
+  static const Field<OwnAttack, String> _f$target = Field('target', _$target);
+  static String _$attack(OwnAttack v) => v.attack;
+  static const Field<OwnAttack, String> _f$attack = Field('attack', _$attack);
+  static bool? _$gotThrough(OwnAttack v) => v.gotThrough;
+  static const Field<OwnAttack, bool> _f$gotThrough = Field(
+    'gotThrough',
+    _$gotThrough,
+  );
+
+  @override
+  final MappableFields<OwnAttack> fields = const {
+    #target: _f$target,
+    #attack: _f$attack,
+    #gotThrough: _f$gotThrough,
+  };
+
+  static OwnAttack _instantiate(DecodingData data) {
+    return OwnAttack(
+      target: data.dec(_f$target),
+      attack: data.dec(_f$attack),
+      gotThrough: data.dec(_f$gotThrough),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static OwnAttack fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<OwnAttack>(map);
+  }
+
+  static OwnAttack fromJson(String json) {
+    return ensureInitialized().decodeJson<OwnAttack>(json);
+  }
+}
+
+mixin OwnAttackMappable {
+  String toJson() {
+    return OwnAttackMapper.ensureInitialized().encodeJson<OwnAttack>(
+      this as OwnAttack,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return OwnAttackMapper.ensureInitialized().encodeMap<OwnAttack>(
+      this as OwnAttack,
+    );
+  }
+
+  OwnAttackCopyWith<OwnAttack, OwnAttack, OwnAttack> get copyWith =>
+      _OwnAttackCopyWithImpl<OwnAttack, OwnAttack>(
+        this as OwnAttack,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return OwnAttackMapper.ensureInitialized().stringifyValue(
+      this as OwnAttack,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return OwnAttackMapper.ensureInitialized().equalsValue(
+      this as OwnAttack,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return OwnAttackMapper.ensureInitialized().hashValue(this as OwnAttack);
+  }
+}
+
+extension OwnAttackValueCopy<$R, $Out> on ObjectCopyWith<$R, OwnAttack, $Out> {
+  OwnAttackCopyWith<$R, OwnAttack, $Out> get $asOwnAttack =>
+      $base.as((v, t, t2) => _OwnAttackCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class OwnAttackCopyWith<$R, $In extends OwnAttack, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? target, String? attack, bool? gotThrough});
+  OwnAttackCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _OwnAttackCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, OwnAttack, $Out>
+    implements OwnAttackCopyWith<$R, OwnAttack, $Out> {
+  _OwnAttackCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<OwnAttack> $mapper =
+      OwnAttackMapper.ensureInitialized();
+  @override
+  $R call({String? target, String? attack, Object? gotThrough = $none}) =>
+      $apply(
+        FieldCopyWithData({
+          if (target != null) #target: target,
+          if (attack != null) #attack: attack,
+          if (gotThrough != $none) #gotThrough: gotThrough,
+        }),
+      );
+  @override
+  OwnAttack $make(CopyWithData data) => OwnAttack(
+    target: data.get(#target, or: $value.target),
+    attack: data.get(#attack, or: $value.attack),
+    gotThrough: data.get(#gotThrough, or: $value.gotThrough),
+  );
+
+  @override
+  OwnAttackCopyWith<$R2, OwnAttack, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _OwnAttackCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class DuelMapper extends ClassMapperBase<Duel> {
+  DuelMapper._();
+
+  static DuelMapper? _instance;
+  static DuelMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DuelMapper._());
+      DuelOpponentMapper.ensureInitialized();
+      DuelOutcomeMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'Duel';
+
+  static List<DuelOpponent> _$opponents(Duel v) => v.opponents;
+  static const Field<Duel, List<DuelOpponent>> _f$opponents = Field(
+    'opponents',
+    _$opponents,
+  );
+  static int _$bonus(Duel v) => v.bonus;
+  static const Field<Duel, int> _f$bonus = Field('bonus', _$bonus);
+  static DuelOutcome? _$outcome(Duel v) => v.outcome;
+  static const Field<Duel, DuelOutcome> _f$outcome = Field(
+    'outcome',
+    _$outcome,
+  );
+  static String? _$winner(Duel v) => v.winner;
+  static const Field<Duel, String> _f$winner = Field('winner', _$winner);
+
+  @override
+  final MappableFields<Duel> fields = const {
+    #opponents: _f$opponents,
+    #bonus: _f$bonus,
+    #outcome: _f$outcome,
+    #winner: _f$winner,
+  };
+
+  static Duel _instantiate(DecodingData data) {
+    return Duel(
+      opponents: data.dec(_f$opponents),
+      bonus: data.dec(_f$bonus),
+      outcome: data.dec(_f$outcome),
+      winner: data.dec(_f$winner),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static Duel fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<Duel>(map);
+  }
+
+  static Duel fromJson(String json) {
+    return ensureInitialized().decodeJson<Duel>(json);
+  }
+}
+
+mixin DuelMappable {
+  String toJson() {
+    return DuelMapper.ensureInitialized().encodeJson<Duel>(this as Duel);
+  }
+
+  Map<String, dynamic> toMap() {
+    return DuelMapper.ensureInitialized().encodeMap<Duel>(this as Duel);
+  }
+
+  DuelCopyWith<Duel, Duel, Duel> get copyWith =>
+      _DuelCopyWithImpl<Duel, Duel>(this as Duel, $identity, $identity);
+  @override
+  String toString() {
+    return DuelMapper.ensureInitialized().stringifyValue(this as Duel);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return DuelMapper.ensureInitialized().equalsValue(this as Duel, other);
+  }
+
+  @override
+  int get hashCode {
+    return DuelMapper.ensureInitialized().hashValue(this as Duel);
+  }
+}
+
+extension DuelValueCopy<$R, $Out> on ObjectCopyWith<$R, Duel, $Out> {
+  DuelCopyWith<$R, Duel, $Out> get $asDuel =>
+      $base.as((v, t, t2) => _DuelCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class DuelCopyWith<$R, $In extends Duel, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    DuelOpponent,
+    DuelOpponentCopyWith<$R, DuelOpponent, DuelOpponent>
+  >
+  get opponents;
+  $R call({
+    List<DuelOpponent>? opponents,
+    int? bonus,
+    DuelOutcome? outcome,
+    String? winner,
+  });
+  DuelCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _DuelCopyWithImpl<$R, $Out> extends ClassCopyWithBase<$R, Duel, $Out>
+    implements DuelCopyWith<$R, Duel, $Out> {
+  _DuelCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<Duel> $mapper = DuelMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    DuelOpponent,
+    DuelOpponentCopyWith<$R, DuelOpponent, DuelOpponent>
+  >
+  get opponents => ListCopyWith(
+    $value.opponents,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(opponents: v),
+  );
+  @override
+  $R call({
+    List<DuelOpponent>? opponents,
+    int? bonus,
+    Object? outcome = $none,
+    Object? winner = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (opponents != null) #opponents: opponents,
+      if (bonus != null) #bonus: bonus,
+      if (outcome != $none) #outcome: outcome,
+      if (winner != $none) #winner: winner,
+    }),
+  );
+  @override
+  Duel $make(CopyWithData data) => Duel(
+    opponents: data.get(#opponents, or: $value.opponents),
+    bonus: data.get(#bonus, or: $value.bonus),
+    outcome: data.get(#outcome, or: $value.outcome),
+    winner: data.get(#winner, or: $value.winner),
+  );
+
+  @override
+  DuelCopyWith<$R2, Duel, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _DuelCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class DuelOpponentMapper extends ClassMapperBase<DuelOpponent> {
+  DuelOpponentMapper._();
+
+  static DuelOpponentMapper? _instance;
+  static DuelOpponentMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DuelOpponentMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'DuelOpponent';
+
+  static String _$name(DuelOpponent v) => v.name;
+  static const Field<DuelOpponent, String> _f$name = Field('name', _$name);
+  static bool _$finished(DuelOpponent v) => v.finished;
+  static const Field<DuelOpponent, bool> _f$finished = Field(
+    'finished',
+    _$finished,
+  );
+
+  @override
+  final MappableFields<DuelOpponent> fields = const {
+    #name: _f$name,
+    #finished: _f$finished,
+  };
+
+  static DuelOpponent _instantiate(DecodingData data) {
+    return DuelOpponent(
+      name: data.dec(_f$name),
+      finished: data.dec(_f$finished),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static DuelOpponent fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<DuelOpponent>(map);
+  }
+
+  static DuelOpponent fromJson(String json) {
+    return ensureInitialized().decodeJson<DuelOpponent>(json);
+  }
+}
+
+mixin DuelOpponentMappable {
+  String toJson() {
+    return DuelOpponentMapper.ensureInitialized().encodeJson<DuelOpponent>(
+      this as DuelOpponent,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return DuelOpponentMapper.ensureInitialized().encodeMap<DuelOpponent>(
+      this as DuelOpponent,
+    );
+  }
+
+  DuelOpponentCopyWith<DuelOpponent, DuelOpponent, DuelOpponent> get copyWith =>
+      _DuelOpponentCopyWithImpl<DuelOpponent, DuelOpponent>(
+        this as DuelOpponent,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return DuelOpponentMapper.ensureInitialized().stringifyValue(
+      this as DuelOpponent,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return DuelOpponentMapper.ensureInitialized().equalsValue(
+      this as DuelOpponent,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return DuelOpponentMapper.ensureInitialized().hashValue(
+      this as DuelOpponent,
+    );
+  }
+}
+
+extension DuelOpponentValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, DuelOpponent, $Out> {
+  DuelOpponentCopyWith<$R, DuelOpponent, $Out> get $asDuelOpponent =>
+      $base.as((v, t, t2) => _DuelOpponentCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class DuelOpponentCopyWith<$R, $In extends DuelOpponent, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? name, bool? finished});
+  DuelOpponentCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _DuelOpponentCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, DuelOpponent, $Out>
+    implements DuelOpponentCopyWith<$R, DuelOpponent, $Out> {
+  _DuelOpponentCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<DuelOpponent> $mapper =
+      DuelOpponentMapper.ensureInitialized();
+  @override
+  $R call({String? name, bool? finished}) => $apply(
+    FieldCopyWithData({
+      if (name != null) #name: name,
+      if (finished != null) #finished: finished,
+    }),
+  );
+  @override
+  DuelOpponent $make(CopyWithData data) => DuelOpponent(
+    name: data.get(#name, or: $value.name),
+    finished: data.get(#finished, or: $value.finished),
+  );
+
+  @override
+  DuelOpponentCopyWith<$R2, DuelOpponent, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _DuelOpponentCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class ChoiceBoardMapper extends SubClassMapperBase<ChoiceBoard> {
@@ -1883,6 +2573,1336 @@ class _TimelineEventCopyWithImpl<$R, $Out>
   ) => _TimelineEventCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
+class OriginalBoardMapper extends SubClassMapperBase<OriginalBoard> {
+  OriginalBoardMapper._();
+
+  static OriginalBoardMapper? _instance;
+  static OriginalBoardMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = OriginalBoardMapper._());
+      SideTaskBoardMapper.ensureInitialized().addSubMapper(_instance!);
+      SignedContentMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'OriginalBoard';
+
+  static String _$issuer(OriginalBoard v) => v.issuer;
+  static const Field<OriginalBoard, String> _f$issuer = Field(
+    'issuer',
+    _$issuer,
+  );
+  static String _$signature(OriginalBoard v) => v.signature;
+  static const Field<OriginalBoard, String> _f$signature = Field(
+    'signature',
+    _$signature,
+  );
+  static List<SignedContent> _$contents(OriginalBoard v) => v.contents;
+  static const Field<OriginalBoard, List<SignedContent>> _f$contents = Field(
+    'contents',
+    _$contents,
+  );
+
+  @override
+  final MappableFields<OriginalBoard> fields = const {
+    #issuer: _f$issuer,
+    #signature: _f$signature,
+    #contents: _f$contents,
+  };
+
+  @override
+  final String discriminatorKey = 'type';
+  @override
+  final dynamic discriminatorValue = 'original';
+  @override
+  late final ClassMapperBase superMapper =
+      SideTaskBoardMapper.ensureInitialized();
+
+  static OriginalBoard _instantiate(DecodingData data) {
+    return OriginalBoard(
+      issuer: data.dec(_f$issuer),
+      signature: data.dec(_f$signature),
+      contents: data.dec(_f$contents),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static OriginalBoard fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<OriginalBoard>(map);
+  }
+
+  static OriginalBoard fromJson(String json) {
+    return ensureInitialized().decodeJson<OriginalBoard>(json);
+  }
+}
+
+mixin OriginalBoardMappable {
+  String toJson() {
+    return OriginalBoardMapper.ensureInitialized().encodeJson<OriginalBoard>(
+      this as OriginalBoard,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return OriginalBoardMapper.ensureInitialized().encodeMap<OriginalBoard>(
+      this as OriginalBoard,
+    );
+  }
+
+  OriginalBoardCopyWith<OriginalBoard, OriginalBoard, OriginalBoard>
+  get copyWith => _OriginalBoardCopyWithImpl<OriginalBoard, OriginalBoard>(
+    this as OriginalBoard,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return OriginalBoardMapper.ensureInitialized().stringifyValue(
+      this as OriginalBoard,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return OriginalBoardMapper.ensureInitialized().equalsValue(
+      this as OriginalBoard,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return OriginalBoardMapper.ensureInitialized().hashValue(
+      this as OriginalBoard,
+    );
+  }
+}
+
+extension OriginalBoardValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, OriginalBoard, $Out> {
+  OriginalBoardCopyWith<$R, OriginalBoard, $Out> get $asOriginalBoard =>
+      $base.as((v, t, t2) => _OriginalBoardCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class OriginalBoardCopyWith<$R, $In extends OriginalBoard, $Out>
+    implements SideTaskBoardCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    SignedContent,
+    SignedContentCopyWith<$R, SignedContent, SignedContent>
+  >
+  get contents;
+  @override
+  $R call({String? issuer, String? signature, List<SignedContent>? contents});
+  OriginalBoardCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _OriginalBoardCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, OriginalBoard, $Out>
+    implements OriginalBoardCopyWith<$R, OriginalBoard, $Out> {
+  _OriginalBoardCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<OriginalBoard> $mapper =
+      OriginalBoardMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    SignedContent,
+    SignedContentCopyWith<$R, SignedContent, SignedContent>
+  >
+  get contents => ListCopyWith(
+    $value.contents,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(contents: v),
+  );
+  @override
+  $R call({String? issuer, String? signature, List<SignedContent>? contents}) =>
+      $apply(
+        FieldCopyWithData({
+          if (issuer != null) #issuer: issuer,
+          if (signature != null) #signature: signature,
+          if (contents != null) #contents: contents,
+        }),
+      );
+  @override
+  OriginalBoard $make(CopyWithData data) => OriginalBoard(
+    issuer: data.get(#issuer, or: $value.issuer),
+    signature: data.get(#signature, or: $value.signature),
+    contents: data.get(#contents, or: $value.contents),
+  );
+
+  @override
+  OriginalBoardCopyWith<$R2, OriginalBoard, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _OriginalBoardCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class SignedContentMapper extends ClassMapperBase<SignedContent> {
+  SignedContentMapper._();
+
+  static SignedContentMapper? _instance;
+  static SignedContentMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = SignedContentMapper._());
+      ContentFieldMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'SignedContent';
+
+  static List<ContentField> _$fields(SignedContent v) => v.fields;
+  static const Field<SignedContent, List<ContentField>> _f$fields = Field(
+    'fields',
+    _$fields,
+  );
+
+  @override
+  final MappableFields<SignedContent> fields = const {#fields: _f$fields};
+
+  static SignedContent _instantiate(DecodingData data) {
+    return SignedContent(fields: data.dec(_f$fields));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static SignedContent fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<SignedContent>(map);
+  }
+
+  static SignedContent fromJson(String json) {
+    return ensureInitialized().decodeJson<SignedContent>(json);
+  }
+}
+
+mixin SignedContentMappable {
+  String toJson() {
+    return SignedContentMapper.ensureInitialized().encodeJson<SignedContent>(
+      this as SignedContent,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return SignedContentMapper.ensureInitialized().encodeMap<SignedContent>(
+      this as SignedContent,
+    );
+  }
+
+  SignedContentCopyWith<SignedContent, SignedContent, SignedContent>
+  get copyWith => _SignedContentCopyWithImpl<SignedContent, SignedContent>(
+    this as SignedContent,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return SignedContentMapper.ensureInitialized().stringifyValue(
+      this as SignedContent,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return SignedContentMapper.ensureInitialized().equalsValue(
+      this as SignedContent,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return SignedContentMapper.ensureInitialized().hashValue(
+      this as SignedContent,
+    );
+  }
+}
+
+extension SignedContentValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, SignedContent, $Out> {
+  SignedContentCopyWith<$R, SignedContent, $Out> get $asSignedContent =>
+      $base.as((v, t, t2) => _SignedContentCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class SignedContentCopyWith<$R, $In extends SignedContent, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    ContentField,
+    ContentFieldCopyWith<$R, ContentField, ContentField>
+  >
+  get fields;
+  $R call({List<ContentField>? fields});
+  SignedContentCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _SignedContentCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, SignedContent, $Out>
+    implements SignedContentCopyWith<$R, SignedContent, $Out> {
+  _SignedContentCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<SignedContent> $mapper =
+      SignedContentMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    ContentField,
+    ContentFieldCopyWith<$R, ContentField, ContentField>
+  >
+  get fields => ListCopyWith(
+    $value.fields,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(fields: v),
+  );
+  @override
+  $R call({List<ContentField>? fields}) =>
+      $apply(FieldCopyWithData({if (fields != null) #fields: fields}));
+  @override
+  SignedContent $make(CopyWithData data) =>
+      SignedContent(fields: data.get(#fields, or: $value.fields));
+
+  @override
+  SignedContentCopyWith<$R2, SignedContent, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _SignedContentCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ContentFieldMapper extends ClassMapperBase<ContentField> {
+  ContentFieldMapper._();
+
+  static ContentFieldMapper? _instance;
+  static ContentFieldMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ContentFieldMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ContentField';
+
+  static String _$label(ContentField v) => v.label;
+  static const Field<ContentField, String> _f$label = Field('label', _$label);
+  static String _$value(ContentField v) => v.value;
+  static const Field<ContentField, String> _f$value = Field('value', _$value);
+
+  @override
+  final MappableFields<ContentField> fields = const {
+    #label: _f$label,
+    #value: _f$value,
+  };
+
+  static ContentField _instantiate(DecodingData data) {
+    return ContentField(label: data.dec(_f$label), value: data.dec(_f$value));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ContentField fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ContentField>(map);
+  }
+
+  static ContentField fromJson(String json) {
+    return ensureInitialized().decodeJson<ContentField>(json);
+  }
+}
+
+mixin ContentFieldMappable {
+  String toJson() {
+    return ContentFieldMapper.ensureInitialized().encodeJson<ContentField>(
+      this as ContentField,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return ContentFieldMapper.ensureInitialized().encodeMap<ContentField>(
+      this as ContentField,
+    );
+  }
+
+  ContentFieldCopyWith<ContentField, ContentField, ContentField> get copyWith =>
+      _ContentFieldCopyWithImpl<ContentField, ContentField>(
+        this as ContentField,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return ContentFieldMapper.ensureInitialized().stringifyValue(
+      this as ContentField,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ContentFieldMapper.ensureInitialized().equalsValue(
+      this as ContentField,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ContentFieldMapper.ensureInitialized().hashValue(
+      this as ContentField,
+    );
+  }
+}
+
+extension ContentFieldValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ContentField, $Out> {
+  ContentFieldCopyWith<$R, ContentField, $Out> get $asContentField =>
+      $base.as((v, t, t2) => _ContentFieldCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class ContentFieldCopyWith<$R, $In extends ContentField, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? label, String? value});
+  ContentFieldCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _ContentFieldCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ContentField, $Out>
+    implements ContentFieldCopyWith<$R, ContentField, $Out> {
+  _ContentFieldCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ContentField> $mapper =
+      ContentFieldMapper.ensureInitialized();
+  @override
+  $R call({String? label, String? value}) => $apply(
+    FieldCopyWithData({
+      if (label != null) #label: label,
+      if (value != null) #value: value,
+    }),
+  );
+  @override
+  ContentField $make(CopyWithData data) => ContentField(
+    label: data.get(#label, or: $value.label),
+    value: data.get(#value, or: $value.value),
+  );
+
+  @override
+  ContentFieldCopyWith<$R2, ContentField, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _ContentFieldCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class TreeBoardMapper extends SubClassMapperBase<TreeBoard> {
+  TreeBoardMapper._();
+
+  static TreeBoardMapper? _instance;
+  static TreeBoardMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = TreeBoardMapper._());
+      SideTaskBoardMapper.ensureInitialized().addSubMapper(_instance!);
+      TreeNodeMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'TreeBoard';
+
+  static String _$incident(TreeBoard v) => v.incident;
+  static const Field<TreeBoard, String> _f$incident = Field(
+    'incident',
+    _$incident,
+  );
+  static List<TreeNode> _$nodes(TreeBoard v) => v.nodes;
+  static const Field<TreeBoard, List<TreeNode>> _f$nodes = Field(
+    'nodes',
+    _$nodes,
+  );
+
+  @override
+  final MappableFields<TreeBoard> fields = const {
+    #incident: _f$incident,
+    #nodes: _f$nodes,
+  };
+
+  @override
+  final String discriminatorKey = 'type';
+  @override
+  final dynamic discriminatorValue = 'tree';
+  @override
+  late final ClassMapperBase superMapper =
+      SideTaskBoardMapper.ensureInitialized();
+
+  static TreeBoard _instantiate(DecodingData data) {
+    return TreeBoard(
+      incident: data.dec(_f$incident),
+      nodes: data.dec(_f$nodes),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static TreeBoard fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<TreeBoard>(map);
+  }
+
+  static TreeBoard fromJson(String json) {
+    return ensureInitialized().decodeJson<TreeBoard>(json);
+  }
+}
+
+mixin TreeBoardMappable {
+  String toJson() {
+    return TreeBoardMapper.ensureInitialized().encodeJson<TreeBoard>(
+      this as TreeBoard,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return TreeBoardMapper.ensureInitialized().encodeMap<TreeBoard>(
+      this as TreeBoard,
+    );
+  }
+
+  TreeBoardCopyWith<TreeBoard, TreeBoard, TreeBoard> get copyWith =>
+      _TreeBoardCopyWithImpl<TreeBoard, TreeBoard>(
+        this as TreeBoard,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return TreeBoardMapper.ensureInitialized().stringifyValue(
+      this as TreeBoard,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return TreeBoardMapper.ensureInitialized().equalsValue(
+      this as TreeBoard,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return TreeBoardMapper.ensureInitialized().hashValue(this as TreeBoard);
+  }
+}
+
+extension TreeBoardValueCopy<$R, $Out> on ObjectCopyWith<$R, TreeBoard, $Out> {
+  TreeBoardCopyWith<$R, TreeBoard, $Out> get $asTreeBoard =>
+      $base.as((v, t, t2) => _TreeBoardCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class TreeBoardCopyWith<$R, $In extends TreeBoard, $Out>
+    implements SideTaskBoardCopyWith<$R, $In, $Out> {
+  ListCopyWith<$R, TreeNode, TreeNodeCopyWith<$R, TreeNode, TreeNode>>
+  get nodes;
+  @override
+  $R call({String? incident, List<TreeNode>? nodes});
+  TreeBoardCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _TreeBoardCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, TreeBoard, $Out>
+    implements TreeBoardCopyWith<$R, TreeBoard, $Out> {
+  _TreeBoardCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<TreeBoard> $mapper =
+      TreeBoardMapper.ensureInitialized();
+  @override
+  ListCopyWith<$R, TreeNode, TreeNodeCopyWith<$R, TreeNode, TreeNode>>
+  get nodes => ListCopyWith(
+    $value.nodes,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(nodes: v),
+  );
+  @override
+  $R call({String? incident, List<TreeNode>? nodes}) => $apply(
+    FieldCopyWithData({
+      if (incident != null) #incident: incident,
+      if (nodes != null) #nodes: nodes,
+    }),
+  );
+  @override
+  TreeBoard $make(CopyWithData data) => TreeBoard(
+    incident: data.get(#incident, or: $value.incident),
+    nodes: data.get(#nodes, or: $value.nodes),
+  );
+
+  @override
+  TreeBoardCopyWith<$R2, TreeBoard, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _TreeBoardCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class TreeNodeMapper extends ClassMapperBase<TreeNode> {
+  TreeNodeMapper._();
+
+  static TreeNodeMapper? _instance;
+  static TreeNodeMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = TreeNodeMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'TreeNode';
+
+  static String _$name(TreeNode v) => v.name;
+  static const Field<TreeNode, String> _f$name = Field('name', _$name);
+  static int? _$parent(TreeNode v) => v.parent;
+  static const Field<TreeNode, int> _f$parent = Field('parent', _$parent);
+
+  @override
+  final MappableFields<TreeNode> fields = const {
+    #name: _f$name,
+    #parent: _f$parent,
+  };
+
+  static TreeNode _instantiate(DecodingData data) {
+    return TreeNode(name: data.dec(_f$name), parent: data.dec(_f$parent));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static TreeNode fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<TreeNode>(map);
+  }
+
+  static TreeNode fromJson(String json) {
+    return ensureInitialized().decodeJson<TreeNode>(json);
+  }
+}
+
+mixin TreeNodeMappable {
+  String toJson() {
+    return TreeNodeMapper.ensureInitialized().encodeJson<TreeNode>(
+      this as TreeNode,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return TreeNodeMapper.ensureInitialized().encodeMap<TreeNode>(
+      this as TreeNode,
+    );
+  }
+
+  TreeNodeCopyWith<TreeNode, TreeNode, TreeNode> get copyWith =>
+      _TreeNodeCopyWithImpl<TreeNode, TreeNode>(
+        this as TreeNode,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return TreeNodeMapper.ensureInitialized().stringifyValue(this as TreeNode);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return TreeNodeMapper.ensureInitialized().equalsValue(
+      this as TreeNode,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return TreeNodeMapper.ensureInitialized().hashValue(this as TreeNode);
+  }
+}
+
+extension TreeNodeValueCopy<$R, $Out> on ObjectCopyWith<$R, TreeNode, $Out> {
+  TreeNodeCopyWith<$R, TreeNode, $Out> get $asTreeNode =>
+      $base.as((v, t, t2) => _TreeNodeCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class TreeNodeCopyWith<$R, $In extends TreeNode, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? name, int? parent});
+  TreeNodeCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _TreeNodeCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, TreeNode, $Out>
+    implements TreeNodeCopyWith<$R, TreeNode, $Out> {
+  _TreeNodeCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<TreeNode> $mapper =
+      TreeNodeMapper.ensureInitialized();
+  @override
+  $R call({String? name, Object? parent = $none}) => $apply(
+    FieldCopyWithData({
+      if (name != null) #name: name,
+      if (parent != $none) #parent: parent,
+    }),
+  );
+  @override
+  TreeNode $make(CopyWithData data) => TreeNode(
+    name: data.get(#name, or: $value.name),
+    parent: data.get(#parent, or: $value.parent),
+  );
+
+  @override
+  TreeNodeCopyWith<$R2, TreeNode, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _TreeNodeCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class AttackBoardMapper extends SubClassMapperBase<AttackBoard> {
+  AttackBoardMapper._();
+
+  static AttackBoardMapper? _instance;
+  static AttackBoardMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = AttackBoardMapper._());
+      SideTaskBoardMapper.ensureInitialized().addSubMapper(_instance!);
+      BreakInAttackMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'AttackBoard';
+
+  static String _$target(AttackBoard v) => v.target;
+  static const Field<AttackBoard, String> _f$target = Field('target', _$target);
+  static List<BreakInAttack> _$attacks(AttackBoard v) => v.attacks;
+  static const Field<AttackBoard, List<BreakInAttack>> _f$attacks = Field(
+    'attacks',
+    _$attacks,
+  );
+  static int _$positions(AttackBoard v) => v.positions;
+  static const Field<AttackBoard, int> _f$positions = Field(
+    'positions',
+    _$positions,
+  );
+
+  @override
+  final MappableFields<AttackBoard> fields = const {
+    #target: _f$target,
+    #attacks: _f$attacks,
+    #positions: _f$positions,
+  };
+
+  @override
+  final String discriminatorKey = 'type';
+  @override
+  final dynamic discriminatorValue = 'attack';
+  @override
+  late final ClassMapperBase superMapper =
+      SideTaskBoardMapper.ensureInitialized();
+
+  static AttackBoard _instantiate(DecodingData data) {
+    return AttackBoard(
+      target: data.dec(_f$target),
+      attacks: data.dec(_f$attacks),
+      positions: data.dec(_f$positions),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static AttackBoard fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<AttackBoard>(map);
+  }
+
+  static AttackBoard fromJson(String json) {
+    return ensureInitialized().decodeJson<AttackBoard>(json);
+  }
+}
+
+mixin AttackBoardMappable {
+  String toJson() {
+    return AttackBoardMapper.ensureInitialized().encodeJson<AttackBoard>(
+      this as AttackBoard,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return AttackBoardMapper.ensureInitialized().encodeMap<AttackBoard>(
+      this as AttackBoard,
+    );
+  }
+
+  AttackBoardCopyWith<AttackBoard, AttackBoard, AttackBoard> get copyWith =>
+      _AttackBoardCopyWithImpl<AttackBoard, AttackBoard>(
+        this as AttackBoard,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return AttackBoardMapper.ensureInitialized().stringifyValue(
+      this as AttackBoard,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return AttackBoardMapper.ensureInitialized().equalsValue(
+      this as AttackBoard,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return AttackBoardMapper.ensureInitialized().hashValue(this as AttackBoard);
+  }
+}
+
+extension AttackBoardValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, AttackBoard, $Out> {
+  AttackBoardCopyWith<$R, AttackBoard, $Out> get $asAttackBoard =>
+      $base.as((v, t, t2) => _AttackBoardCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class AttackBoardCopyWith<$R, $In extends AttackBoard, $Out>
+    implements SideTaskBoardCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    BreakInAttack,
+    BreakInAttackCopyWith<$R, BreakInAttack, BreakInAttack>
+  >
+  get attacks;
+  @override
+  $R call({String? target, List<BreakInAttack>? attacks, int? positions});
+  AttackBoardCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _AttackBoardCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, AttackBoard, $Out>
+    implements AttackBoardCopyWith<$R, AttackBoard, $Out> {
+  _AttackBoardCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<AttackBoard> $mapper =
+      AttackBoardMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    BreakInAttack,
+    BreakInAttackCopyWith<$R, BreakInAttack, BreakInAttack>
+  >
+  get attacks => ListCopyWith(
+    $value.attacks,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(attacks: v),
+  );
+  @override
+  $R call({String? target, List<BreakInAttack>? attacks, int? positions}) =>
+      $apply(
+        FieldCopyWithData({
+          if (target != null) #target: target,
+          if (attacks != null) #attacks: attacks,
+          if (positions != null) #positions: positions,
+        }),
+      );
+  @override
+  AttackBoard $make(CopyWithData data) => AttackBoard(
+    target: data.get(#target, or: $value.target),
+    attacks: data.get(#attacks, or: $value.attacks),
+    positions: data.get(#positions, or: $value.positions),
+  );
+
+  @override
+  AttackBoardCopyWith<$R2, AttackBoard, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _AttackBoardCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class BreakInAttackMapper extends ClassMapperBase<BreakInAttack> {
+  BreakInAttackMapper._();
+
+  static BreakInAttackMapper? _instance;
+  static BreakInAttackMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = BreakInAttackMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'BreakInAttack';
+
+  static String _$name(BreakInAttack v) => v.name;
+  static const Field<BreakInAttack, String> _f$name = Field('name', _$name);
+  static String _$appearance(BreakInAttack v) => v.appearance;
+  static const Field<BreakInAttack, String> _f$appearance = Field(
+    'appearance',
+    _$appearance,
+  );
+
+  @override
+  final MappableFields<BreakInAttack> fields = const {
+    #name: _f$name,
+    #appearance: _f$appearance,
+  };
+
+  static BreakInAttack _instantiate(DecodingData data) {
+    return BreakInAttack(
+      name: data.dec(_f$name),
+      appearance: data.dec(_f$appearance),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static BreakInAttack fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<BreakInAttack>(map);
+  }
+
+  static BreakInAttack fromJson(String json) {
+    return ensureInitialized().decodeJson<BreakInAttack>(json);
+  }
+}
+
+mixin BreakInAttackMappable {
+  String toJson() {
+    return BreakInAttackMapper.ensureInitialized().encodeJson<BreakInAttack>(
+      this as BreakInAttack,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return BreakInAttackMapper.ensureInitialized().encodeMap<BreakInAttack>(
+      this as BreakInAttack,
+    );
+  }
+
+  BreakInAttackCopyWith<BreakInAttack, BreakInAttack, BreakInAttack>
+  get copyWith => _BreakInAttackCopyWithImpl<BreakInAttack, BreakInAttack>(
+    this as BreakInAttack,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return BreakInAttackMapper.ensureInitialized().stringifyValue(
+      this as BreakInAttack,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return BreakInAttackMapper.ensureInitialized().equalsValue(
+      this as BreakInAttack,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return BreakInAttackMapper.ensureInitialized().hashValue(
+      this as BreakInAttack,
+    );
+  }
+}
+
+extension BreakInAttackValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, BreakInAttack, $Out> {
+  BreakInAttackCopyWith<$R, BreakInAttack, $Out> get $asBreakInAttack =>
+      $base.as((v, t, t2) => _BreakInAttackCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class BreakInAttackCopyWith<$R, $In extends BreakInAttack, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? name, String? appearance});
+  BreakInAttackCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _BreakInAttackCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, BreakInAttack, $Out>
+    implements BreakInAttackCopyWith<$R, BreakInAttack, $Out> {
+  _BreakInAttackCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<BreakInAttack> $mapper =
+      BreakInAttackMapper.ensureInitialized();
+  @override
+  $R call({String? name, String? appearance}) => $apply(
+    FieldCopyWithData({
+      if (name != null) #name: name,
+      if (appearance != null) #appearance: appearance,
+    }),
+  );
+  @override
+  BreakInAttack $make(CopyWithData data) => BreakInAttack(
+    name: data.get(#name, or: $value.name),
+    appearance: data.get(#appearance, or: $value.appearance),
+  );
+
+  @override
+  BreakInAttackCopyWith<$R2, BreakInAttack, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _BreakInAttackCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class DefenceBoardMapper extends SubClassMapperBase<DefenceBoard> {
+  DefenceBoardMapper._();
+
+  static DefenceBoardMapper? _instance;
+  static DefenceBoardMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DefenceBoardMapper._());
+      SideTaskBoardMapper.ensureInitialized().addSubMapper(_instance!);
+      DefenceConnectionMapper.ensureInitialized();
+      RejectionReasonMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'DefenceBoard';
+
+  static String? _$attacker(DefenceBoard v) => v.attacker;
+  static const Field<DefenceBoard, String> _f$attacker = Field(
+    'attacker',
+    _$attacker,
+  );
+  static List<DefenceConnection> _$connections(DefenceBoard v) => v.connections;
+  static const Field<DefenceBoard, List<DefenceConnection>> _f$connections =
+      Field('connections', _$connections);
+  static List<RejectionReason> _$reasons(DefenceBoard v) => v.reasons;
+  static const Field<DefenceBoard, List<RejectionReason>> _f$reasons = Field(
+    'reasons',
+    _$reasons,
+  );
+
+  @override
+  final MappableFields<DefenceBoard> fields = const {
+    #attacker: _f$attacker,
+    #connections: _f$connections,
+    #reasons: _f$reasons,
+  };
+
+  @override
+  final String discriminatorKey = 'type';
+  @override
+  final dynamic discriminatorValue = 'defence';
+  @override
+  late final ClassMapperBase superMapper =
+      SideTaskBoardMapper.ensureInitialized();
+
+  static DefenceBoard _instantiate(DecodingData data) {
+    return DefenceBoard(
+      attacker: data.dec(_f$attacker),
+      connections: data.dec(_f$connections),
+      reasons: data.dec(_f$reasons),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static DefenceBoard fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<DefenceBoard>(map);
+  }
+
+  static DefenceBoard fromJson(String json) {
+    return ensureInitialized().decodeJson<DefenceBoard>(json);
+  }
+}
+
+mixin DefenceBoardMappable {
+  String toJson() {
+    return DefenceBoardMapper.ensureInitialized().encodeJson<DefenceBoard>(
+      this as DefenceBoard,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return DefenceBoardMapper.ensureInitialized().encodeMap<DefenceBoard>(
+      this as DefenceBoard,
+    );
+  }
+
+  DefenceBoardCopyWith<DefenceBoard, DefenceBoard, DefenceBoard> get copyWith =>
+      _DefenceBoardCopyWithImpl<DefenceBoard, DefenceBoard>(
+        this as DefenceBoard,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return DefenceBoardMapper.ensureInitialized().stringifyValue(
+      this as DefenceBoard,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return DefenceBoardMapper.ensureInitialized().equalsValue(
+      this as DefenceBoard,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return DefenceBoardMapper.ensureInitialized().hashValue(
+      this as DefenceBoard,
+    );
+  }
+}
+
+extension DefenceBoardValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, DefenceBoard, $Out> {
+  DefenceBoardCopyWith<$R, DefenceBoard, $Out> get $asDefenceBoard =>
+      $base.as((v, t, t2) => _DefenceBoardCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class DefenceBoardCopyWith<$R, $In extends DefenceBoard, $Out>
+    implements SideTaskBoardCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    DefenceConnection,
+    DefenceConnectionCopyWith<$R, DefenceConnection, DefenceConnection>
+  >
+  get connections;
+  ListCopyWith<
+    $R,
+    RejectionReason,
+    ObjectCopyWith<$R, RejectionReason, RejectionReason>
+  >
+  get reasons;
+  @override
+  $R call({
+    String? attacker,
+    List<DefenceConnection>? connections,
+    List<RejectionReason>? reasons,
+  });
+  DefenceBoardCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _DefenceBoardCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, DefenceBoard, $Out>
+    implements DefenceBoardCopyWith<$R, DefenceBoard, $Out> {
+  _DefenceBoardCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<DefenceBoard> $mapper =
+      DefenceBoardMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    DefenceConnection,
+    DefenceConnectionCopyWith<$R, DefenceConnection, DefenceConnection>
+  >
+  get connections => ListCopyWith(
+    $value.connections,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(connections: v),
+  );
+  @override
+  ListCopyWith<
+    $R,
+    RejectionReason,
+    ObjectCopyWith<$R, RejectionReason, RejectionReason>
+  >
+  get reasons => ListCopyWith(
+    $value.reasons,
+    (v, t) => ObjectCopyWith(v, $identity, t),
+    (v) => call(reasons: v),
+  );
+  @override
+  $R call({
+    Object? attacker = $none,
+    List<DefenceConnection>? connections,
+    List<RejectionReason>? reasons,
+  }) => $apply(
+    FieldCopyWithData({
+      if (attacker != $none) #attacker: attacker,
+      if (connections != null) #connections: connections,
+      if (reasons != null) #reasons: reasons,
+    }),
+  );
+  @override
+  DefenceBoard $make(CopyWithData data) => DefenceBoard(
+    attacker: data.get(#attacker, or: $value.attacker),
+    connections: data.get(#connections, or: $value.connections),
+    reasons: data.get(#reasons, or: $value.reasons),
+  );
+
+  @override
+  DefenceBoardCopyWith<$R2, DefenceBoard, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _DefenceBoardCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class DefenceConnectionMapper extends ClassMapperBase<DefenceConnection> {
+  DefenceConnectionMapper._();
+
+  static DefenceConnectionMapper? _instance;
+  static DefenceConnectionMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DefenceConnectionMapper._());
+      CertificateDetailsMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'DefenceConnection';
+
+  static String _$target(DefenceConnection v) => v.target;
+  static const Field<DefenceConnection, String> _f$target = Field(
+    'target',
+    _$target,
+  );
+  static List<CertificateDetails> _$chain(DefenceConnection v) => v.chain;
+  static const Field<DefenceConnection, List<CertificateDetails>> _f$chain =
+      Field('chain', _$chain);
+
+  @override
+  final MappableFields<DefenceConnection> fields = const {
+    #target: _f$target,
+    #chain: _f$chain,
+  };
+
+  static DefenceConnection _instantiate(DecodingData data) {
+    return DefenceConnection(
+      target: data.dec(_f$target),
+      chain: data.dec(_f$chain),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static DefenceConnection fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<DefenceConnection>(map);
+  }
+
+  static DefenceConnection fromJson(String json) {
+    return ensureInitialized().decodeJson<DefenceConnection>(json);
+  }
+}
+
+mixin DefenceConnectionMappable {
+  String toJson() {
+    return DefenceConnectionMapper.ensureInitialized()
+        .encodeJson<DefenceConnection>(this as DefenceConnection);
+  }
+
+  Map<String, dynamic> toMap() {
+    return DefenceConnectionMapper.ensureInitialized()
+        .encodeMap<DefenceConnection>(this as DefenceConnection);
+  }
+
+  DefenceConnectionCopyWith<
+    DefenceConnection,
+    DefenceConnection,
+    DefenceConnection
+  >
+  get copyWith =>
+      _DefenceConnectionCopyWithImpl<DefenceConnection, DefenceConnection>(
+        this as DefenceConnection,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return DefenceConnectionMapper.ensureInitialized().stringifyValue(
+      this as DefenceConnection,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return DefenceConnectionMapper.ensureInitialized().equalsValue(
+      this as DefenceConnection,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return DefenceConnectionMapper.ensureInitialized().hashValue(
+      this as DefenceConnection,
+    );
+  }
+}
+
+extension DefenceConnectionValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, DefenceConnection, $Out> {
+  DefenceConnectionCopyWith<$R, DefenceConnection, $Out>
+  get $asDefenceConnection => $base.as(
+    (v, t, t2) => _DefenceConnectionCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class DefenceConnectionCopyWith<
+  $R,
+  $In extends DefenceConnection,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    CertificateDetails,
+    CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>
+  >
+  get chain;
+  $R call({String? target, List<CertificateDetails>? chain});
+  DefenceConnectionCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _DefenceConnectionCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, DefenceConnection, $Out>
+    implements DefenceConnectionCopyWith<$R, DefenceConnection, $Out> {
+  _DefenceConnectionCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<DefenceConnection> $mapper =
+      DefenceConnectionMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    CertificateDetails,
+    CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>
+  >
+  get chain => ListCopyWith(
+    $value.chain,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(chain: v),
+  );
+  @override
+  $R call({String? target, List<CertificateDetails>? chain}) => $apply(
+    FieldCopyWithData({
+      if (target != null) #target: target,
+      if (chain != null) #chain: chain,
+    }),
+  );
+  @override
+  DefenceConnection $make(CopyWithData data) => DefenceConnection(
+    target: data.get(#target, or: $value.target),
+    chain: data.get(#chain, or: $value.chain),
+  );
+
+  @override
+  DefenceConnectionCopyWith<$R2, DefenceConnection, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _DefenceConnectionCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
 class SideTaskChoiceRequestMapper
     extends ClassMapperBase<SideTaskChoiceRequest> {
   SideTaskChoiceRequestMapper._();
@@ -2568,5 +4588,265 @@ class _SideTaskCheckResultCopyWithImpl<$R, $Out>
   SideTaskCheckResultCopyWith<$R2, SideTaskCheckResult, $Out2>
   $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
       _SideTaskCheckResultCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class SideTaskChecksumRequestMapper
+    extends ClassMapperBase<SideTaskChecksumRequest> {
+  SideTaskChecksumRequestMapper._();
+
+  static SideTaskChecksumRequestMapper? _instance;
+  static SideTaskChecksumRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(
+        _instance = SideTaskChecksumRequestMapper._(),
+      );
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'SideTaskChecksumRequest';
+
+  static String _$id(SideTaskChecksumRequest v) => v.id;
+  static const Field<SideTaskChecksumRequest, String> _f$id = Field('id', _$id);
+  static int? _$content(SideTaskChecksumRequest v) => v.content;
+  static const Field<SideTaskChecksumRequest, int> _f$content = Field(
+    'content',
+    _$content,
+  );
+
+  @override
+  final MappableFields<SideTaskChecksumRequest> fields = const {
+    #id: _f$id,
+    #content: _f$content,
+  };
+
+  static SideTaskChecksumRequest _instantiate(DecodingData data) {
+    return SideTaskChecksumRequest(
+      id: data.dec(_f$id),
+      content: data.dec(_f$content),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static SideTaskChecksumRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<SideTaskChecksumRequest>(map);
+  }
+
+  static SideTaskChecksumRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<SideTaskChecksumRequest>(json);
+  }
+}
+
+mixin SideTaskChecksumRequestMappable {
+  String toJson() {
+    return SideTaskChecksumRequestMapper.ensureInitialized()
+        .encodeJson<SideTaskChecksumRequest>(this as SideTaskChecksumRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return SideTaskChecksumRequestMapper.ensureInitialized()
+        .encodeMap<SideTaskChecksumRequest>(this as SideTaskChecksumRequest);
+  }
+
+  SideTaskChecksumRequestCopyWith<
+    SideTaskChecksumRequest,
+    SideTaskChecksumRequest,
+    SideTaskChecksumRequest
+  >
+  get copyWith =>
+      _SideTaskChecksumRequestCopyWithImpl<
+        SideTaskChecksumRequest,
+        SideTaskChecksumRequest
+      >(this as SideTaskChecksumRequest, $identity, $identity);
+  @override
+  String toString() {
+    return SideTaskChecksumRequestMapper.ensureInitialized().stringifyValue(
+      this as SideTaskChecksumRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return SideTaskChecksumRequestMapper.ensureInitialized().equalsValue(
+      this as SideTaskChecksumRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return SideTaskChecksumRequestMapper.ensureInitialized().hashValue(
+      this as SideTaskChecksumRequest,
+    );
+  }
+}
+
+extension SideTaskChecksumRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, SideTaskChecksumRequest, $Out> {
+  SideTaskChecksumRequestCopyWith<$R, SideTaskChecksumRequest, $Out>
+  get $asSideTaskChecksumRequest => $base.as(
+    (v, t, t2) => _SideTaskChecksumRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class SideTaskChecksumRequestCopyWith<
+  $R,
+  $In extends SideTaskChecksumRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? id, int? content});
+  SideTaskChecksumRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _SideTaskChecksumRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, SideTaskChecksumRequest, $Out>
+    implements
+        SideTaskChecksumRequestCopyWith<$R, SideTaskChecksumRequest, $Out> {
+  _SideTaskChecksumRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<SideTaskChecksumRequest> $mapper =
+      SideTaskChecksumRequestMapper.ensureInitialized();
+  @override
+  $R call({String? id, Object? content = $none}) => $apply(
+    FieldCopyWithData({
+      if (id != null) #id: id,
+      if (content != $none) #content: content,
+    }),
+  );
+  @override
+  SideTaskChecksumRequest $make(CopyWithData data) => SideTaskChecksumRequest(
+    id: data.get(#id, or: $value.id),
+    content: data.get(#content, or: $value.content),
+  );
+
+  @override
+  SideTaskChecksumRequestCopyWith<$R2, SideTaskChecksumRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _SideTaskChecksumRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class SideTaskChecksumMapper extends ClassMapperBase<SideTaskChecksum> {
+  SideTaskChecksumMapper._();
+
+  static SideTaskChecksumMapper? _instance;
+  static SideTaskChecksumMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = SideTaskChecksumMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'SideTaskChecksum';
+
+  static String _$checksum(SideTaskChecksum v) => v.checksum;
+  static const Field<SideTaskChecksum, String> _f$checksum = Field(
+    'checksum',
+    _$checksum,
+  );
+
+  @override
+  final MappableFields<SideTaskChecksum> fields = const {
+    #checksum: _f$checksum,
+  };
+
+  static SideTaskChecksum _instantiate(DecodingData data) {
+    return SideTaskChecksum(data.dec(_f$checksum));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static SideTaskChecksum fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<SideTaskChecksum>(map);
+  }
+
+  static SideTaskChecksum fromJson(String json) {
+    return ensureInitialized().decodeJson<SideTaskChecksum>(json);
+  }
+}
+
+mixin SideTaskChecksumMappable {
+  String toJson() {
+    return SideTaskChecksumMapper.ensureInitialized()
+        .encodeJson<SideTaskChecksum>(this as SideTaskChecksum);
+  }
+
+  Map<String, dynamic> toMap() {
+    return SideTaskChecksumMapper.ensureInitialized()
+        .encodeMap<SideTaskChecksum>(this as SideTaskChecksum);
+  }
+
+  SideTaskChecksumCopyWith<SideTaskChecksum, SideTaskChecksum, SideTaskChecksum>
+  get copyWith =>
+      _SideTaskChecksumCopyWithImpl<SideTaskChecksum, SideTaskChecksum>(
+        this as SideTaskChecksum,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return SideTaskChecksumMapper.ensureInitialized().stringifyValue(
+      this as SideTaskChecksum,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return SideTaskChecksumMapper.ensureInitialized().equalsValue(
+      this as SideTaskChecksum,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return SideTaskChecksumMapper.ensureInitialized().hashValue(
+      this as SideTaskChecksum,
+    );
+  }
+}
+
+extension SideTaskChecksumValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, SideTaskChecksum, $Out> {
+  SideTaskChecksumCopyWith<$R, SideTaskChecksum, $Out>
+  get $asSideTaskChecksum =>
+      $base.as((v, t, t2) => _SideTaskChecksumCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class SideTaskChecksumCopyWith<$R, $In extends SideTaskChecksum, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? checksum});
+  SideTaskChecksumCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _SideTaskChecksumCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, SideTaskChecksum, $Out>
+    implements SideTaskChecksumCopyWith<$R, SideTaskChecksum, $Out> {
+  _SideTaskChecksumCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<SideTaskChecksum> $mapper =
+      SideTaskChecksumMapper.ensureInitialized();
+  @override
+  $R call({String? checksum}) =>
+      $apply(FieldCopyWithData({if (checksum != null) #checksum: checksum}));
+  @override
+  SideTaskChecksum $make(CopyWithData data) =>
+      SideTaskChecksum(data.get(#checksum, or: $value.checksum));
+
+  @override
+  SideTaskChecksumCopyWith<$R2, SideTaskChecksum, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _SideTaskChecksumCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 

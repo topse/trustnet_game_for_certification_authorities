@@ -1,6 +1,7 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
 import 'certificate.dart';
+import 'desk.dart';
 import 'duration_mapper.dart';
 import 'settlement.dart';
 
@@ -15,11 +16,16 @@ enum SideTaskKind {
   templateBuild,
   nameBlitz,
   revocationTimeline,
+  findOriginal,
+  blastRadius,
+
+  /// Only in the mode [SideTaskMode.duel].
+  breakIn,
 }
 
 /// Whether and how the companies get side tasks.
 @MappableEnum()
-enum SideTaskMode { off, single }
+enum SideTaskMode { off, single, duel }
 
 @MappableEnum()
 enum SideTaskState {
@@ -48,9 +54,10 @@ class SideTaskView with SideTaskViewMappable {
     required this.state,
     required this.remaining,
     required this.resolution,
+    this.duel,
   });
 
-  /// Random; nothing can be read from it.
+  /// Random; nothing can be read from it. Each part of a break-in has its own.
   final String id;
   final SideTaskKind kind;
 
@@ -77,8 +84,59 @@ class SideTaskView with SideTaskViewMappable {
   /// Null as long as the task is open.
   final SideTaskResolution? resolution;
 
+  /// Null for a company that plays on its own.
+  final Duel? duel;
+
   /// Whether it can be handed in.
   bool get complete => !answer.contains(null);
+}
+
+/// What a company learns of the others in its duel (Spielregeln §14.6). Whether
+/// they were right stays hidden until its own task is closed.
+@MappableClass()
+class Duel with DuelMappable {
+  const Duel({
+    required this.opponents,
+    required this.bonus,
+    required this.outcome,
+    required this.winner,
+  });
+
+  /// One, or two in a group of three.
+  final List<DuelOpponent> opponents;
+
+  /// The points for winning, on top of those for solving.
+  final int bonus;
+
+  /// Null while the company's own task is open, and always in a break-in,
+  /// where [BreakInReport] says it.
+  final DuelOutcome? outcome;
+
+  /// The company that won, if it was another one.
+  final String? winner;
+}
+
+@MappableClass()
+class DuelOpponent with DuelOpponentMappable {
+  const DuelOpponent({required this.name, required this.finished});
+
+  final String name;
+
+  /// Has handed in, left it alone or run out of time; in the first part of a
+  /// break-in: has chosen its attack.
+  final bool finished;
+}
+
+@MappableEnum()
+enum DuelOutcome {
+  won,
+  lost,
+
+  /// Nobody has been right so far, but somebody can still be.
+  undecided,
+
+  /// Nobody was right.
+  noWinner,
 }
 
 /// The solution. It leaves the server only when nothing can be handed in any
@@ -91,6 +149,7 @@ class SideTaskResolution with SideTaskResolutionMappable {
     required this.notes,
     required this.explanation,
     this.chain,
+    this.breakIn,
   });
 
   /// What the task has brought.
@@ -108,9 +167,55 @@ class SideTaskResolution with SideTaskResolutionMappable {
   /// Only for [SideTaskKind.chainPuzzle].
   final ChainPicture? chain;
 
+  /// Only for [SideTaskKind.breakIn].
+  final BreakInReport? breakIn;
+
   /// Whether the choice in this [row] was wrong.
   bool wrong(List<int?> answer, int row) =>
       solution[row] != null && answer[row] != solution[row];
+}
+
+/// Both sides of a break-in for one company (Spielregeln §14.7).
+@MappableClass()
+class BreakInReport with BreakInReportMappable {
+  const BreakInReport({
+    required this.ownAttack,
+    required this.attack,
+    required this.repelled,
+    required this.chain,
+  });
+
+  /// Null for a company that only defended itself.
+  final OwnAttack? ownAttack;
+
+  /// The short name of the attack against this company; in German.
+  final String attack;
+
+  /// Whether the company has repelled it; otherwise it was breached. Null if
+  /// the round has ended before either.
+  final bool? repelled;
+
+  /// Of the forged connection request.
+  final ChainPicture chain;
+}
+
+@MappableClass()
+class OwnAttack with OwnAttackMappable {
+  const OwnAttack({
+    required this.target,
+    required this.attack,
+    required this.gotThrough,
+  });
+
+  /// The name of the company that was attacked.
+  final String target;
+
+  /// The short name; in German.
+  final String attack;
+
+  /// Null while the other company is still defending itself, and for good if
+  /// the round has ended before it was done.
+  final bool? gotThrough;
 }
 
 /// What a side task is worked on with.
@@ -210,6 +315,120 @@ class TimelineEvent with TimelineEventMappable {
   final String text;
 }
 
+/// One row; the choices are the [contents], of which one was signed.
+@MappableClass(discriminatorValue: 'original')
+class OriginalBoard extends SideTaskBoard with OriginalBoardMappable {
+  const OriginalBoard({
+    required this.issuer,
+    required this.signature,
+    required this.contents,
+  });
+
+  /// The name of the CA whose key opens the signature.
+  final String issuer;
+
+  /// In hexadecimal.
+  final String signature;
+  final List<SignedContent> contents;
+}
+
+/// What a certificate says, as far as a signature covers it.
+@MappableClass()
+class SignedContent with SignedContentMappable {
+  const SignedContent({required this.fields});
+
+  final List<ContentField> fields;
+}
+
+@MappableClass()
+class ContentField with ContentFieldMappable {
+  const ContentField({required this.label, required this.value});
+
+  /// In German.
+  final String label;
+  final String value;
+}
+
+/// The rows are the [nodes]; the choices are "still to be trusted" (0) and "no
+/// longer to be trusted" (1). All start with 0.
+@MappableClass(discriminatorValue: 'tree')
+class TreeBoard extends SideTaskBoard with TreeBoardMappable {
+  const TreeBoard({required this.incident, required this.nodes});
+
+  /// What has happened; in German.
+  final String incident;
+
+  /// Each comes after its parent; the first is the root.
+  final List<TreeNode> nodes;
+}
+
+@MappableClass()
+class TreeNode with TreeNodeMappable {
+  const TreeNode({required this.name, required this.parent});
+
+  final String name;
+
+  /// Its index among the nodes, null for the root.
+  final int? parent;
+}
+
+/// The first part of a break-in. Two rows: the choices are the [attacks] and
+/// the [positions].
+@MappableClass(discriminatorValue: 'attack')
+class AttackBoard extends SideTaskBoard with AttackBoardMappable {
+  const AttackBoard({
+    required this.target,
+    required this.attacks,
+    required this.positions,
+  });
+
+  /// The name of the company to attack.
+  final String target;
+  final List<BreakInAttack> attacks;
+
+  /// How many places there are to hide the attack in.
+  final int positions;
+}
+
+@MappableClass()
+class BreakInAttack with BreakInAttackMappable {
+  const BreakInAttack({required this.name, required this.appearance});
+
+  /// The short name; in German.
+  final String name;
+
+  /// What the other side gets to see; in German.
+  final String appearance;
+}
+
+/// The second part of a break-in. Two rows: the choices are the [connections],
+/// of which one is forged, and the [reasons].
+@MappableClass(discriminatorValue: 'defence')
+class DefenceBoard extends SideTaskBoard with DefenceBoardMappable {
+  const DefenceBoard({
+    required this.attacker,
+    required this.connections,
+    required this.reasons,
+  });
+
+  /// The name of the attacking company; null if the server attacks.
+  final String? attacker;
+  final List<DefenceConnection> connections;
+
+  /// Those introduced so far.
+  final List<RejectionReason> reasons;
+}
+
+@MappableClass()
+class DefenceConnection with DefenceConnectionMappable {
+  const DefenceConnection({required this.target, required this.chain});
+
+  final String target;
+
+  /// What was sent along, the certificate of the target first.
+  final List<CertificateDetails> chain;
+}
+
 /// Enters one choice into the company's answer. Row by row, so that two devices
 /// do not overwrite each other's work.
 @MappableClass()
@@ -247,8 +466,9 @@ class DismissSideTaskRequest with DismissSideTaskRequestMappable {
   final String id;
 }
 
-/// Checks a signature on a [ChainBoard]; both certificates are named by their
-/// fingerprints.
+/// Checks a signature on a [ChainBoard] or a [DefenceBoard]. Both certificates
+/// are named by their fingerprints; that of the key is from the board or, on a
+/// [DefenceBoard], also from the directory.
 @MappableClass()
 class SideTaskCheckRequest with SideTaskCheckRequestMappable {
   const SideTaskCheckRequest({
@@ -267,4 +487,24 @@ class SideTaskCheckResult with SideTaskCheckResultMappable {
   const SideTaskCheckResult({required this.matches});
 
   final bool matches;
+}
+
+/// Computes the checksum of one content of an [OriginalBoard], or opens its
+/// signature.
+@MappableClass()
+class SideTaskChecksumRequest with SideTaskChecksumRequestMappable {
+  const SideTaskChecksumRequest({required this.id, required this.content});
+
+  final String id;
+
+  /// The index of the content; null for the checksum in the signature.
+  final int? content;
+}
+
+@MappableClass()
+class SideTaskChecksum with SideTaskChecksumMappable {
+  const SideTaskChecksum(this.checksum);
+
+  /// In hexadecimal.
+  final String checksum;
 }

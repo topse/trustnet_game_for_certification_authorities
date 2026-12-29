@@ -42,6 +42,8 @@ Map<String, Object?> configToMap(GameConfig config) {
       'latest': sideTasks.latest.inMicroseconds,
       'deadline': sideTasks.deadline.inMicroseconds,
       'namesNeeded': sideTasks.namesNeeded,
+      'breakInChoice': sideTasks.breakInChoice.inMicroseconds,
+      'breakInDefence': sideTasks.breakInDefence.inMicroseconds,
     },
     'points': {
       'issuedCorrectly': points.issuedCorrectly,
@@ -65,6 +67,7 @@ Map<String, Object?> configToMap(GameConfig config) {
       'hint2': points.hint2,
       'hint3': points.hint3,
       'sideTaskSolved': points.sideTaskSolved,
+      'duelWon': points.duelWon,
     },
     'trust': {
       'start': trust.start,
@@ -129,6 +132,8 @@ GameConfig configFromMap(Map<String, Object?> config) {
       latest: sideTasks._duration('latest'),
       deadline: sideTasks._duration('deadline'),
       namesNeeded: sideTasks._number('namesNeeded'),
+      breakInChoice: sideTasks._duration('breakInChoice'),
+      breakInDefence: sideTasks._duration('breakInDefence'),
     ),
     points: PointValues(
       issuedCorrectly: points._number('issuedCorrectly'),
@@ -152,6 +157,7 @@ GameConfig configFromMap(Map<String, Object?> config) {
       hint2: points._number('hint2'),
       hint3: points._number('hint3'),
       sideTaskSolved: points._number('sideTaskSolved'),
+      duelWon: points._number('duelWon'),
     ),
     trust: TrustValues(
       start: trust._number('start'),

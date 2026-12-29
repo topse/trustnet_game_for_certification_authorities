@@ -122,6 +122,10 @@ Handler trustnetHandler({
         service.checkSideTaskSignature(_token(request), body).toJson(),
       );
     })
+    ..post(ApiPaths.sideTaskChecksum, (Request request) async {
+      final body = await _read(request, SideTaskChecksumRequestMapper.fromJson);
+      return _json(service.sideTaskChecksum(_token(request), body).toJson());
+    })
     ..post(ApiPaths.confirmBriefings, (Request request) async {
       final body = await _read(request, ConfirmBriefingsRequestMapper.fromJson);
       return _json(

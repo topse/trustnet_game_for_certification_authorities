@@ -242,7 +242,7 @@ Gemeinsamer Rahmen für alle Arten:
 - Schaltflächen **„Abgeben"** (erst aktiv, wenn alles ausgefüllt ist; mit dem Vermerk „nur eine Abgabe") und **„Liegen lassen"**.
 - Nach der Abgabe: „Gelöst – +10 Punkte" oder „Nicht gelöst", darunter die richtige Lösung in derselben Arbeitsfläche (falsche Stellen markiert), der Erklärtext und „Schließen". Die Karte am Firmenpult bleibt mit dem Ergebnis bis zum Rundenende stehen; jedes Gerät schließt sie für sich.
 - Der Stand der Arbeitsfläche gilt für die Firma: Was ein Gerät einträgt, sieht das andere.
-- Im Duell ([`Spielregeln.md`](Spielregeln.md) §14.6) steht im Kopf zusätzlich „Duell gegen <Firma>" und deren Stand: „arbeitet noch" oder „hat abgegeben". Die Karte am Firmenpult trägt den Zusatz „Duell gegen <Firma>". Nach der Abgabe steht über der Auflösung das Ergebnis des Duells.
+- Im Duell ([`Spielregeln.md`](Spielregeln.md) §14.6) steht im Kopf zusätzlich „Duell gegen <Firma>" und deren Stand: „arbeitet noch" oder „ist fertig" (beim Wählen des Angriffs „wählt noch"). Die Karte am Firmenpult trägt den Zusatz „Duell gegen <Firma>". Nach der Abgabe steht über der Auflösung das Ergebnis des Duells.
 
 | Art | Arbeitsfläche |
 |---|---|

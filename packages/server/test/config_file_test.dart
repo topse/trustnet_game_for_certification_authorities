@@ -64,6 +64,8 @@ sideTasks:
   latestMinutes: 53
   deadlineMinutes: 54
   namesNeeded: 1
+  breakInChoiceSeconds: 48
+  breakInDefenceSeconds: 49
 points:
   issuedCorrectly: 21
   issuedFaulty: -11
@@ -86,6 +88,7 @@ points:
   hint2: -7
   hint3: -9
   sideTaskSolved: 47
+  duelWon: 55
 trust:
   start: 99
   recovery: 18
@@ -126,6 +129,8 @@ List<Object> _values(GameConfig c) => [
   c.sideTasks.latest,
   c.sideTasks.deadline,
   c.sideTasks.namesNeeded,
+  c.sideTasks.breakInChoice,
+  c.sideTasks.breakInDefence,
   c.points.issuedCorrectly,
   c.points.issuedFaulty,
   c.points.refusedRightReason,
@@ -147,6 +152,7 @@ List<Object> _values(GameConfig c) => [
   c.points.hint2,
   c.points.hint3,
   c.points.sideTaskSolved,
+  c.points.duelWon,
   c.trust.start,
   c.trust.recovery,
   c.trust.afterOutage,
@@ -222,6 +228,8 @@ void main() {
       const Duration(minutes: 53),
       const Duration(minutes: 54),
       1,
+      const Duration(seconds: 48),
+      const Duration(seconds: 49),
       21,
       -11,
       34,
@@ -243,6 +251,7 @@ void main() {
       -7,
       -9,
       47,
+      55,
       99,
       18,
       51,
@@ -390,9 +399,9 @@ void main() {
     ('a round too short', 'roundDurationMinutes: 4\n', '1', 'mindestens 5'),
     (
       'a way of side tasks there is none of',
-      'sideTasks:\n  mode: duel\n',
+      'sideTasks:\n  mode: beide\n',
       '2',
-      'sideTasks.mode“ erwartet off oder single',
+      'sideTasks.mode“ erwartet off, single oder duel',
     ),
     (
       'a latest side task before the earliest',
@@ -418,6 +427,12 @@ void main() {
       'sideTasks:\n  namesNeeded: 9\n',
       '2',
       'sideTasks.namesNeeded“ darf höchstens 8 sein',
+    ),
+    (
+      'too little time to break in',
+      'sideTasks:\n  breakInDefenceSeconds: 5\n',
+      '2',
+      'sideTasks.breakInDefenceSeconds“ muss mindestens 10 sein',
     ),
     ('a hint that pays', 'points:\n  hint2: 1\n', '2', 'points.hint2'),
     (

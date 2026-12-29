@@ -111,6 +111,8 @@ class SideTaskRules {
     this.latest = const Duration(minutes: 7),
     this.deadline = const Duration(minutes: 3),
     this.namesNeeded = 7,
+    this.breakInChoice = const Duration(seconds: 40),
+    this.breakInDefence = const Duration(seconds: 90),
   });
 
   /// What the facilitator finds set at first.
@@ -125,13 +127,18 @@ class SideTaskRules {
   /// How many of the eight pairs of the name blitz have to be right.
   final int namesNeeded;
 
-  /// When it comes in a round of this [length]: in a short one earlier, so that
-  /// the deadline still lies in it.
-  TimeWindow window(Duration length) => TimeWindow.fitting(
-    earliest: earliest,
-    latest: latest,
-    limit: length - deadline,
-  );
+  /// The deadlines of the two parts of a break-in.
+  final Duration breakInChoice;
+  final Duration breakInDefence;
+
+  /// When one that takes up to [needed] comes in a round of this [length]: in a
+  /// short one earlier, so that the deadline still lies in it.
+  TimeWindow window(Duration length, {required Duration needed}) =>
+      TimeWindow.fitting(
+        earliest: earliest,
+        latest: latest,
+        limit: length - needed,
+      );
 }
 
 /// The time after the start of a round in which something comes.
@@ -237,6 +244,7 @@ class PointValues {
     this.hint2 = -4,
     this.hint3 = -8,
     this.sideTaskSolved = 10,
+    this.duelWon = 5,
   });
 
   final int issuedCorrectly;
@@ -272,6 +280,9 @@ class PointValues {
   final int hint3;
 
   final int sideTaskSolved;
+
+  /// On top of [sideTaskSolved]; in a break-in for getting through.
+  final int duelWon;
 }
 
 /// The network's trust and what it loses (Game_Design §8.1, Spielregeln §9).

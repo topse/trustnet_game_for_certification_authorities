@@ -74,7 +74,8 @@ revocation:
 
 # Sonderaufträge
 sideTasks:
-  # off (aus) oder single (jede Firma für sich); im Leitstand änderbar
+  # off (aus), single (jede Firma für sich) oder duel (ausgeloste Firmen
+  # gegeneinander); im Leitstand änderbar
   mode: single
   # Zwischen diesen beiden Zeitpunkten nach Rundenbeginn kommt der Sonderauftrag.
   # Der spätere muss mit der Frist in die Runde passen. Alle Minuten hier:
@@ -85,6 +86,10 @@ sideTasks:
   deadlineMinutes: 3
   # Nötige richtige Antworten von 8 beim Namen-Blitz
   namesNeeded: 7
+  # Fristen des Einbruchsversuchs, nur im Duell: Angriff wählen und danach
+  # abwehren. Beide 10 bis 600 Sekunden.
+  breakInChoiceSeconds: 40
+  breakInDefenceSeconds: 90
 
 # Punkte der Firmen
 points:
@@ -109,6 +114,7 @@ points:
   hint2: -4                 # zweiter Hinweis
   hint3: -8                 # dritter Hinweis
   sideTaskSolved: 10        # Sonderauftrag gelöst
+  duelWon: 5                # Duell gewonnen, zusätzlich
 
 # Netzvertrauen
 trust:

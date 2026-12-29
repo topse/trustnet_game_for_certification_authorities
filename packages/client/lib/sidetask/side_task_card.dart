@@ -3,6 +3,7 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../theme/theme.dart';
+import 'duel_view.dart';
 import 'side_task_frame.dart';
 import 'side_task_model.dart';
 import 'side_task_texts.dart';
@@ -41,6 +42,9 @@ class _SideTaskCardState extends State<SideTaskCard> {
   Widget build(BuildContext context) {
     final task = widget.task;
     final open = task.state == SideTaskState.open;
+    final launched = widget.model.launched;
+    final defend = open && task.board is DefenceBoard;
+    final duel = task.duel;
     final card = Pressable(
       onPressed: widget.model.open,
       focusNode: _focus,
@@ -56,8 +60,12 @@ class _SideTaskCardState extends State<SideTaskCard> {
             ? Palette.paper
             : Palette.surface,
         padding: const EdgeInsets.all(8),
-        child: open
-            ? Wrap(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (defend) const Heading(SideTaskTexts.defendNow),
+            if (open)
+              Wrap(
                 alignment: WrapAlignment.spaceBetween,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 12,
@@ -66,16 +74,25 @@ class _SideTaskCardState extends State<SideTaskCard> {
                     SideTaskTexts.card(task.title, task.reward),
                     style: AppText.of(context).button,
                   ),
+                  if (launched) const Text(SideTaskTexts.launched),
                   _TimeLeft(widget.model),
                 ],
               )
-            : Text(
-                SideTaskTexts.doneLine(
-                  task.title,
-                  task.state,
-                  task.resolution?.points ?? 0,
-                ),
+            else
+              Text(
+                launched
+                    ? SideTaskTexts.launchedLine(task.title)
+                    : SideTaskTexts.doneLine(
+                        task.title,
+                        task.state,
+                        task.reward,
+                      ),
               ),
+            if (duel != null)
+              Text(SideTaskTexts.duelAgainst(duel.opponentNames)),
+            if (task.duelResult case final result?) Text(result),
+          ],
+        ),
       ),
     );
     return open ? SideTaskFrame(child: card) : card;

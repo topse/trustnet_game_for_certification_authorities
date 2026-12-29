@@ -1,10 +1,15 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:trustnet_shared/trustnet_shared.dart'
-    show SideTaskBoard, SideTaskKind;
+    show RejectionReason, SideTaskBoard, SideTaskKind, SignedContent;
 
+import '../catalog/attacks.dart';
 import '../game/authorities.dart';
+import '../game/break_in_connections.dart';
 import '../game/company.dart';
+import '../game/gate.dart';
+import '../game/gate_judgement.dart';
 import '../pki/pki.dart';
 
 /// What a side task is built from.
@@ -14,6 +19,8 @@ class SideTaskContext {
     required this.authorities,
     required this.now,
     required this.random,
+    required this.round,
+    required this.connections,
     required this.namesNeeded,
   });
 
@@ -22,6 +29,12 @@ class SideTaskContext {
   final Authorities authorities;
   final DateTime now;
   final Random random;
+
+  /// The number of the running round.
+  final int round;
+
+  /// Builds what a break-in is defended against.
+  final BreakInConnections connections;
 
   /// How many of the eight pairs of the name blitz have to be right.
   final int namesNeeded;
@@ -38,6 +51,7 @@ abstract interface class SideTaskType {
   /// In German.
   String get title;
 
+  /// For a company that plays on its own or, in a duel, for the whole group.
   SideTaskInstance build(SideTaskContext context);
 }
 
@@ -52,6 +66,7 @@ class SideTaskInstance {
     required this.notes,
     required this.explanation,
     this.needed,
+    this.alsoRight = const {},
   });
 
   /// What is to be done; in German.
@@ -59,7 +74,7 @@ class SideTaskInstance {
   final InstanceBoard board;
 
   /// How many choices each row has.
-  final int choices;
+  final List<int> choices;
 
   /// The answer before anyone has worked on it, one entry for each row.
   final List<int?> start;
@@ -73,6 +88,9 @@ class SideTaskInstance {
   /// In German.
   final String explanation;
 
+  /// By row, what is as right as the [solution].
+  final Map<int, Set<int>> alsoRight;
+
   /// How many rows with a solution have to be right; null for all.
   final int? needed;
 
@@ -82,10 +100,19 @@ class SideTaskInstance {
     for (final (row, choice) in solution.indexed) {
       if (choice == null) continue;
       asked++;
-      if (answer[row] == choice) right++;
+      if (_rightIn(row, answer[row])) right++;
     }
     return right >= (needed ?? asked);
   }
+
+  bool _rightIn(int row, int? choice) =>
+      choice == solution[row] || (alsoRight[row]?.contains(choice) ?? false);
+
+  /// The [solution] with the choices of the [answer] where they are as right.
+  List<int?> solutionFor(List<int?> answer) => [
+    for (final (row, choice) in solution.indexed)
+      choice != null && _rightIn(row, answer[row]) ? answer[row] : choice,
+  ];
 }
 
 /// What the company sees of an instance.
@@ -105,4 +132,57 @@ class ChainCards extends InstanceBoard {
 
   final Certificate certificate;
   final List<Certificate> cards;
+}
+
+/// One row; the choices are the [contents], of which the [issuer] has signed
+/// one.
+class SignedContents extends InstanceBoard {
+  const SignedContents({
+    required this.issuer,
+    required this.signature,
+    required this.signedChecksum,
+    required this.contents,
+  });
+
+  final Certificate issuer;
+  final Uint8List signature;
+
+  /// The one in the [signature].
+  final Uint8List signedChecksum;
+  final List<({SignedContent content, Uint8List checksum})> contents;
+}
+
+/// The first part of a break-in. Two rows: the choices are the [attacks] and
+/// the [positions].
+class AttackChoices extends InstanceBoard {
+  const AttackChoices({
+    required this.target,
+    required this.attacks,
+    required this.positions,
+  });
+
+  final Company target;
+  final List<GateAttack> attacks;
+  final int positions;
+}
+
+/// The second part of a break-in. Two rows: the choices are the [connections]
+/// and the [reasons].
+class ForgedConnection extends InstanceBoard {
+  const ForgedConnection({
+    required this.attacker,
+    required this.connections,
+    required this.forged,
+    required this.reasons,
+  });
+
+  /// Null if the coordinator attacks.
+  final Company? attacker;
+  final List<ConnectionCase> connections;
+
+  /// The one that is an attack.
+  final Assessment forged;
+  final List<RejectionReason> reasons;
+
+  GateAttack get attack => (forged.connection.source as AttackSource).attack;
 }

@@ -30,7 +30,7 @@ CompanyRound _roundOf(Game game, PlayedRound round, Company company) {
     complaints: round.complaints.where((other) => other == company).length,
     notice: notice != null,
     revokedAfter: notice?.revokedAfter,
-    sideTask: round.sideTasks[company]?.state,
+    sideTask: round.sideTasks[company]?.progress,
     points: round.eventsOf(company).fold(0, (sum, e) => sum + e.points),
   );
 }

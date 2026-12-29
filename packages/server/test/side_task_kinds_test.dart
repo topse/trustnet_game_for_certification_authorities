@@ -2,27 +2,50 @@ import 'dart:math';
 
 import 'package:clock/clock.dart';
 import 'package:test/test.dart';
+import 'package:trustnet_server/domain/catalog/attacks.dart';
+import 'package:trustnet_server/domain/game/break_in_connections.dart';
 import 'package:trustnet_server/domain/game/company.dart';
 import 'package:trustnet_server/domain/game/company_clock.dart';
+import 'package:trustnet_server/domain/game/company_register.dart';
+import 'package:trustnet_server/domain/game/connection_names.dart';
 import 'package:trustnet_server/domain/game/counter.dart';
 import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/domain/game/gate.dart';
+import 'package:trustnet_server/domain/game/gate_judgement.dart';
 import 'package:trustnet_server/domain/game/play_clock.dart';
+import 'package:trustnet_server/domain/game/revocation_list.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_server/domain/scenario/customer.dart';
+import 'package:trustnet_server/domain/sidetasks/break_in.dart';
 import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
 import 'package:trustnet_server/domain/sidetasks/side_task_types.dart';
-import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
+import 'package:trustnet_shared/trustnet_shared.dart'
+    hide BasicConstraints, ConnectionCase;
 
 import 'support.dart';
 
 final _now = DateTime.utc(2026, 3, 2, 9);
 final _authorities = testAuthorities(_now);
 
-SideTaskInstance _build(SideTaskKind kind, int seed) {
+SideTaskInstance _build(SideTaskKind kind, int seed, {int round = 4}) =>
+    sideTaskTypes
+        .singleWhere((type) => type.kind == kind)
+        .build(_context(seed, round: round));
+
+SideTaskContext _context(int seed, {int round = 4}) {
   final random = Random(seed);
   const config = GameConfig();
   final keys = TestKeys(empty: true);
+  final clock = Clock.fixed(_now);
+  final register = CompanyRegister(
+    clock: clock,
+    playClock: PlayClock(clock),
+    config: config,
+    random: random,
+    keys: keys,
+    authorities: _authorities,
+  );
+  register.neighbourLists.open();
   final company = Company(
     name: 'NordCert',
     slug: 'nordcert',
@@ -39,17 +62,34 @@ SideTaskInstance _build(SideTaskKind kind, int seed) {
     gate: Gate(config: config, random: random, keys: keys),
     clock: CompanyClock(PlayClock(Clock.fixed(_now))),
   );
-  return sideTaskTypes
-      .singleWhere((type) => type.kind == kind)
-      .build(
-        SideTaskContext(
-          company: company,
-          authorities: _authorities,
-          now: _now,
-          random: random,
-          namesNeeded: 7,
-        ),
-      );
+  PublishedList? listOf(ConnectionCase connection) => register.directory
+      .singleWhere((l) => l.namespace == connection.issuer.namespace)
+      .revocationList;
+  return SideTaskContext(
+    company: company,
+    authorities: _authorities,
+    now: _now,
+    random: random,
+    round: round,
+    connections: BreakInConnections(
+      clock: clock,
+      random: random,
+      authorities: _authorities,
+      names: ConnectionNames(
+        random: random,
+        companies: () => const [],
+        directory: () => register.directory,
+      ),
+      neighbourLists: register.neighbourLists,
+      assess: (connection) => Assessment.of(
+        connection,
+        directory: register.snapshot,
+        issuerList: listOf(connection),
+        now: _now,
+      ),
+    ),
+    namesNeeded: 7,
+  );
 }
 
 T _board<T extends SideTaskBoard>(SideTaskInstance instance) =>
@@ -64,7 +104,9 @@ List<int?> _model(SideTaskInstance instance) => [
 List<int?> _changed(SideTaskInstance instance, Iterable<int> rows) {
   final answer = _model(instance);
   for (final row in rows) {
-    answer[row] = (answer[row]! + 1) % instance.choices;
+    final right = {instance.solution[row], ...?instance.alsoRight[row]};
+    answer[row] = Iterable<int>.generate(instance.choices[row])
+        .firstWhere((choice) => !right.contains(choice));
   }
   return answer;
 }
@@ -88,9 +130,12 @@ void main() {
         SideTaskKind.templateBuild: 2,
         SideTaskKind.nameBlitz: 3,
         SideTaskKind.revocationTimeline: 4,
+        SideTaskKind.findOriginal: 1,
+        SideTaskKind.blastRadius: 4,
+        SideTaskKind.breakIn: 1,
       },
     );
-    expect(sideTaskTypes, hasLength(6));
+    expect(sideTaskTypes, hasLength(9));
   });
 
   for (final kind in SideTaskKind.values.where(
@@ -186,7 +231,8 @@ void main() {
         NamesBoard() => [for (final pair in board.pairs) pair.certificateName],
         TimelineBoard() => board.attempts,
         TemplateBoard() => [board.order],
-        ChainBoard() => const [],
+        TreeBoard() => [for (final node in board.nodes) node.name],
+        _ => throw StateError('no plain board'),
       };
     }
 
@@ -195,6 +241,7 @@ void main() {
       SideTaskKind.certAssembly,
       SideTaskKind.nameBlitz,
       SideTaskKind.revocationTimeline,
+      SideTaskKind.blastRadius,
     ]) {
       expect(seen(kind, 1), isNot(seen(kind, 2)), reason: kind.name);
     }
@@ -350,5 +397,216 @@ void main() {
       ],
       [2, 4, 2],
     );
+  });
+
+  group('find original', () {
+    SignedContents board(int seed) =>
+        _build(SideTaskKind.findOriginal, seed).board as SignedContents;
+    String valueOf(SignedContent content, String label) =>
+        content.fields.singleWhere((field) => field.label == label).value;
+
+    test('only the checksum of the original is the one in the signature', () {
+      for (var seed = 0; seed < _seeds; seed++) {
+        final instance = _build(SideTaskKind.findOriginal, seed);
+        final board = instance.board as SignedContents;
+        expect(board.contents, hasLength(3));
+        expect(
+          [
+            for (final content in board.contents)
+              sameBytes(content.checksum, board.signedChecksum),
+          ],
+          [for (var i = 0; i < 3; i++) i == instance.solution.single],
+        );
+        expect({
+          for (final content in board.contents) '${content.checksum}',
+        }, hasLength(3));
+      }
+    });
+
+    test('one of the others has a CA right, one differs in a letter', () {
+      for (var seed = 0; seed < _seeds; seed++) {
+        final instance = _build(SideTaskKind.findOriginal, seed);
+        final contents = [
+          for (final (:content, checksum: _)
+              in (instance.board as SignedContents).contents)
+            content,
+        ];
+        final genuine = contents.removeAt(instance.solution.single!);
+        expect(valueOf(genuine, 'CA'), 'Nein');
+        final [withRight] = contents
+            .where((content) => valueOf(content, 'CA') == 'Ja')
+            .toList();
+        expect(valueOf(withRight, 'DNS-Name'), valueOf(genuine, 'DNS-Name'));
+        contents.remove(withRight);
+        final (name, other) = (
+          valueOf(genuine, 'DNS-Name'),
+          valueOf(contents.single, 'DNS-Name'),
+        );
+        expect(other.length, name.length);
+        expect([
+          for (var i = 0; i < name.length; i++)
+            if (name[i] != other[i]) i,
+        ], hasLength(1));
+        expect(valueOf(contents.single, 'Inhaber'), contains(other));
+      }
+    });
+
+    test('differs between seeds', () {
+      expect(board(1).signature, isNot(board(2).signature));
+    });
+  });
+
+  test('blast radius: a stolen CA key costs all below it, that of a customer '
+      'only its own certificate', () {
+    final cases = <bool>{};
+    for (var seed = 0; seed < _seeds; seed++) {
+      final instance = _build(SideTaskKind.blastRadius, seed);
+      final TreeBoard(:incident, :nodes) = _board<TreeBoard>(instance);
+      expect(nodes.first.name, 'TrustNet Root');
+      final cas = [
+        for (final (index, node) in nodes.indexed)
+          if (node.parent == 0) index,
+      ];
+      expect(cas, hasLength(3));
+      for (final ca in cas) {
+        expect(
+          nodes.where((node) => node.parent == ca).length,
+          inInclusiveRange(2, 3),
+        );
+      }
+      expect(nodes.map((node) => node.name).toSet(), hasLength(nodes.length));
+      final stolen = nodes.indexWhere(
+        (node) => incident.contains('von ${node.name} wurde'),
+      );
+      cases.add(cas.contains(stolen));
+      expect(instance.start, List.filled(nodes.length, 0));
+      expect(instance.solution, [
+        for (final (index, node) in nodes.indexed)
+          index == stolen || cas.contains(stolen) && node.parent == stolen
+              ? 1
+              : 0,
+      ]);
+    }
+    expect(cases, {true, false});
+  });
+
+  group('break-in', () {
+    ForgedConnection defended(
+      GateAttack attack,
+      int position,
+      int seed, {
+      int round = 4,
+      SideTaskContext? context,
+    }) =>
+        const BreakIn()
+                .defence(
+                  context ?? _context(seed, round: round),
+                  attacker: null,
+                  against: (attack: attack, position: position),
+                )
+                .board
+            as ForgedConnection;
+
+    test('offers the attacks introduced so far and three places', () {
+      final names = [
+        for (var round = 1; round <= 4; round++)
+          (const BreakIn()
+                      .choice(
+                        _context(1, round: round),
+                        target: _context(1).company,
+                      )
+                      .board
+                  as AttackChoices)
+              .attacks
+              .map((attack) => attack.id)
+              .join(' '),
+      ];
+      expect(names, [
+        'K1 K2 K3',
+        'K1 K2 K3 Z2 Z3 Z4',
+        'K1 K2 K3 Z2 Z3 Z4 N5 N6',
+        'K1 K2 K3 Z2 Z3 Z4 N5 N6 S2',
+      ]);
+    });
+
+    test('exactly the chosen connection has the defects of the attack', () {
+      for (final attack in GateAttack.values) {
+        for (var position = 0; position < 3; position++) {
+          final context = _context(position);
+          final board = defended(attack, position, 0, context: context);
+          expect(board.connections, hasLength(3));
+          expect({for (final c in board.connections) c.target}, hasLength(3));
+          for (final (index, connection) in board.connections.indexed) {
+            final assessment = Assessment.of(
+              // Judged by the checklist, not by what the server knows.
+              ConnectionCase(
+                id: connection.id,
+                round: connection.round,
+                deadline: connection.deadline,
+                source: const NeighbourSource(),
+                target: connection.target,
+                owner: connection.owner,
+                issuer: connection.issuer,
+                certificate: connection.certificate,
+                sentAlong: connection.sentAlong,
+              ),
+              directory: board.forged.directory,
+              issuerList: null,
+              now: _now,
+            );
+            expect(
+              assessment.found,
+              index == position ? attack.defects : isEmpty,
+              reason: '${attack.id} at $position, connection $index',
+            );
+          }
+        }
+      }
+    });
+
+    test('every right reason of the attack repels it, no other', () {
+      for (final attack in GateAttack.values) {
+        final instance = const BreakIn().defence(
+          _context(1),
+          attacker: null,
+          against: (attack: attack, position: 2),
+        );
+        final board = instance.board as ForgedConnection;
+        for (final (index, reason) in board.reasons.indexed) {
+          final answer = [2, index];
+          final right = attack.rightReasons.contains(reason);
+          expect(instance.solvedBy(answer), right, reason: '$attack $reason');
+          expect(instance.solvedBy([1, index]), isFalse);
+          // The company is not told that its right reason was wrong.
+          if (right) expect(instance.solutionFor(answer), answer);
+        }
+      }
+    });
+
+    test('keys and times tell nothing about which one is forged', () {
+      for (final attack in GateAttack.values) {
+        for (var seed = 0; seed < 5; seed++) {
+          final board = defended(attack, seed % 3, seed);
+          final certificates = [
+            for (final connection in board.connections) connection.certificate,
+          ];
+          expect({for (final c in certificates) c.publicKey}, hasLength(3));
+          for (final certificate in certificates) {
+            final age = _now.difference(certificate.notBefore);
+            expect(age.inMinutes, inInclusiveRange(0, 11));
+            expect(certificate.serialNumberBytes, hasLength(8));
+          }
+        }
+      }
+      // The key of the forged one is not always the same.
+      expect({
+        for (var seed = 0; seed < 20; seed++)
+          defended(
+            GateAttack.wrongPurpose,
+            0,
+            seed,
+          ).connections.first.certificate.publicKey,
+      }, hasLength(3));
+    });
   });
 }

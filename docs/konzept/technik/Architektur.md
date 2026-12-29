@@ -165,7 +165,8 @@ classDiagram
     class ScoringEvent { caseKind; points; damage; visibleFromRound }
     class HintPurchase { level }
     class TutorialProgress { step; passedAt }
-    class SideTask { kind; round; appearsAt; deadline; state; instance; answer; solved; duelGroup; submittedAt; duelWon }
+    class SideTask { kind; round; appearsAt; deadline; state; instance; answer; solved }
+    class SideTaskGroup { companies; bonus; winners }
     class SideTaskDrawCount { kind; count }
     Game "1" --> "*" Round
     Game "1" --> "*" Company
@@ -179,6 +180,7 @@ classDiagram
     Company "1" --> "*" ScoringEvent
     Company "1" --> "*" TutorialProgress
     Company "1" --> "*" SideTask
+    SideTaskGroup "0..1" --> "1..3" SideTask
 ```
 
 Erläuterungen:
@@ -186,7 +188,7 @@ Erläuterungen:
 - **Case** ist der Vorgang. `kind`: Antrag, Reklamation, Eilmeldung, Verbindungsanfrage. `payload` enthält, was die Firma sieht (Anschreiben, Akte, CSR oder Ziel und Kette), **und getrennt davon**, was nur der Server weiß (richtiges Urteil, Mängel, richtige Gründe, privater Schlüssel des Kunden).
 - **IssuedCertificate** ist ein von einer Schülerfirma hochgeladenes Zertifikat. `defects` ist das Ergebnis der stillen Prüfung. `shownCount` zählt die Vorlagen an anderen Pforten.
 - **ScoringEvent** ist das Wertungsereignis. Punkte und Netzvertrauen sind immer die Summe der Ereignisse; es gibt keinen zweiten Speicherort, der davon abweichen könnte.
-- **SideTask** ist ein Sonderauftrag einer Firma ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §14). `instance` enthält die Ausprägung, getrennt in das, was die Firma sieht, und die Lösung. `answer` ist der gemeinsame Bearbeitungsstand der Firma. **SideTaskDrawCount** zählt je Art, wie oft sie in früheren Spielen gezogen wurde, und bleibt bei „Neues Spiel" erhalten.
+- **SideTask** ist ein Sonderauftrag einer Firma ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §14). `instance` enthält die Ausprägung, getrennt in das, was die Firma sieht, und die Lösung. `answer` ist der gemeinsame Bearbeitungsstand der Firma. **SideTaskGroup** verbindet im Duell die Sonderaufträge der Firmen, die gegeneinander spielen. **SideTaskDrawCount** zählt je Art, wie oft sie in früheren Spielen gezogen wurde, und bleibt bei „Neues Spiel" erhalten.
 - Private Schlüssel, die der Server erzeugt (Root, Nachbarfirmen, Kunden, Angreifer), liegen unverschlüsselt in der SQLite-Datei. Das ist für ein Lernspiel im Klassennetz vertretbar; die Datei gehört nicht ins Quellcode-Archiv.
 
 ---

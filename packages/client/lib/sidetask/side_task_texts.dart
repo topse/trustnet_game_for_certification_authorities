@@ -16,6 +16,7 @@ abstract final class SideTaskTexts {
   };
   static String doneLine(String title, SideTaskState state, int points) =>
       '$sideTask „$title“: ${result(state, points)}';
+  static String launchedLine(String title) => '$sideTask „$title“: $launched';
   static String settlementLine(String title, SideTaskState state, int points) {
     final outcome = switch (state) {
       SideTaskState.solved => 'gelöst',
@@ -46,6 +47,101 @@ abstract final class SideTaskTexts {
   static const goneLeft = 'Euer Team hat den Sonderauftrag liegen lassen.';
   static const goneRoundOver =
       'Die Runde ist vorbei, der geöffnete Sonderauftrag ist zu.';
+
+  static String opponents(List<String> names) => names.join(' und ');
+  static String duelAgainst(List<String> names) =>
+      'Duell gegen ${opponents(names)}';
+  static String opponentState(
+    String name, {
+    required bool finished,
+    required bool choosing,
+  }) =>
+      '$name ${switch ((choosing, finished)) {
+        // Handed in, left alone or out of time.
+        (_, true) => 'ist fertig',
+        (true, false) => 'wählt noch',
+        (false, false) => 'arbeitet noch',
+      }}';
+  static String duelResult(DuelOutcome outcome, int bonus, String? winner) =>
+      switch (outcome) {
+        DuelOutcome.won => 'Duell gewonnen: +$bonus Punkte für den Sieg',
+        DuelOutcome.lost => '${winner ?? 'Die Gegenseite'} war schneller',
+        DuelOutcome.undecided => 'Das Duell ist noch offen',
+        DuelOutcome.noWinner => 'Niemand hat richtig abgegeben: kein Sieger',
+      };
+
+  static const signatureTitle = 'Signatur';
+  static const openSignature = 'Signatur öffnen';
+  static String keyOf(String issuer) =>
+      'Schlüssel: öffentlicher Schlüssel von $issuer';
+  static const fromSignature = 'Prüfsumme aus der Signatur';
+  static const computeChecksum = 'Prüfsumme berechnen';
+  static const computing = 'Wird berechnet …';
+  static const checksum = 'Prüfsumme';
+  static String content(int index) =>
+      'Inhalt ${String.fromCharCode('A'.codeUnitAt(0) + index)}';
+  static const signedContent = 'Dieser Inhalt wurde signiert';
+
+  static const trusted = 'Noch vertrauen';
+  static const distrusted = 'Nicht mehr vertrauen';
+  static const trustStates = [trusted, distrusted];
+  static const incident = 'Vorfall';
+
+  static String attackTarget(String name) => 'Dein Ziel: $name';
+  static const attacks = 'Angriff';
+  static const hideWhere = 'Wo versteckst du ihn?';
+  static String position(int index) => '${index + 1}. Anfrage';
+  static const launch = 'Angriff starten';
+  static const launchOnce = 'Ihr könnt nur einmal starten.';
+  static const launchIncomplete = 'Wählt zuerst einen Angriff und eine Stelle.';
+  static const launchBlocked =
+      'Starten könnt ihr erst wieder, wenn es weitergeht.';
+  static const endedFirst = 'Die Runde endete vorher.';
+  static const choiceOver =
+      'Die Wahl ist vorbei. Gleich wird abgewehrt, dieses Fenster geht von '
+      'selbst weiter.';
+  static const defendNow = 'Jetzt abwehren!';
+  static const defendNowNotice =
+      'Der Angriff auf euch läuft: Jetzt abwehren! Öffnet den Sonderauftrag.';
+  static const launched = 'Angriff gewählt';
+  static const launchedWaiting =
+      'Angriff gewählt. Gleich geht es mit dem Abwehren weiter.';
+  static const dismissAttackConsequence =
+      'Dann wählt der Zufall für eure Firma einen Angriff. Selbst wählen könnt '
+      'ihr danach nicht mehr.';
+
+  static const defenceStarts =
+      'Jetzt wird abgewehrt: Findet die gefälschte Anfrage.';
+  static String attacker(String? name) => name == null
+      ? 'Diesmal greift euch keine Firma aus der Klasse an.'
+      : 'Angreifer: $name';
+  static String connection(int index) => 'Anfrage ${index + 1}';
+  static String connectionTab(int index, {required bool chosen}) =>
+      '${connection(index)}${chosen ? ' · gefälscht' : ''}';
+  static String connectionOf(int index, String target) =>
+      '${connection(index)} ($target)';
+  static const forged = 'Diese Anfrage ist gefälscht';
+  static const noneForged = 'Noch keine Anfrage als gefälscht markiert.';
+  static String forgedChoice(String connection) => 'Gefälscht: $connection';
+  static const rejectionReason = 'Abweisungsgrund';
+  static const defenceIncomplete =
+      'Wählt zuerst die gefälschte Anfrage und den Abweisungsgrund.';
+  static const originalIncomplete = 'Wählt zuerst den signierten Inhalt.';
+  static const dismissDefenceConsequence =
+      'Dann gilt der Angriff als eingedrungen, ohne Punkte. Er lässt sich '
+      'nicht zurückholen.';
+  static const goneNow = 'Dieser Sonderauftrag ist nicht mehr offen.';
+
+  static const ownAttack = 'Dein Angriff';
+  static const ownDefence = 'Deine Abwehr';
+  static const onlyDefended = 'Ihr habt nur abgewehrt.';
+  static String against(String target) => 'Ziel: $target';
+  static String attackName(String name) => 'Angriff: $name';
+  static const gotThrough = 'durchgekommen';
+  static const fendedOff = 'abgewehrt';
+  static const stillRunning = 'läuft noch';
+  static const repelledStamp = 'Abgewehrt';
+  static const breachedStamp = 'Eingedrungen';
 
   static const right = 'Richtig';
   static const wrong = 'Falsch';

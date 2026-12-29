@@ -149,7 +149,7 @@ class NameBlitz implements SideTaskType {
       board: PlainBoard(
         NamesBoard(pairs: [for (final (pair, _, _) in pairs) pair]),
       ),
-      choices: 2,
+      choices: List.filled(pairs.length, 2),
       start: List.filled(pairs.length, null),
       solution: [for (final (_, choice, _) in pairs) choice],
       notes: [for (final (_, _, why) in pairs) why],

@@ -30,6 +30,14 @@ void main() {
     expect(find.text('25 Minuten'), findsOneWidget);
   });
 
+  testApp('the side tasks can be set to duels', (app) async {
+    await signedIn(app);
+
+    await app.tap('DUELL');
+
+    expect(app.server.settings.sideTasks, SideTaskMode.duel);
+  });
+
   testApp('shows the drawn side task during a round', (app) async {
     app.server
       ..game = status(GameState.round)

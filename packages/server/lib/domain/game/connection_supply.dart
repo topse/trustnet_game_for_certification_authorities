@@ -5,7 +5,6 @@ import 'package:trustnet_shared/trustnet_shared.dart' show Difficulty;
 
 import '../catalog/attacks.dart';
 import '../pki/pki.dart';
-import '../scenario/connection.dart';
 import 'attack_connections.dart';
 import 'authorities.dart';
 import 'company.dart';
@@ -74,7 +73,14 @@ class ConnectionSupply {
         keys,
         config.shares.of(difficulty),
       );
-      _publishListFor(source, built);
+      neighbourLists.publishFor(
+        built.issuer.namespace,
+        revoking: switch (source) {
+          AttackSource(attack: GateAttack.revoked) =>
+            built.presentation.certificate,
+          _ => null,
+        },
+      );
       return _case(
         source,
         built,
@@ -85,21 +91,6 @@ class ConnectionSupply {
       );
     },
   );
-
-  /// See [NeighbourLists.publish].
-  void _publishListFor(GateSource source, BuiltConnection built) {
-    for (final neighbour in names.neighbours()) {
-      if (neighbour.namespace != built.issuer.namespace) continue;
-      neighbourLists.publish(
-        neighbour.slug,
-        revoking: switch (source) {
-          AttackSource(attack: GateAttack.revoked) =>
-            built.presentation.certificate,
-          _ => null,
-        },
-      );
-    }
-  }
 
   /// The [attack] as the projection explains it. It is built for a customer of
   /// a neighbour, as those of the round may name a pupils' company.
@@ -177,23 +168,9 @@ class ConnectionSupply {
           ),
         );
       case NeighbourSource():
-        final (:listing, :customer, :hostName) = names.pick(
-          names.neighbours(),
-          taken: _targetsOf(company),
-        );
-        final named = namedCompany(listing);
-        return (
-          target: hostName,
-          owner: named,
-          issuer: named,
-          presentation: certifiedBy(
-            authorities.neighbours[listing.slug]!,
-            hostName: hostName,
-            customer: customer,
-            key: newKeys.last,
-            now: clock.now(),
-            random: random,
-          ),
+        return _attacks.flawless(
+          names.pick(names.neighbours(), taken: _targetsOf(company)),
+          key: newKeys.last,
         );
       case AttackSource(:final attack, :final disguised):
         return _attacks.build(

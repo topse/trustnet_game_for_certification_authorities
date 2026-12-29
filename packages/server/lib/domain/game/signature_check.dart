@@ -32,10 +32,7 @@ Certificate certificateWith(
   final keyCert = certificateWith(
     keyCertificate,
     among: switch (keyOrigin) {
-      KeyOrigin.directory => [
-        directory.root,
-        for (final company in directory.companies) company.caCertificate,
-      ],
+      KeyOrigin.directory => directory.certificates,
       KeyOrigin.sentAlong => connection.chain.where((c) => c != checked),
       KeyOrigin.itself => [checked],
     },

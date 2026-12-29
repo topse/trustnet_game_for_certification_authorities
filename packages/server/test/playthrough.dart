@@ -5,6 +5,7 @@ import 'package:shelf/shelf.dart' show Response;
 import 'package:test/test.dart';
 import 'package:trustnet_server/domain/game/game.dart' hide ConnectionCase;
 import 'package:trustnet_server/domain/pki/pki.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
 import 'package:trustnet_server/domain/sidetasks/side_task_types.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 
@@ -12,8 +13,12 @@ import 'practice_chain.dart';
 import 'support.dart';
 
 /// Draws the chain puzzle in round 1: a class can solve it by looking.
-TestDraws chainPuzzleFirst() =>
-    TestDraws({SideTaskKind.keyMatch: 1, SideTaskKind.certAssembly: 1});
+TestDraws chainPuzzleFirst() => TestDraws({
+  SideTaskKind.keyMatch: 1,
+  SideTaskKind.certAssembly: 1,
+  SideTaskKind.findOriginal: 1,
+  SideTaskKind.breakIn: 1,
+});
 
 /// A company played by a program. What it does follows from what it sees, some
 /// of it right and some wrong.
@@ -37,11 +42,12 @@ class Playthrough {
   Playthrough({
     int companies = 4,
     GameConfig config = const GameConfig(),
+    List<SideTaskType>? types,
     this.tick = const Duration(seconds: 40),
     this.checkpoint,
   }) : server = TestServer(
          config: config,
-         sideTaskTypes: sideTaskTypes,
+         sideTaskTypes: types ?? sideTaskTypes,
          sideTaskDraws: chainPuzzleFirst(),
        ),
        players = [
@@ -666,6 +672,12 @@ class Playthrough {
     }
     final answer = switch (task.board) {
       final ChainBoard board => await _solve(player, task.id, board),
+      final OriginalBoard board => [await _original(player, task.id, board)],
+      final AttackBoard board => [
+        board.attacks.length - 1,
+        players.indexOf(player) % board.positions,
+      ],
+      final DefenceBoard board => await _defend(player, task.id, board),
       _ => List.filled(task.answer.length, 0),
     };
     for (final (row, choice) in answer.indexed) {
@@ -690,6 +702,48 @@ class Playthrough {
         token: token,
       ),
     );
+  }
+
+  /// The content whose checksum is the one in the signature.
+  Future<int> _original(Player player, String id, OriginalBoard board) async {
+    Future<String> checksum(int? content) async =>
+        SideTaskChecksumMapper.fromJson(
+          await server.post(
+            ApiPaths.sideTaskChecksum,
+            SideTaskChecksumRequest(id: id, content: content).toMap(),
+            token: player.token,
+          ),
+        ).checksum;
+    final signed = await checksum(null);
+    for (var i = 0; i < board.contents.length; i++) {
+      if (await checksum(i) == signed) return i;
+    }
+    fail('The original is missing.');
+  }
+
+  /// The first connection whose certificate the sent along one has not signed,
+  /// for its signature; else the first one for the first reason.
+  Future<List<int>> _defend(
+    Player player,
+    String id,
+    DefenceBoard board,
+  ) async {
+    for (final (index, connection) in board.connections.indexed) {
+      final [certificate, sentAlong] = connection.chain;
+      final result = SideTaskCheckResultMapper.fromJson(
+        await server.post(
+          ApiPaths.sideTaskCheck,
+          SideTaskCheckRequest(
+            id: id,
+            certificate: certificate.fingerprint,
+            keyCertificate: sentAlong.fingerprint,
+          ).toMap(),
+          token: player.token,
+        ),
+      );
+      if (!result.matches) return [index, 1];
+    }
+    return [0, 0];
   }
 
   /// The issuer and the anchor, found with the signature check.

@@ -54,7 +54,7 @@ class KeyMatch implements SideTaskType {
           options: options,
         ),
       ),
-      choices: options.length,
+      choices: List.filled(_rowCount, options.length),
       start: List.filled(_rowCount, null),
       solution: [for (final (_, option) in asked) option],
       notes: List.filled(_rowCount, null),

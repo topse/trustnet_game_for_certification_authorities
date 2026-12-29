@@ -11,7 +11,7 @@ import '../game/game_config.dart';
 import '../game/gate.dart';
 import '../game/gate_judgement.dart';
 import '../game/notices.dart';
-import '../game/side_tasks.dart';
+import '../game/side_task.dart';
 import 'network_trust.dart';
 import 'played_round.dart';
 import 'ranking.dart';
@@ -95,9 +95,9 @@ class Scorebook {
   void hintBought(Company company, {required int points}) =>
       _add(HintBought(company, points: points));
 
-  /// From now on the running round has this [task] for the [company].
-  void sideTaskReceived(Company company, SideTask task) =>
-      _rounds.last.sideTasks[company] = task;
+  /// From now on the running round has this [task] for its company.
+  void sideTaskReceived(SideTask task) =>
+      _rounds.last.sideTasks[task.company] = task;
 
   void noticeReceived(Notice notice) =>
       _rounds.last.notices[notice.issuer] = notice;
@@ -108,8 +108,12 @@ class Scorebook {
     }
   }
 
-  void sideTaskSolved(Company company, {required int points}) =>
-      _add(SideTaskSolved(company, points: points));
+  void sideTaskSolved(SideTask task) =>
+      _add(SideTaskSolved(task.company, points: config.points.sideTaskSolved));
+
+  /// The company of the [task] has won its duel.
+  void duelWon(SideTask task) =>
+      _add(DuelWon(task, points: config.points.duelWon));
 
   void refused(Company company, RefusedRequest refused) => _add(
     RequestRefused(

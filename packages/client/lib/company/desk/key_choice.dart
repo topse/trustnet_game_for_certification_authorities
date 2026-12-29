@@ -6,32 +6,46 @@ import '../../certificate/certificate_names.dart';
 import '../../directory/directory_loader.dart';
 import '../../theme/theme.dart';
 import '../../widgets/close_when.dart';
-import 'desk_model.dart';
+import '../company_model.dart';
 import 'desk_texts.dart';
 
 /// The certificate whose key a signature is checked with, and where it is from.
 typedef KeyChoice = ({KeyOrigin origin, CertificateDetails certificate});
 
 /// Asks against which certificate to check the signature of [certificate].
+///
+/// [blocked] says why nothing can be checked at the moment, null if it can;
+/// [changes] tells when to ask it again.
 Future<KeyChoice?> chooseKey(
   BuildContext context, {
-  required DeskModel desk,
+  required CompanyModel company,
+  required Listenable changes,
+  required String? Function() blocked,
   required CertificateDetails certificate,
   required List<CertificateDetails> chain,
 }) => showDialog<KeyChoice>(
   context: context,
-  builder: (context) =>
-      _KeyChoiceDialog(desk: desk, certificate: certificate, chain: chain),
+  builder: (context) => _KeyChoiceDialog(
+    company: company,
+    changes: changes,
+    blocked: blocked,
+    certificate: certificate,
+    chain: chain,
+  ),
 );
 
 class _KeyChoiceDialog extends WatchingWidget {
   const _KeyChoiceDialog({
-    required this.desk,
+    required this.company,
+    required this.changes,
+    required this.blocked,
     required this.certificate,
     required this.chain,
   });
 
-  final DeskModel desk;
+  final CompanyModel company;
+  final Listenable changes;
+  final String? Function() blocked;
   final CertificateDetails certificate;
   final List<CertificateDetails> chain;
 
@@ -45,16 +59,10 @@ class _KeyChoiceDialog extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
-    watch(desk);
-    closeRouteWhen(desk.company, (company) => !company.joined);
+    watch(changes);
+    closeRouteWhen(company, (company) => !company.joined);
     // Nothing can be checked then; the choice stays to be read.
-    final blocked = desk.paused
-        ? DeskTexts.gatePaused
-        : desk.openCase == null
-        ? DeskTexts.goneRoundOver
-        : desk.openCaseGone
-        ? DeskTexts.gone
-        : null;
+    final blocked = this.blocked();
     Widget option(KeyOrigin origin, CertificateDetails certificate) =>
         AppButton.secondary(
           label: commonName(certificate.subject),
@@ -82,7 +90,7 @@ class _KeyChoiceDialog extends WatchingWidget {
           if (blocked != null) InlineMessage.notice(blocked),
           const Heading(DeskTexts.fromDirectory),
           DirectoryLoader(
-            company: desk.company,
+            company: company,
             builder: (directory) => Wrap(
               spacing: 12,
               runSpacing: 12,

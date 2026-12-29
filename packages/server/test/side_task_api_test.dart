@@ -148,7 +148,9 @@ void main() {
     expect(await projected(), isNull);
   });
 
-  for (final type in sideTaskTypes.where((type) => type.minRound == 1)) {
+  for (final type in sideTaskTypes.where(
+    (type) => type.minRound == 1 && type.kind != SideTaskKind.breakIn,
+  )) {
     test('${type.kind.name} gives nothing away before it is closed', () async {
       await open(type);
       final raw = await server.get(ApiPaths.company, token: nord);

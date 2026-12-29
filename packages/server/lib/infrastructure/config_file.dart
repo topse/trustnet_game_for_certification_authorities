@@ -241,6 +241,9 @@ SideTaskRules _readSideTasks(_Section sideTasks, {required Duration round}) {
   Duration minutes(String key, Duration fallback, {int min = 0}) => Duration(
     minutes: sideTasks.number(key, fallback.inMinutes, min: min, max: 60),
   );
+  Duration seconds(String key, Duration fallback) => Duration(
+    seconds: sideTasks.number(key, fallback.inSeconds, min: 10, max: 600),
+  );
 
   final rules = SideTaskRules(
     mode: sideTasks.choice('mode', defaults.mode, SideTaskMode.values),
@@ -253,6 +256,8 @@ SideTaskRules _readSideTasks(_Section sideTasks, {required Duration round}) {
       min: 1,
       max: 8,
     ),
+    breakInChoice: seconds('breakInChoiceSeconds', defaults.breakInChoice),
+    breakInDefence: seconds('breakInDefenceSeconds', defaults.breakInDefence),
   );
   sideTasks.rejectUnknownKeys();
   if (rules.latest < rules.earliest) {
@@ -316,6 +321,7 @@ PointValues _readPoints(_Section points) {
     hint2: loss('hint2', defaults.hint2),
     hint3: loss('hint3', defaults.hint3),
     sideTaskSolved: gain('sideTaskSolved', defaults.sideTaskSolved),
+    duelWon: gain('duelWon', defaults.duelWon),
   );
   points.rejectUnknownKeys();
   return values;
@@ -437,7 +443,7 @@ class _Section {
     final entry = _valueOf(key);
     if (entry == null) return fallback;
     return values.asNameMap()[entry.value.value] ??
-        fail(key, 'erwartet ${values.map((v) => v.name).join(' oder ')}');
+        fail(key, 'erwartet ${_alternatives(values)}');
   }
 
   Set<int> numbers(
@@ -474,4 +480,11 @@ class _Section {
     'Konfigurationsdatei "$path", Zeile ${line + 1}: $problem.',
     invalid: true,
   );
+}
+
+/// For example `off, single oder duel`.
+String _alternatives(List<Enum> values) {
+  final names = [for (final value in values) value.name];
+  final last = names.removeLast();
+  return names.isEmpty ? last : '${names.join(', ')} oder $last';
 }

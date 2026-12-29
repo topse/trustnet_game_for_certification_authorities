@@ -153,6 +153,9 @@ class CompanyPage extends WatchingWidget {
           },
         },
         child: TopAlignedPage(
+          maxWidth: openCase == null && sideTask.opened && sideTask.sideBySide
+              ? 960
+              : pageWidth,
           // Each view keeps its own scroll position.
           scrollKey: PageStorageKey(switch (openCase) {
             // The resolution starts at its top, not where the case was left.
@@ -258,7 +261,9 @@ class _Notices extends StatelessWidget {
           // Not announced here.
           DeskJudged() || DeskNotice() => item.subject,
         }),
-      if (sideTask.task case final task? when sideTask.arrived)
+      if (sideTask.task case final task? when sideTask.defenceUnseen)
+        Telex(key: ValueKey(task.id), SideTaskTexts.defendNowNotice)
+      else if (sideTask.task case final task? when sideTask.arrived)
         Telex(key: ValueKey(task.id), SideTaskTexts.newTask(task.title)),
     ],
   );

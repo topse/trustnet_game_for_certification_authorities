@@ -1,6 +1,11 @@
 import 'package:test/test.dart';
 import 'package:trustnet_server/application/restoration.dart';
 import 'package:trustnet_server/domain/game/game_config.dart';
+import 'package:trustnet_server/domain/sidetasks/blast_radius.dart';
+import 'package:trustnet_server/domain/sidetasks/break_in.dart';
+import 'package:trustnet_server/domain/sidetasks/find_original.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_types.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import 'playthrough.dart';
@@ -18,10 +23,54 @@ const _shares = CaseShares(
 const _restoredEvery = 97;
 
 void main() {
+  _plays('on their own', SideTaskMode.single, sideTaskTypes, (rounds) {
+    expect(
+      rounds.map((round) => round.sideTask?.state),
+      contains(SideTaskState.solved),
+    );
+  });
+
+  // One round for each of the kinds whose boards are used in no other way.
+  _plays(
+    'against each other',
+    SideTaskMode.duel,
+    const [FindOriginal(), BreakIn(), BlastRadius()],
+    (rounds) {
+      final tasks = [for (final round in rounds) ?round.sideTask];
+      expect(
+        {for (final task in tasks) task.kind},
+        {
+          SideTaskKind.findOriginal,
+          SideTaskKind.breakIn,
+          SideTaskKind.blastRadius,
+        },
+      );
+      expect(
+        tasks.map((task) => task.duel?.outcome),
+        containsAll([DuelOutcome.won, DuelOutcome.lost]),
+      );
+      final reports = [for (final task in tasks) ?task.resolution?.breakIn];
+      expect(reports, hasLength(4));
+      expect(
+        reports.map((report) => report.ownAttack?.gotThrough),
+        contains(true),
+      );
+    },
+  );
+}
+
+/// The side tasks are played in this [mode]; [expectSideTasks] sees the rounds
+/// of all companies.
+void _plays(
+  String how,
+  SideTaskMode mode,
+  List<SideTaskType> types,
+  void Function(List<RoundSettlement> rounds) expectSideTasks,
+) {
   test(
     timeout: const Timeout(Duration(minutes: 3)),
-    'four companies play a whole game, and a server started again at any '
-    'point shows the same',
+    'four companies play a whole game, the side tasks $how, and a server '
+    'started again at any point shows the same',
     () async {
       late final Playthrough play;
       var passed = 0;
@@ -51,9 +100,15 @@ void main() {
       }
 
       play = Playthrough(
-        config: const GameConfig(
-          shares: LevelShares(easy: _shares, normal: _shares, hard: _shares),
+        config: GameConfig(
+          shares: const LevelShares(
+            easy: _shares,
+            normal: _shares,
+            hard: _shares,
+          ),
+          sideTasks: SideTaskRules(mode: mode),
         ),
+        types: types,
         checkpoint: () async {
           final state = (await play.server.projection()).game.state;
           if (!states.contains(state) || ++passed % _restoredEvery == 0) {
@@ -104,10 +159,7 @@ void main() {
       ];
       expect(rounds.map((round) => round.round).toSet(), {1, 2, 3, 4});
       expect(rounds.where((round) => round.hints != null), isNotEmpty);
-      expect(
-        rounds.map((round) => round.sideTask?.state),
-        contains(SideTaskState.solved),
-      );
+      expectSideTasks(rounds);
       final end = await server.company(play.players.first.token);
       expect(end.game.state, GameState.ended);
       expect(end.standings!.ranking, hasLength(4));

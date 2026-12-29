@@ -8,6 +8,7 @@ import '../game/gate.dart';
 import '../game/gate_judgement.dart';
 import '../game/notices.dart';
 import '../game/revocation_list.dart';
+import '../game/side_task.dart';
 import '../pki/pki.dart';
 import 'network_trust.dart';
 
@@ -40,6 +41,18 @@ class SideTaskSolved extends ScoringEvent {
 
   @override
   bool get shownAtOnce => true;
+}
+
+/// The company has won the duel over its side task (Spielregeln §14.6).
+class DuelWon extends ScoringEvent {
+  DuelWon(this.task, {required super.points}) : super(task.company);
+
+  final SideTask task;
+
+  /// In a break-in the attack can get through while the company still defends
+  /// itself; until then the points would tell it.
+  @override
+  bool get shownAtOnce => !task.open;
 }
 
 /// About a case of the company, most of the time that it has closed it.

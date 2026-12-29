@@ -184,7 +184,7 @@ class TestTask implements SideTaskType {
         options: const ['A', 'B', 'C', 'D'],
       ),
     ),
-    choices: 4,
+    choices: const [4, 4, 4],
     start: const [null, null, null],
     solution: [context.random.nextInt(4), context.random.nextInt(4), null],
     notes: const ['weil', null, null],

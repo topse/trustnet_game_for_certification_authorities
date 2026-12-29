@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/theme.dart';
 import 'pinned_header.dart';
 
-const _maxWidth = 720.0;
+/// Of a narrow view.
+const pageWidth = 720.0;
 const _margin = 24.0;
 const _gap = 16.0;
 const _overlayRoom = 72.0;
@@ -20,7 +21,7 @@ class CenteredPage extends StatelessWidget {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(_margin),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _maxWidth),
+          constraints: const BoxConstraints(maxWidth: pageWidth),
           child: child,
         ),
       ),
@@ -37,7 +38,7 @@ class TopAlignedPage extends StatelessWidget {
     required this.child,
     this.scrollKey,
     this.overlay,
-    this.maxWidth = _maxWidth,
+    this.maxWidth = pageWidth,
   });
 
   /// Wider for what is read as a table.

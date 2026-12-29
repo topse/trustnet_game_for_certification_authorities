@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 
 import '../pki/pki.dart';
 import 'authorities.dart';
+import 'namespace.dart';
 import 'revocation_list.dart';
 
 const _validity = Duration(days: 30);
@@ -43,6 +44,13 @@ class NeighbourLists {
   void publish(String slug, {Certificate? revoking}) {
     if (_lists.isEmpty) return;
     _lists[slug] = listWith(slug, revoking);
+  }
+
+  /// Does so for the neighbour with this [namespace], if there is one.
+  void publishFor(String namespace, {Certificate? revoking}) {
+    for (final slug in authorities.neighbours.keys) {
+      if (namespaceOf(slug) == namespace) publish(slug, revoking: revoking);
+    }
   }
 
   /// The list of the company with the [revoked] certificate on it, not

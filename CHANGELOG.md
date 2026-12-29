@@ -4,6 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- Sonderaufträge „Original finden“ und „Schadensradius“, das Duell zwischen Firmen und der Einbruchsversuch, bei dem sie einander angreifen
 - Das Spiel übersteht Neustart und Absturz des Servers; Programmordner, der ohne Installation startet, mit Kurzanleitung für die Lehrkraft
 - Hinweise in drei Stufen, sechs Sonderaufträge (je Runde einer) und vollständiger Leitstand: Firma anhalten, Rundendauer, freie Wahl der nächsten Runde, Verlauf mit Speichern als Datei, neues Spiel
 - Tutorial: Schritte 0.1 bis 0.8 mit Sofortprüfung und Werkbank-Stationen „Signieren von Hand“ und „Prüfen von Hand“ an den eigenen Zertifikaten; Fortschritt an der Projektion und im Leitstand

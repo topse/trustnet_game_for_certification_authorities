@@ -7,6 +7,7 @@ import '../company/desk/desk_texts.dart';
 import '../theme/theme.dart';
 import '../widgets/confirmation.dart';
 import '../widgets/copyable_area.dart';
+import 'duel_view.dart';
 import 'side_task_board_view.dart';
 import 'side_task_frame.dart';
 import 'side_task_model.dart';
@@ -34,6 +35,13 @@ class SideTaskWindow extends WatchingWidget {
         ),
       ],
     );
+    if (task == null && model.awaitingDefence) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [back, const InlineMessage.notice(SideTaskTexts.choiceOver)],
+      );
+    }
     if (task == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -48,12 +56,17 @@ class SideTaskWindow extends WatchingWidget {
         ],
       );
     }
-    final resolution = task.resolution;
+    final launched = model.launched;
+    // What the server says about a chosen attack is no result.
+    final resolution = launched ? null : task.resolution;
+    final duelResult = task.duelResult;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
         back,
+        if (model.movedOn && task.state == SideTaskState.open)
+          _MovedOn(key: ValueKey('moved ${task.id}')),
         SideTaskFrame(
           color: Palette.paper,
           child: Column(
@@ -64,13 +77,19 @@ class SideTaskWindow extends WatchingWidget {
               if (task.state == SideTaskState.open)
                 Align(alignment: Alignment.centerLeft, child: _Deadline(model)),
               CopyableArea(child: Text(task.task)),
+              if (task.duel case final duel?)
+                DuelStanding(duel: duel, choosing: task.board is AttackBoard),
               if (resolution != null)
                 Semantics(
                   container: true,
                   liveRegion: true,
-                  child: Heading(
-                    SideTaskTexts.result(task.state, resolution.points),
-                  ),
+                  child: Heading(SideTaskTexts.result(task.state, task.reward)),
+                ),
+              if (duelResult != null)
+                Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Heading(duelResult),
                 ),
             ],
           ),
@@ -93,11 +112,50 @@ class SideTaskWindow extends WatchingWidget {
               AppButton(label: SideTaskTexts.close, onPressed: model.close),
             ],
           ),
-        ] else
+        ] else if (launched)
+          InlineMessage.done(
+            task.resolution?.explanation ?? SideTaskTexts.launchedWaiting,
+          )
+        else
           _Actions(model: model, task: task),
       ],
     );
   }
+}
+
+/// Says that the defence has begun and takes the focus, which the button of
+/// the attack held.
+class _MovedOn extends StatefulWidget {
+  const _MovedOn({super.key});
+
+  @override
+  State<_MovedOn> createState() => _MovedOnState();
+}
+
+class _MovedOnState extends State<_MovedOn> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focus.requestFocus();
+      Scrollable.ensureVisible(context);
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    child: const InlineMessage.notice(SideTaskTexts.defenceStarts),
+  );
 }
 
 class _Deadline extends WatchingWidget {
@@ -123,8 +181,13 @@ class _Actions extends StatelessWidget {
       context,
       caption: SideTaskTexts.dismiss,
       model: model,
-      consequence: (model) => model.task?.state == SideTaskState.open
-          ? SideTaskTexts.dismissConsequence
+      consequence: (model) =>
+          model.task?.id == task.id && model.task?.state == SideTaskState.open
+          ? switch (task.board) {
+              AttackBoard() => SideTaskTexts.dismissAttackConsequence,
+              DefenceBoard() => SideTaskTexts.dismissDefenceConsequence,
+              _ => SideTaskTexts.dismissConsequence,
+            }
           : null,
     );
     if (confirmed) await model.dismiss();
@@ -135,6 +198,13 @@ class _Actions extends StatelessWidget {
     final complete = !model.answer.contains(null);
     final blocked = model.desk.blocked;
     final busy = model.desk.company.busy || model.submitting;
+    final attack = task.board is AttackBoard;
+    final missing = switch (task.board) {
+      AttackBoard() => SideTaskTexts.launchIncomplete,
+      DefenceBoard() => SideTaskTexts.defenceIncomplete,
+      OriginalBoard() => SideTaskTexts.originalIncomplete,
+      _ => SideTaskTexts.incomplete,
+    };
     return PaperSheet(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -143,18 +213,21 @@ class _Actions extends StatelessWidget {
           Wrap(
             spacing: 16,
             crossAxisAlignment: WrapCrossAlignment.center,
-            children: [_Deadline(model), const Text(SideTaskTexts.onlyOnce)],
+            children: [
+              _Deadline(model),
+              Text(attack ? SideTaskTexts.launchOnce : SideTaskTexts.onlyOnce),
+            ],
           ),
           if (blocked)
-            const Text(SideTaskTexts.blocked)
+            Text(attack ? SideTaskTexts.launchBlocked : SideTaskTexts.blocked)
           else if (!complete)
-            const Text(SideTaskTexts.incomplete),
+            Text(missing),
           Wrap(
             spacing: 24,
             runSpacing: 12,
             children: [
               AppButton(
-                label: SideTaskTexts.submit,
+                label: attack ? SideTaskTexts.launch : SideTaskTexts.submit,
                 onPressed: complete && !blocked && !busy ? model.submit : null,
               ),
               AppButton.secondary(

@@ -4,6 +4,7 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import '../settlement/case_resolution_view.dart';
 import '../settlement/ranking_table.dart';
 import '../settlement/settlement_texts.dart';
+import '../sidetask/duel_view.dart';
 import '../sidetask/side_task_board_view.dart';
 import '../sidetask/side_task_resolution_view.dart';
 import '../sidetask/side_task_texts.dart';
@@ -206,9 +207,10 @@ class _SideTask extends StatelessWidget {
           SideTaskTexts.settlementLine(
             task.title,
             task.state,
-            resolution?.points ?? 0,
+            task.state == SideTaskState.solved ? task.reward : 0,
           ),
         ),
+        if (task.duelResult case final result?) Text(result),
         Wrap(
           children: [
             AppButton.secondary(
@@ -225,9 +227,15 @@ class _SideTask extends StatelessWidget {
         ),
         if (open) ...[
           CopyableArea(child: Text(task.task)),
+          if (task.duel case final duel?)
+            Text(SideTaskTexts.duelAgainst(duel.opponentNames)),
           SideTaskBoardView(task: task, company: model.company),
           if (resolution != null)
-            SideTaskExplanation(resolution: resolution, company: model.company),
+            SideTaskExplanation(
+              resolution: resolution,
+              company: model.company,
+              roundOver: true,
+            ),
         ],
       ],
     );

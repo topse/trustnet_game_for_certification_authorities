@@ -1,5 +1,8 @@
+import 'blast_radius.dart';
+import 'break_in.dart';
 import 'cert_assembly.dart';
 import 'chain_puzzle.dart';
+import 'find_original.dart';
 import 'key_match.dart';
 import 'name_blitz.dart';
 import 'revocation_timeline.dart';
@@ -13,5 +16,8 @@ final List<SideTaskType> sideTaskTypes = const [
   TemplateBuild(),
   NameBlitz(),
   RevocationTimeline(),
+  FindOriginal(),
   CertAssembly(),
+  BlastRadius(),
+  BreakIn(),
 ];

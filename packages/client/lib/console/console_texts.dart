@@ -153,6 +153,7 @@ abstract final class ConsoleTexts {
   static String sideTaskMode(SideTaskMode mode) => switch (mode) {
     SideTaskMode.off => 'aus',
     SideTaskMode.single => 'einzeln',
+    SideTaskMode.duel => 'Duell',
   };
   static const settingsFixed =
       'Während einer Runde lassen sich die Einstellungen nicht ändern.';

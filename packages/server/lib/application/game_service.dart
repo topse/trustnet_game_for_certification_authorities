@@ -180,6 +180,18 @@ class GameService {
     );
   }
 
+  /// Computes a checksum on the board of the side task.
+  SideTaskChecksum sideTaskChecksum(
+    String? token,
+    SideTaskChecksumRequest request,
+  ) {
+    final company = _companyOf(token);
+    _advance();
+    return SideTaskChecksum(
+      _game.sideTaskChecksum(company, request.id, request.content),
+    );
+  }
+
   /// The company has read the briefings up to that of the [round].
   CompanyView confirmBriefings(String? token, int round) =>
       _change(token, GameChange.confirmBriefings, {'round': round});
@@ -441,7 +453,7 @@ class GameService {
       notice: noticeRecord(_game, company),
       held: company.clock.held,
       hints: _game.scores.hintsOf(company),
-      sideTask: _game.scores.rounds.lastOrNull?.sideTasks[company]?.state,
+      sideTask: _game.scores.rounds.lastOrNull?.sideTasks[company]?.progress,
     );
   }
 

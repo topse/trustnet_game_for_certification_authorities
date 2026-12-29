@@ -220,3 +220,49 @@ class SideBySide extends StatelessWidget {
     },
   );
 }
+
+/// A card that is chosen or marked by click or keyboard; [icon] says which, so
+/// that colour and edge are not all that show it.
+class SelectableCard extends StatelessWidget {
+  const SelectableCard({
+    super.key,
+    required this.selected,
+    required this.icon,
+    required this.onPressed,
+    required this.child,
+  });
+
+  final bool selected;
+  final IconData icon;
+
+  /// Null where the board is only to be read.
+  final VoidCallback? onPressed;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onPressed: onPressed,
+    selected: selected,
+    builder: (context, {required hovered, required pressed}) => Bevel(
+      edge: selected || pressed
+          ? AppEdge.sunken
+          : onPressed == null
+          ? AppEdge.flat
+          : AppEdge.raised,
+      color: hovered
+          ? Palette.edgeLight
+          : selected
+          ? Palette.paper
+          : Palette.surface,
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Icon(icon),
+          Expanded(child: child),
+        ],
+      ),
+    ),
+  );
+}

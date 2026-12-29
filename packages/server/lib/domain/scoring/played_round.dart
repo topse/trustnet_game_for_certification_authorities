@@ -1,6 +1,6 @@
 import '../game/company.dart';
 import '../game/notices.dart';
-import '../game/side_tasks.dart';
+import '../game/side_task.dart';
 import 'network_trust.dart';
 import 'ranking.dart';
 import 'scoring_event.dart';

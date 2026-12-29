@@ -5,6 +5,9 @@ import 'package:trustnet_server/application/config_json.dart';
 import 'package:trustnet_server/application/game_journal.dart';
 import 'package:trustnet_server/application/restoration.dart';
 import 'package:trustnet_server/domain/game/game.dart' hide ConnectionCase;
+import 'package:trustnet_server/domain/sidetasks/break_in.dart';
+import 'package:trustnet_server/domain/sidetasks/find_original.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
 import 'package:trustnet_server/infrastructure/config_file.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
@@ -17,11 +20,11 @@ void main() {
   late String console;
   late String nord;
 
-  Future<void> open({GameConfig config = const GameConfig()}) async {
-    server = TestServer(
-      config: config,
-      sideTaskTypes: const [TestTask(SideTaskKind.keyMatch)],
-    );
+  Future<void> open({
+    GameConfig config = const GameConfig(),
+    SideTaskType sideTask = const TestTask(SideTaskKind.keyMatch),
+  }) async {
+    server = TestServer(config: config, sideTaskTypes: [sideTask]);
     console = (await server.login()).token;
     await server.act(console, GameAction.openTutorial);
     nord = await server.onboarded('NordCert');
@@ -217,6 +220,112 @@ void main() {
     expect(draws.countOf(SideTaskKind.keyMatch), 1);
     await restart();
     expect(draws.countOf(SideTaskKind.keyMatch), 1);
+  });
+
+  group('companies against each other', () {
+    late String sued;
+
+    Future<void> duel(SideTaskType type) async {
+      await open(
+        config: const GameConfig(
+          sideTasks: SideTaskRules(
+            mode: SideTaskMode.duel,
+            earliest: Duration(minutes: 2),
+            latest: Duration(minutes: 2),
+          ),
+        ),
+        sideTask: type,
+      );
+      sued = await server.onboarded('SuedCert', caKey: 'customer');
+      await server.act(console, GameAction.startRound);
+      await server.passBriefing(nord);
+      await server.passBriefing(sued, company: 'SuedCert', caKey: 'customer');
+      server.now = server.now.add(const Duration(minutes: 2));
+    }
+
+    Future<SideTaskView> task(String token) async =>
+        (await server.company(token)).desk!.sideTask!;
+
+    Future<void> hand(String token, List<int> answer) async {
+      final id = (await task(token)).id;
+      for (final (row, choice) in answer.indexed) {
+        await server.post(
+          ApiPaths.sideTaskChoice,
+          SideTaskChoiceRequest(id: id, row: row, choice: choice).toMap(),
+          token: token,
+        );
+      }
+      await server.post(
+        ApiPaths.submitSideTask,
+        SubmitSideTaskRequest(id: id, answer: answer).toMap(),
+        token: token,
+      );
+    }
+
+    /// The server is stopped here, and everybody sees the same afterwards.
+    Future<void> interrupt() async {
+      final before = [await task(nord), await task(sued)];
+      await restart();
+      server.now = server.now.add(const Duration(hours: 1));
+      expect([await task(nord), await task(sued)], before);
+      await server.act(console, GameAction.resumeRound);
+    }
+
+    test('a race can still be won by whoever is left', () async {
+      await duel(const FindOriginal());
+      final id = (await task(nord)).id;
+      Future<String> checksum(int? content) async =>
+          SideTaskChecksumMapper.fromJson(
+            await server.post(
+              ApiPaths.sideTaskChecksum,
+              SideTaskChecksumRequest(id: id, content: content).toMap(),
+              token: nord,
+            ),
+          ).checksum;
+      final signed = await checksum(null);
+      final right = [
+        for (var i = 0; i < 3; i++)
+          if (await checksum(i) == signed) i,
+      ];
+      await hand(nord, [(right.single + 1) % 3]);
+      expect((await task(nord)).duel!.outcome, DuelOutcome.undecided);
+      await interrupt();
+      await hand(sued, right);
+      expect((await task(sued)).duel!.outcome, DuelOutcome.won);
+      expect((await task(nord)).duel!.outcome, DuelOutcome.lost);
+      expect((await server.company(sued)).points, 15);
+    });
+
+    test('a break-in goes on in both parts', () async {
+      await duel(const BreakIn());
+      await hand(nord, [2, 1]);
+      await interrupt();
+      // What has been chosen is still known.
+      await hand(sued, [0, 2]);
+      final defence = (await task(sued)).board as DefenceBoard;
+      expect(defence.attacker, 'NordCert');
+      await hand(sued, [1, 1]);
+      await interrupt();
+      expect((await task(sued)).state, SideTaskState.solved);
+      server.now = server.now.add(const Duration(seconds: 90));
+      final report = (await task(sued)).resolution!.breakIn!;
+      expect(report.repelled, isTrue);
+      expect(report.ownAttack!.gotThrough, isTrue);
+      expect((await server.company(sued)).points, 15);
+      expect((await server.company(nord)).points, 0);
+      await server.act(console, GameAction.endRound);
+      await restart();
+      final settled = (await server.settlements(sued)).rounds.single;
+      expect(settled.sideTask!.resolution!.breakIn, report);
+    });
+
+    test('so does what chance has chosen', () async {
+      await duel(const BreakIn());
+      expect((await task(nord)).board, isA<AttackBoard>());
+      server.now = server.now.add(const Duration(seconds: 40));
+      expect((await task(nord)).board, isA<DefenceBoard>());
+      await interrupt();
+    });
   });
 
   test('looking at the game stores nothing', () async {

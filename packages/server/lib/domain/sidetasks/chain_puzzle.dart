@@ -72,7 +72,7 @@ class ChainPuzzle implements SideTaskType {
           'werden. Lege die richtige Karte in das Feld „ausgestellt von“ und '
           'die richtige in das Feld „Vertrauensanker“.',
       board: ChainCards(certificate: certificate, cards: cards),
-      choices: cards.length,
+      choices: List.filled(2, cards.length),
       start: const [null, null],
       solution: [cards.indexOf(ca.certificate), cards.indexOf(root)],
       notes: [
