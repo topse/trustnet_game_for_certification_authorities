@@ -40,6 +40,8 @@ Welche Ansicht erscheint, hängt vom Spielzustand ab ([`Spielregeln.md`](Spielre
 
 Die Ansicht mit dem Code bleibt nach dem Gründen bis **„Weiter"** stehen; danach ist der Beitrittscode über den Firmennamen in der Kopfzeile abrufbar.
 
+**„Firma verlassen"** steht als untergeordnete Schaltfläche überall dort, wo der Beitrittscode steht: nach dem Gründen und unter dem Firmennamen in der Kopfzeile. Eine Rückfrage nennt die Folge: entweder den Beitrittscode, mit dem man zurückkommt, oder dass die Firma verschwindet ([`Spielregeln.md`](Spielregeln.md) §3). Danach erscheint wieder der Beitritt.
+
 ### 2.2 Tutorial
 
 - Liste der Schritte mit Zustand (gesperrt, offen, bestanden). Der erste offene Schritt ist aufgeklappt.

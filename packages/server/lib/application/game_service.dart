@@ -60,8 +60,18 @@ class GameService {
     return _openSession(company);
   }
 
-  CompanySession join(String joinCode) =>
-      _openSession(_game.companyWithJoinCode(joinCode));
+  CompanySession join(String joinCode) {
+    final session = _openSession(_game.companyWithJoinCode(joinCode));
+    _changes.add(null);
+    return session;
+  }
+
+  /// Signs the device with this [token] out of its company.
+  void leave(String? token) {
+    final company = _companyTokens.remove(token) ?? _unauthorized();
+    if (!_companyTokens.containsValue(company)) _game.abandon(company);
+    _changes.add(null);
+  }
 
   CompanyView companyView(String? token) =>
       _viewOf(_companyTokens[token] ?? _unauthorized());
@@ -164,6 +174,9 @@ class GameService {
       slug: company.slug,
       namespace: company.namespace,
       joinCode: company.joinCode,
+      vanishesOnLeaving:
+          _game.abandonedCompaniesVanish &&
+          _companyTokens.values.where((other) => other == company).length == 1,
       game: _game.status,
     );
   }

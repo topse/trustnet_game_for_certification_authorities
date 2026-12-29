@@ -88,6 +88,18 @@ class Game {
     orElse: () => throw const Refusal(ApiErrorCode.unknownJoinCode),
   );
 
+  /// Whether a company nobody is signed in to any more ceases to exist: only
+  /// before the first round (Spielregeln §3).
+  bool get abandonedCompaniesVanish => switch (_state) {
+    GameState.lobby || GameState.tutorial || GameState.ready => true,
+    GameState.round || GameState.settlement || GameState.ended => false,
+  };
+
+  /// The last device has left the [company].
+  void abandon(Company company) {
+    if (abandonedCompaniesVanish) _companies.remove(company);
+  }
+
   String _newJoinCode() {
     while (true) {
       final code = random.nextInt(1000000).toString().padLeft(6, '0');

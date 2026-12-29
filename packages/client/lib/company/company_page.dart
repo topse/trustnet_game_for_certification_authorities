@@ -6,6 +6,7 @@ import 'package:watch_it/watch_it.dart';
 import '../services.dart';
 import '../theme/theme.dart';
 import '../widgets/centered_page.dart';
+import '../widgets/confirmation.dart';
 import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
 import 'company_model.dart';
@@ -72,7 +73,10 @@ class _Game extends StatelessWidget {
       spacing: 16,
       children: [
         _Header(model: model, company: company),
-        if (model.codeShown) _JoinCode(company: company),
+        if (model.codeShown) ...[
+          _JoinCode(company: company),
+          _LeaveCompany(model: model),
+        ],
         AppWindow(
           title: title,
           child: Column(
@@ -219,6 +223,7 @@ class _Founded extends StatelessWidget {
             if (model.feed.data!.options.xcaAvailable) const _DownloadXca(),
           ],
         ),
+        _LeaveCompany(model: model),
       ],
     ),
   );
@@ -242,6 +247,40 @@ class _JoinCode extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The way out for whoever is in the wrong company.
+class _LeaveCompany extends StatelessWidget {
+  const _LeaveCompany({required this.model});
+
+  final CompanyModel model;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 12,
+    children: [
+      AppButton.secondary(
+        label: CompanyTexts.leave,
+        onPressed: model.busy ? null : () => _ask(context),
+      ),
+      if (model.leaveFailure case final failure?)
+        InlineMessage.error(CompanyTexts.failure(failure)),
+    ],
+  );
+
+  Future<void> _ask(BuildContext context) async {
+    final confirmed = await confirm(
+      context,
+      caption: CompanyTexts.leave,
+      model: model,
+      consequence: (model) => switch (model.feed.data?.company) {
+        final company? => CompanyTexts.leaveConsequence(company),
+        null => null,
+      },
+    );
+    if (confirmed) await model.leave();
+  }
 }
 
 /// Company name and, in a round, where the game stands.

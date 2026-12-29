@@ -61,6 +61,9 @@ class TrustNetApi {
   Future<CompanyView> company(String token) =>
       _get(ApiPaths.company, CompanyViewMapper.fromJson, token: token);
 
+  Future<void> leave(String token) =>
+      _post(ApiPaths.leaveCompany, '', (_) {}, token: token);
+
   Future<ProjectionView> projection() =>
       _get(ApiPaths.projection, ProjectionViewMapper.fromJson);
 

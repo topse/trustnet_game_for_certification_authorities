@@ -66,6 +66,7 @@ class FakeServer {
   final companyTokens = <String, String>{};
   final consoleTokens = <String>{};
   final joinCodes = <String, String>{};
+  int _companySessions = 0;
 
   /// Holds back the answers to requests until completed.
   Completer<void>? hold;
@@ -125,6 +126,9 @@ class FakeServer {
       slug: slug,
       namespace: '$slug.trustnet.game',
       joinCode: joinCodes.entries.firstWhere((e) => e.value == name).key,
+      vanishesOnLeaving:
+          companyTokens.values.where((other) => other == name).length == 1 &&
+          game.round?.remaining == null,
       game: game,
     );
   }
@@ -175,6 +179,12 @@ class FakeServer {
       case ('GET', ApiPaths.company):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.leaveCompany):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        companyTokens.remove(token);
+        // The real server tells the browser before the answer arrives.
+        change();
+        return _ok('{}');
       case ('GET', ApiPaths.projection):
         return _ok(
           ProjectionView(
@@ -211,7 +221,7 @@ class FakeServer {
   }
 
   http.Response _session(String name) {
-    final token = 'company-${companyTokens.length}';
+    final token = 'company-${_companySessions++}';
     companyTokens[token] = name;
     return _ok(CompanySession(token: token, view: companyView(name)).toJson());
   }

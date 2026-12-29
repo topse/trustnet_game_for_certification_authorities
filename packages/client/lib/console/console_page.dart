@@ -6,6 +6,7 @@ import '../services.dart';
 import '../theme/theme.dart';
 import '../widgets/centered_page.dart';
 import '../widgets/company_status.dart';
+import '../widgets/confirmation.dart';
 import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
 import 'console_model.dart';
@@ -200,57 +201,16 @@ class _ActionButton extends StatelessWidget {
   Future<void> _run(BuildContext context, String caption) async {
     final consequence = ConsoleTexts.consequence(action, round);
     if (consequence != null) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => _Confirmation(
-          model: model,
-          caption: caption,
-          consequence: consequence,
-        ),
+      final confirmed = await confirm(
+        context,
+        caption: caption,
+        model: model,
+        consequence: (model) =>
+            model.feed.data?.view == null ? null : consequence,
       );
-      if (confirmed != true) return;
+      if (!confirmed) return;
     }
     await model.act(action);
-  }
-}
-
-class _Confirmation extends WatchingWidget {
-  const _Confirmation({
-    required this.model,
-    required this.caption,
-    required this.consequence,
-  });
-
-  final ConsoleModel model;
-  final String caption;
-  final String consequence;
-
-  @override
-  Widget build(BuildContext context) {
-    // Nothing is left to confirm once the session has ended.
-    registerChangeNotifierHandler(
-      target: model,
-      handler: (context, model, cancel) {
-        if (model.feed.data?.view != null) return;
-        cancel();
-        Navigator.of(context).pop(false);
-      },
-    );
-    return AppDialog(
-      title: caption,
-      actions: [
-        AppButton.secondary(
-          label: ConsoleTexts.cancel,
-          autofocus: true,
-          onPressed: () => Navigator.of(context).pop(false),
-        ),
-        AppButton(
-          label: caption,
-          onPressed: () => Navigator.of(context).pop(true),
-        ),
-      ],
-      child: Text(consequence),
-    );
   }
 }
 

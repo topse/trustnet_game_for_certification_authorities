@@ -31,7 +31,7 @@ class CompanyModel extends ChangeNotifier {
   String? _token;
   bool _disposed = false;
 
-  /// A request to found or join is on its way.
+  /// A request to found, join or leave is on its way.
   bool get busy => _busy;
   bool _busy = false;
 
@@ -40,6 +40,9 @@ class CompanyModel extends ChangeNotifier {
 
   ApiException? get joinFailure => _joinFailure;
   ApiException? _joinFailure;
+
+  ApiException? get leaveFailure => _leaveFailure;
+  ApiException? _leaveFailure;
 
   /// The company was just founded here; its data is shown once.
   bool get welcome => _welcome;
@@ -89,7 +92,7 @@ class CompanyModel extends ChangeNotifier {
   }) async {
     if (_busy) return;
     _busy = true;
-    _foundFailure = _joinFailure = null;
+    _foundFailure = _joinFailure = _leaveFailure = null;
     notifyListeners();
     try {
       final session = await request();
@@ -107,6 +110,25 @@ class CompanyModel extends ChangeNotifier {
     }
   }
 
+  Future<void> leave() async {
+    final token = _token;
+    if (_busy || token == null) return;
+    _busy = true;
+    _leaveFailure = null;
+    notifyListeners();
+    try {
+      await _api.leave(token);
+      await _forget(token);
+      if (_disposed) return;
+      feed.put((options: feed.data!.options, company: null));
+    } on ApiException catch (failure) {
+      _leaveFailure = failure;
+    } finally {
+      _busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
   /// Gives up the [refused] token, unless another one has taken its place here or
   /// in another tab.
   Future<void> _forget(String refused) async {
@@ -118,7 +140,8 @@ class CompanyModel extends ChangeNotifier {
     }
     _token = null;
     _welcome = _codeShown = false;
-    _sessionLost = true;
+    // While leaving, the live channel may bring the refusal before the answer.
+    _sessionLost = !_busy;
     await _preferences.remove(_tokenKey);
   }
 

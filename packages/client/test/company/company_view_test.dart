@@ -78,6 +78,92 @@ void main() {
     expect(find.text('482913'), findsNothing);
   });
 
+  group('leaving the company', () {
+    const vanishes =
+        'Kein anderes Gerät ist bei „NordCert“ angemeldet. Wenn du die Firma '
+        'verlässt, verschwindet sie, und ihr Name wird wieder frei.';
+
+    testApp('is possible right after founding by mistake', (app) async {
+      final code = app.server.found('SüdCert');
+      await app.open('/');
+      await app.enter(nameField, 'NordCert');
+      await app.submit();
+
+      await app.tap('FIRMA VERLASSEN');
+      expect(find.text(vanishes), findsOneWidget);
+      await app.tapInDialog('FIRMA VERLASSEN');
+
+      expect(find.text('NEUE FIRMA GRÜNDEN'), findsOneWidget);
+      expect(find.textContaining('Anmeldung nicht mehr'), findsNothing);
+
+      await app.enter(codeField, code);
+      await app.submit();
+      expect(find.text('SÜDCERT'), findsOneWidget);
+    });
+
+    testApp('lasts beyond a reload', (app) async {
+      await founded(app);
+      await app.tap('NORDCERT');
+      await app.tap('FIRMA VERLASSEN');
+      await app.tapInDialog('FIRMA VERLASSEN');
+
+      await app.open('/');
+
+      expect(find.text('NEUE FIRMA GRÜNDEN'), findsOneWidget);
+      expect(find.textContaining('Anmeldung nicht mehr'), findsNothing);
+    });
+
+    testApp('names the code when the company stays', (app) async {
+      await founded(app);
+      await app.serverChanges(
+        () => app.server.companyTokens['partner'] = 'NordCert',
+      );
+      await app.tap('NORDCERT');
+
+      await app.tap('FIRMA VERLASSEN');
+
+      expect(
+        find.text(
+          '„NordCert“ bleibt bestehen. Mit dem Beitrittscode 482913 kannst du '
+          'wieder beitreten.',
+        ),
+        findsOneWidget,
+      );
+
+      // The partner leaves while the question is open.
+      await app.serverChanges(() => app.server.companyTokens.remove('partner'));
+      expect(find.text(vanishes), findsOneWidget);
+    });
+
+    testApp('can be cancelled with the keyboard', (app) async {
+      await founded(app);
+      await app.tap('NORDCERT');
+      await app.tap('FIRMA VERLASSEN');
+
+      await app.tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await app.tester.pumpAndSettle();
+
+      expect(find.text(vanishes), findsNothing);
+      expect(find.text('LOBBY'), findsOneWidget);
+      expect(
+        app.server.requests,
+        isNot(contains('POST ${ApiPaths.leaveCompany}')),
+      );
+    });
+
+    testApp('without a connection keeps the company and says so', (app) async {
+      await founded(app);
+      await app.tap('NORDCERT');
+      await app.tap('FIRMA VERLASSEN');
+
+      app.server.online = false;
+      await app.tapInDialog('FIRMA VERLASSEN');
+
+      expect(find.text('LOBBY'), findsOneWidget);
+      expect(find.textContaining('Fehler: Keine Verbindung'), findsOneWidget);
+    });
+  });
+
   testApp('a second device joins with the code', (app) async {
     final code = app.server.found('NordCert');
     await app.open('/');

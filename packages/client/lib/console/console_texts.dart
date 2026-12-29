@@ -61,8 +61,6 @@ abstract final class ConsoleTexts {
     GameAction.startNextRound => null,
   };
 
-  static const cancel = 'Abbrechen';
-
   static const projection = 'Projektion';
   static const openProjection = 'Projektion öffnen';
   static const gameAddress = 'Adresse des Spiels:';

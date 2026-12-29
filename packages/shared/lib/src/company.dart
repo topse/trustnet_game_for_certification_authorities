@@ -43,6 +43,7 @@ class CompanyView with CompanyViewMappable {
     required this.slug,
     required this.namespace,
     required this.joinCode,
+    required this.vanishesOnLeaving,
     required this.game,
   });
 
@@ -50,6 +51,9 @@ class CompanyView with CompanyViewMappable {
   final String slug;
   final String namespace;
   final String joinCode;
+
+  /// Whether the company ceases to exist when this device leaves it.
+  final bool vanishesOnLeaving;
   final GameStatus game;
 }
 

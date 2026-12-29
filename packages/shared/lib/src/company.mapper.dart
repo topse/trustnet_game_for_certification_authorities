@@ -536,6 +536,11 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     'joinCode',
     _$joinCode,
   );
+  static bool _$vanishesOnLeaving(CompanyView v) => v.vanishesOnLeaving;
+  static const Field<CompanyView, bool> _f$vanishesOnLeaving = Field(
+    'vanishesOnLeaving',
+    _$vanishesOnLeaving,
+  );
   static GameStatus _$game(CompanyView v) => v.game;
   static const Field<CompanyView, GameStatus> _f$game = Field('game', _$game);
 
@@ -545,6 +550,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #slug: _f$slug,
     #namespace: _f$namespace,
     #joinCode: _f$joinCode,
+    #vanishesOnLeaving: _f$vanishesOnLeaving,
     #game: _f$game,
   };
 
@@ -554,6 +560,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       slug: data.dec(_f$slug),
       namespace: data.dec(_f$namespace),
       joinCode: data.dec(_f$joinCode),
+      vanishesOnLeaving: data.dec(_f$vanishesOnLeaving),
       game: data.dec(_f$game),
     );
   }
@@ -624,6 +631,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     String? slug,
     String? namespace,
     String? joinCode,
+    bool? vanishesOnLeaving,
     GameStatus? game,
   });
   CompanyViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
@@ -646,6 +654,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     String? slug,
     String? namespace,
     String? joinCode,
+    bool? vanishesOnLeaving,
     GameStatus? game,
   }) => $apply(
     FieldCopyWithData({
@@ -653,6 +662,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (slug != null) #slug: slug,
       if (namespace != null) #namespace: namespace,
       if (joinCode != null) #joinCode: joinCode,
+      if (vanishesOnLeaving != null) #vanishesOnLeaving: vanishesOnLeaving,
       if (game != null) #game: game,
     }),
   );
@@ -662,6 +672,10 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     slug: data.get(#slug, or: $value.slug),
     namespace: data.get(#namespace, or: $value.namespace),
     joinCode: data.get(#joinCode, or: $value.joinCode),
+    vanishesOnLeaving: data.get(
+      #vanishesOnLeaving,
+      or: $value.vanishesOnLeaving,
+    ),
     game: data.get(#game, or: $value.game),
   );
 

@@ -29,6 +29,7 @@ void main() {
       slug: 'nordcert',
       namespace: 'nordcert.trustnet.game',
       joinCode: '123456',
+      vanishesOnLeaving: true,
       game: GameStatus(state: GameState.lobby),
     );
 

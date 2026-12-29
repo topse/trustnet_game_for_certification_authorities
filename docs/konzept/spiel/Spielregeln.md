@@ -88,6 +88,8 @@ Reicht eine Firma später einen neuen CSR ein (zum Beispiel nach Verlust der XCA
 
 **Beitrittscode:** Beim Anlegen erhält die Firma einen sechsstelligen Code. Mit ihm melden sich weitere Geräte bei derselben Firma an. Alle Geräte einer Firma sehen dasselbe Firmenpult und sind gleichberechtigt.
 
+**Firma verlassen:** Ein Gerät kann seine Firma in jedem Spielzustand verlassen und danach eine andere gründen oder einer beitreten, etwa wenn jemand versehentlich gegründet hat, statt beizutreten. Verlässt das letzte angemeldete Gerät die Firma, bevor die erste Runde gestartet ist, verschwindet die Firma: Ihr Beitrittscode gilt nicht mehr, ihr Name ist wieder frei. Ab dem Start der ersten Runde bleibt sie bestehen, auch ohne angemeldetes Gerät; mit dem Beitrittscode geht es weiter. Als angemeldet gilt ein Gerät, bis es die Firma verlässt; den Browser zu schließen genügt nicht.
+
 **Namensraum:** Die Spiel-Domäne ist `trustnet.game`. Der Namensraum einer Firma ist ihr Kürzel davor: `<kürzel>.trustnet.game` und alles darunter.
 
 **Kunden:** Jeder Kunde gehört zu genau einer Firma. Ihm gehört ein Teilbaum im Namensraum dieser Firma: `<kunde>.<kürzel>.trustnet.game`. Beispiel: Kunde „Müller GmbH" bei NordCert besitzt `mueller.nordcert.trustnet.game` und alle Namen darunter, etwa `shop.mueller.nordcert.trustnet.game`. Die Kundenakte nennt den Teilbaum ausdrücklich.

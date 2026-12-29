@@ -73,6 +73,14 @@ class TestServer {
         await post(ApiPaths.companies, {'name': name}),
       );
 
+  Future<CompanySession> join(String joinCode) async =>
+      CompanySessionMapper.fromJson(
+        await post(ApiPaths.joinCompany, {'joinCode': joinCode}),
+      );
+
+  Future<void> leave(String token) =>
+      post(ApiPaths.leaveCompany, const {}, token: token);
+
   Future<CompanyView> company(String token) async =>
       CompanyViewMapper.fromJson(await get(ApiPaths.company, token: token));
 

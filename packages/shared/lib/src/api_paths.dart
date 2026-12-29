@@ -15,6 +15,10 @@ abstract final class ApiPaths {
   /// GET, company: [CompanyView].
   static const company = '/api/company';
 
+  /// POST without a body, company: an empty object. The token is void
+  /// afterwards.
+  static const leaveCompany = '/api/company/leave';
+
   /// GET, open: [ProjectionView].
   static const projection = '/api/projection';
 

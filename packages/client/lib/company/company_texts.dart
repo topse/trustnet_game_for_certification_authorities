@@ -28,6 +28,14 @@ abstract final class CompanyTexts {
       'Mit diesem Code meldet sich dein Teampartner an.';
   static const proceed = 'Weiter';
 
+  static const leave = 'Firma verlassen';
+  static String leaveConsequence(CompanyView company) =>
+      company.vanishesOnLeaving
+      ? 'Kein anderes Gerät ist bei „${company.name}“ angemeldet. Wenn du die '
+            'Firma verlässt, verschwindet sie, und ihr Name wird wieder frei.'
+      : '„${company.name}“ bleibt bestehen. Mit dem Beitrittscode '
+            '${company.joinCode} kannst du wieder beitreten.';
+
   static const showCode = 'Beitrittscode anzeigen';
   static String round(int number, String topic) => 'Runde $number: $topic';
   static const pause = 'Pause';

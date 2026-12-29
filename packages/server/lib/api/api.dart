@@ -37,6 +37,10 @@ Handler trustnetHandler({
       ApiPaths.company,
       (Request request) => _json(service.companyView(_token(request)).toJson()),
     )
+    ..post(ApiPaths.leaveCompany, (Request request) {
+      service.leave(_token(request));
+      return _json('{}');
+    })
     ..get(
       ApiPaths.projection,
       (Request request) => _json(service.projectionView().toJson()),

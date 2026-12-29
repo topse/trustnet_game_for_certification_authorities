@@ -69,6 +69,17 @@ class TestApp {
     await tester.pumpAndSettle();
   }
 
+  /// Taps a button of the open dialog, whose title may bear the same text.
+  Future<void> tapInDialog(String label) async {
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AppDialog),
+        matching: find.widgetWithText(AppButton, label),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<void> enter(String label, String text) async {
     await tester.enterText(field(label), text);
     await tester.pumpAndSettle();

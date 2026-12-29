@@ -4,6 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- „Firma verlassen“: Wer versehentlich gegründet hat, kommt zurück zum Beitritt; eine leere Firma verschwindet vor der ersten Runde
 - Verlässlicher im Klassennetz: tote Verbindungen werden erkannt, langsame Netze zeigen Daten, der Leitstand sucht Adressen neu und schützt vor Doppelklicks
 - Firmenansicht mit Gründen und Beitreten, Projektion mit Adresse und QR-Code und Leitstand mit den Spielschritten, alle mit Live-Aktualisierung
 - Anmutung einer Wirtschaftssimulation um 1990: Theme und Grundelemente des Clients
