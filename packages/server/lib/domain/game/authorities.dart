@@ -132,6 +132,31 @@ Certificate _foreignCa(
   random: random,
 );
 
+/// The CA of the disguised K2, below a foreign Root that bears the name of the
+/// real one. Only the signature and the fingerprint give it away, so it claims
+/// the identifier of the real Root's key.
+Authority disguisedForeignCa(
+  Authorities authorities, {
+  required Random random,
+}) {
+  final (:certificate, :key) = authorities.foreignCa;
+  final root = authorities.root.certificate;
+  return (
+    certificate: buildCaCertificate(
+      subject: DistinguishedName.of(commonName: 'TrustNet Services CA'),
+      publicKey: key.publicKey,
+      issuer: root.subject,
+      signingKey: authorities.foreignRoot.key,
+      namespace: _foreignNamespace,
+      notBefore: certificate.notBefore,
+      notAfter: certificate.notAfter,
+      random: random,
+      authorityKeyId: root.extensions.subjectKeyId,
+    ),
+    key: key,
+  );
+}
+
 /// Issues the certificates of neighbour companies and of the foreign CA anew, with the same keys, if
 /// they expire in less than a year. Returns [authorities] itself otherwise.
 Authorities renewExpiring(

@@ -6,9 +6,9 @@ import 'package:logging/logging.dart';
 import '../domain/game/key_source.dart';
 import '../domain/pki/pki.dart';
 
-/// A class of 20 companies starts a round at once: two requests each and up to
-/// two keys for each of two connections, with room to spare.
-const keyStockTarget = 100;
+/// A class of 20 companies starts a round at once: two requests each and
+/// two connections, which take two keys each, with room to spare.
+const keyStockTarget = 150;
 
 /// Leaves the computer enough to serve the class meanwhile.
 const _maxParallel = 2;

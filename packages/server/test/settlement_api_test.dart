@@ -4,16 +4,8 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 
 import 'support.dart';
 
-const _attacks = GameConfig(
-  attackShare: 100,
-  studentShare: 0,
-  neighbourShare: 0,
-);
-const _students = GameConfig(
-  attackShare: 0,
-  studentShare: 100,
-  neighbourShare: 0,
-);
+const _attacks = GameConfig(shares: attacksAtGate);
+const _students = GameConfig(shares: studentsAtGate);
 
 const _expiry = 'Die Frist ist abgelaufen, bevor ihr geurteilt habt.';
 
@@ -161,9 +153,13 @@ void main() {
         final view = await server.confirmBriefings(nord);
 
         expect(view.unreadBriefings, isEmpty);
-        // Only the running round has its briefing cases, and round 2 none yet.
-        expect(view.desk!.counter.first.request!.briefing, isFalse);
-        expect(view.desk!.gate.first.connection!.briefing, isFalse);
+        // Only the running round has its briefing cases: Z1 and Z2.
+        expect(
+          view.desk!.counter.first.request!.request.coverLetter,
+          endsWith('Bitte mit CA-Recht.'),
+        );
+        final [leaf, _] = view.desk!.gate.first.connection!.chain;
+        expect(leaf.basicConstraints!.isCa, isTrue);
       },
     );
 
@@ -499,7 +495,7 @@ void main() {
       (2, -10, 10),
     ]);
     expect(rounds.first.cases.last, issued);
-    final due = rounds.last.cases.single;
+    final due = rounds.last.cases.singleWhere((c) => !c.briefing);
     expect((due.right, due.points), (false, -10));
     expect(due.subject, request.request.hostName);
     expect(due.resolution.explanation, isNotEmpty);

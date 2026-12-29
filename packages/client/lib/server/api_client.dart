@@ -93,6 +93,16 @@ class TrustNetApi {
     token: token,
   );
 
+  Future<CompanyView> refuseRequest(
+    String token,
+    RefuseRequestRequest refusal,
+  ) => _post(
+    ApiPaths.refuseRequest,
+    refusal.toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
   Future<CompanyView> gateVerdict(String token, GateVerdictRequest verdict) =>
       _post(
         ApiPaths.gateVerdict,
@@ -134,6 +144,14 @@ class TrustNetApi {
     ConsoleViewMapper.fromJson,
     token: token,
   );
+
+  Future<ConsoleView> selectDifficulty(String token, Difficulty difficulty) =>
+      _post(
+        ApiPaths.consoleDifficulty,
+        SelectDifficultyRequest(difficulty).toJson(),
+        ConsoleViewMapper.fromJson,
+        token: token,
+      );
 
   Future<DirectoryView> directory(String token) =>
       _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);

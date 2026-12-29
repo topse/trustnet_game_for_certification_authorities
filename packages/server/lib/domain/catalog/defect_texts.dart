@@ -34,6 +34,20 @@ String defectText(
   Defect.time => 'Das Zertifikat ist zeitlich nicht gültig.',
 };
 
+/// The text for [Defect.signature] at a certificate of the chain picture that is
+/// not one of a pupils' company, by the [issuer] it names.
+String forgedSignatureText(String issuer) =>
+    'Dieses Zertifikat nennt $issuer als Aussteller, wurde aber nicht mit '
+    'dessen Schlüssel signiert.';
+
+/// The text for [Defect.issuerNotCa] at the issuer in the chain picture. It
+/// [isCa] if it only has a CA below it that its path length forbids.
+String unfitIssuerText({required bool isCa}) => isCa
+    ? 'Diese Zertifizierungsstelle durfte keine weitere Zertifizierungsstelle '
+          'ausstellen.'
+    : 'Dieses Zertifikat gehört keiner Zertifizierungsstelle, hat aber ein '
+          'anderes ausgestellt.';
+
 String _purposeName(Purpose purpose) => switch (purpose) {
   Purpose.tlsServer => 'TLS-Server',
   Purpose.tlsClient => 'TLS-Client',

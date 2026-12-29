@@ -31,6 +31,10 @@ abstract final class ApiPaths {
   /// "issue" on a request at the counter, or the replacement for a complaint.
   static const issueCertificate = '/api/company/issue';
 
+  /// POST [RefuseRequestRequest], company: [CompanyView]. The verdict
+  /// "refuse" on a request at the counter.
+  static const refuseRequest = '/api/company/refuse';
+
   /// POST [GateVerdictRequest], company: [CompanyView].
   static const gateVerdict = '/api/company/gate-verdict';
 
@@ -63,6 +67,10 @@ abstract final class ApiPaths {
 
   /// POST [SelectAttackRequest], console: [ConsoleView].
   static const consoleAttack = '/api/console/attack';
+
+  /// POST [SelectDifficultyRequest], console: [ConsoleView]. Refused as not
+  /// possible during a round.
+  static const consoleDifficulty = '/api/console/difficulty';
 
   /// POST [SelectAddressRequest], console: [ConsoleView].
   static const consoleAddress = '/api/console/address';

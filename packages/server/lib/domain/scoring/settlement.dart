@@ -1,6 +1,6 @@
 import 'package:trustnet_shared/trustnet_shared.dart' show SettlementStep;
 
-import '../catalog/gate_entries.dart';
+import '../catalog/attacks.dart';
 import 'incidents.dart';
 import 'network_trust.dart';
 import 'played_round.dart';
@@ -30,7 +30,7 @@ class Settlement {
   late final List<IncidentGroup> attacks;
 
   /// The chosen one of the [attacks].
-  late GateAttack? featuredAttack;
+  late Attack? featuredAttack;
 
   /// Whether the network is down and the facilitator has yet to decide how to
   /// go on.

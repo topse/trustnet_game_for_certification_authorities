@@ -170,10 +170,8 @@ class _Case extends StatelessWidget {
     final stamp = switch (item.verdict) {
       Verdict.issued => DeskTexts.issuedStamp,
       Verdict.trusted => DeskTexts.trustedStamp,
-      Verdict.rejected =>
-        item.desk == Desk.gate
-            ? DeskTexts.rejectedStamp
-            : CompanyTexts.declinedStamp,
+      Verdict.refused => DeskTexts.refusedStamp,
+      Verdict.rejected => DeskTexts.rejectedStamp,
       Verdict.expired => CompanyTexts.expiredStamp,
     };
     return Semantics(
@@ -205,6 +203,8 @@ class _Case extends StatelessWidget {
               ),
               if (item.reason case final reason?)
                 Text(CompanyTexts.ownReason(DeskTexts.reason(reason))),
+              if (item.refusalReason case final reason?)
+                Text(CompanyTexts.ownReason(DeskTexts.refusalReason(reason))),
               if (!open)
                 Text(
                   SettlementTexts.rightVerdict(item.resolution.rightVerdict),

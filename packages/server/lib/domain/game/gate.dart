@@ -1,12 +1,21 @@
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:trustnet_shared/trustnet_shared.dart'
-    show ClosedConnection, Decision, GateOutcome, KeyOrigin;
+    show
+        ClosedConnection,
+        Decision,
+        Difficulty,
+        GateOutcome,
+        KeyOrigin,
+        RejectionReason;
 
+import '../catalog/attacks.dart';
 import '../catalog/briefing_cases.dart';
-import '../catalog/gate_entries.dart';
 import '../pki/pki.dart';
+import 'attack_rotation.dart';
 import 'company.dart';
+import 'connection_names.dart';
 import 'counter.dart';
 import 'game_config.dart';
 import 'gate_judgement.dart';
@@ -16,25 +25,26 @@ import 'places.dart';
 /// Where a presented certificate comes from. It never leaves the server.
 sealed class GateSource {
   const GateSource();
-
-  /// How many new keys building it takes.
-  int get keysNeeded;
 }
 
 class AttackSource extends GateSource {
-  const AttackSource(this.attack);
+  /// An [attack] without a disguise is always the plain one.
+  AttackSource(this.attack, {required bool disguised})
+    : disguised = disguised && attack.disguise != null;
 
   final GateAttack attack;
+  final bool disguised;
 
-  @override
-  int get keysNeeded => attack.keysNeeded;
+  /// What the checklist reports, in its order.
+  List<Defect> get defects =>
+      disguised ? attack.disguise!.defects : attack.defects;
+
+  Set<RejectionReason> get rightReasons =>
+      disguised ? attack.disguise!.rightReasons : attack.rightReasons;
 }
 
 class NeighbourSource extends GateSource {
   const NeighbourSource();
-
-  @override
-  int get keysNeeded => 1;
 }
 
 /// A certificate a pupils' company has uploaded.
@@ -43,9 +53,6 @@ class StudentSource extends GateSource {
 
   final Company issuer;
   final IssuedCertificate certificate;
-
-  @override
-  int get keysNeeded => 0;
 }
 
 /// A signature check a company has finished.
@@ -64,7 +71,8 @@ class ConnectionCase implements PlacedCase {
     required this.deadline,
     required this.source,
     required this.target,
-    required this.namedCompany,
+    required this.owner,
+    required this.issuer,
     required this.certificate,
     required this.sentAlong,
   });
@@ -85,8 +93,12 @@ class ConnectionCase implements PlacedCase {
   /// The host name the customer wants to reach.
   final String target;
 
-  /// The company the [target] belongs to. An attack may name it as its issuer.
-  final String namedCompany;
+  /// The company the [target] belongs to.
+  final NamedCompany owner;
+
+  /// The one whose CA has signed or is said to have; the [owner] if there is
+  /// none.
+  final NamedCompany issuer;
 
   /// The one of the other side.
   final Certificate certificate;
@@ -111,21 +123,19 @@ class ConnectionCase implements PlacedCase {
   }
 }
 
-/// What a place is going to show; chosen once, however long the keys take.
-class _Plan {
-  _Plan(this.source);
-
-  final GateSource source;
-  final List<PrivateKey> keys = [];
-}
-
-typedef GatePlace = Place<ConnectionCase, ClosedConnection, GateVerdict>;
+/// As many keys as the case that needs the most: a forged CA or a customer that
+/// acts as one, and the certificate below it.
+const _keysPerCase = 2;
 
 /// The gate of one company: the open connection requests, what became of the
 /// others, and which attacks it has seen. All times are game time.
 class Gate {
   Gate({required this.config, required this.random, required this.keys})
-    : places = Places(
+    : _attacks = AttackRotation(
+        random: random,
+        currentRoundWeight: config.currentRoundWeight,
+      ),
+      places = Places(
         count: config.slotsPerDesk,
         refillDelay: config.refillDelay,
         expiredCase: (open) => _closed(open, GateOutcome.expired),
@@ -137,11 +147,17 @@ class Gate {
 
   final Places<ConnectionCase, ClosedConnection, GateVerdict> places;
 
-  final _plans = <GatePlace, _Plan>{};
+  /// Those taken for the next case. Every case takes the same number, needed or
+  /// not, and is chosen only then: otherwise a prompt one would tell where it
+  /// comes from while keys are short.
+  final _nextKeys = <PrivateKey>[];
 
-  /// The attacks seen since all of them have been seen once, and the last one.
-  final Set<GateAttack> _seenAttacks = {};
-  GateAttack? _lastAttack;
+  final Set<String> _shownTargets = {};
+
+  /// The host names of all connections of this game.
+  Set<String> get shownTargets => UnmodifiableSetView(_shownTargets);
+
+  final AttackRotation<GateAttack> _attacks;
 
   final List<GateVerdict> _verdicts = [];
 
@@ -158,6 +174,7 @@ class Gate {
   bool fill(
     Duration now, {
     required int round,
+    required Difficulty difficulty,
     required StudentSource? Function() student,
     required ConnectionCase Function(
       GateSource,
@@ -169,20 +186,23 @@ class Gate {
     final briefing = _briefedIn.contains(round)
         ? null
         : gateBriefingCases[round];
-    return places.fill(now, single: briefing != null, (place) {
-      final plan = _plans[place] ??= _Plan(
-        briefing == null
-            ? _drawSource(round, student)
-            : AttackSource(_seen(briefing)),
-      );
-      while (plan.keys.length < plan.source.keysNeeded) {
+    return places.fill(now, single: briefing != null, (_) {
+      while (_nextKeys.length < _keysPerCase) {
         final key = keys.take();
         // The arrival of a key brings the caller back.
         if (key == null) return null;
-        plan.keys.add(key);
+        _nextKeys.add(key);
       }
-      _plans.remove(place);
-      return build(plan.source, plan.keys, briefing: briefing != null);
+      final opened = build(
+        briefing == null
+            ? _drawSource(round, difficulty, student)
+            : _briefingSource(briefing),
+        [..._nextKeys],
+        briefing: briefing != null,
+      );
+      _nextKeys.clear();
+      _shownTargets.add(opened.target);
+      return opened;
     });
   }
 
@@ -210,10 +230,7 @@ class Gate {
   bool closeBriefing(String caseId) =>
       places.closeBriefing((judged) => judged.connection.id == caseId);
 
-  void clear() {
-    places.clear();
-    _plans.clear();
-  }
+  void clear() => places.clear();
 
   static ClosedConnection _closed(
     ConnectionCase closing,
@@ -224,41 +241,30 @@ class Gate {
     outcome: outcome,
   );
 
+  GateSource _briefingSource(GateAttack attack) {
+    _attacks.saw(attack);
+    return AttackSource(attack, disguised: false);
+  }
+
   /// Spielregeln §4.4.
-  GateSource _drawSource(int round, StudentSource? Function() student) {
+  GateSource _drawSource(
+    int round,
+    Difficulty difficulty,
+    StudentSource? Function() student,
+  ) {
+    final shares = config.shares.of(difficulty);
     final roll = random.nextInt(
-      config.attackShare + config.studentShare + config.neighbourShare,
+      shares.gateAttack + shares.gateStudent + shares.gateNeighbour,
     );
-    if (roll < config.attackShare) return AttackSource(_drawAttack(round));
-    if (roll < config.attackShare + config.studentShare) {
+    if (roll < shares.gateAttack) {
+      return AttackSource(
+        _attacks.draw(GateAttack.values, round: round),
+        disguised: difficulty == Difficulty.hard,
+      );
+    }
+    if (roll < shares.gateAttack + shares.gateStudent) {
       return student() ?? const NeighbourSource();
     }
     return const NeighbourSource();
-  }
-
-  GateAttack _drawAttack(int round) {
-    final eligible = GateAttack.values.where((a) => a.round <= round).toList();
-    var left = eligible.where((a) => !_seenAttacks.contains(a)).toList();
-    if (left.isEmpty) {
-      _seenAttacks.removeAll(eligible);
-      // Not the same twice in a row where one round through them ends.
-      left = eligible.where((a) => a != _lastAttack).toList();
-      if (left.isEmpty) left = eligible;
-    }
-    final weighted = [
-      for (final attack in left)
-        for (
-          var i = 0;
-          i < (attack.round == round ? config.currentRoundWeight : 1);
-          i++
-        )
-          attack,
-    ];
-    return _seen(weighted[random.nextInt(weighted.length)]);
-  }
-
-  GateAttack _seen(GateAttack attack) {
-    _seenAttacks.add(attack);
-    return _lastAttack = attack;
   }
 }

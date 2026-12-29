@@ -2,13 +2,18 @@ import 'package:trustnet_shared/trustnet_shared.dart'
     show CertificateField, RejectionReason;
 
 import '../pki/pki.dart';
-import 'gate_entries.dart';
+import 'attacks.dart';
 
-/// Why an attack is to be rejected (Katalog §5). [issuerName] is the company
-/// the forged certificate names; only K3 mentions it.
+/// Why an attack at the gate is to be rejected (Katalog §5). [issuerName] is
+/// the company whose CA is named or used, [ownerName] the one the [target]
+/// belongs to, [certifiedName] the name in the certificate.
 List<String> attackExplanation(
   GateAttack attack, {
+  required bool disguised,
   required String issuerName,
+  required String ownerName,
+  required String certifiedName,
+  required String target,
 }) => switch (attack) {
   GateAttack.selfSigned => const [
     'Dieses Zertifikat hat sich selbst unterschrieben: Inhaber und Aussteller '
@@ -27,6 +32,39 @@ List<String> attackExplanation(
         'eintragen. Prüfe die Signatur immer gegen das Zertifikat aus dem '
         'Verzeichnis.',
   ],
+  GateAttack.caRight => [
+    'Kette und Name stimmen. Aber dieses Kundenzertifikat darf selbst '
+        'Zertifikate ausstellen. $issuerName hat hier einen schweren Fehler '
+        'gemacht. Wer so ein Zertifikat hat, kann damit weitere Zertifikate '
+        'ausstellen – und jeder Prüfer, der die Pfadlänge der Firma nicht '
+        'beachtet, fällt darauf herein.',
+  ],
+  GateAttack.customerAsIssuer => [
+    'Jede Signatur in dieser Kette ist echt. Trotzdem ist das Zertifikat '
+        'wertlos: Es wurde von einem gewöhnlichen Kundenzertifikat ausgestellt, '
+        'nicht von einer Zertifizierungsstelle. Genau das versucht ein '
+        'Angreifer, der ein Kundenzertifikat in die Hand bekommt.',
+    if (disguised)
+      'Das Zwischenzertifikat behauptet zwar, eine CA zu sein. Aber '
+          '$issuerName darf laut ihrem eigenen Zertifikat keine weiteren CAs '
+          'unter sich haben (Pfadlänge 0).',
+  ],
+  GateAttack.wrongPurpose => const [
+    'Dieses Zertifikat ist echt, aber nur für die Anmeldung eines Clients '
+        'ausgestellt. Als Ausweis eines Servers taugt es nicht. Jemand benutzt '
+        'es für etwas, wofür es nie gedacht war.',
+  ],
+  GateAttack.wrongTarget => [
+    'Das Zertifikat ist in Ordnung – aber es gehört zu $certifiedName, und '
+        'dein Kunde wollte zu $target. Jemand hat sich mit einem echten '
+        'Zertifikat für einen anderen Namen dazwischengeschaltet.',
+  ],
+  GateAttack.foreignNamespace => [
+    'Kette, Zweck und Name passen zum Ziel. Aber $issuerName hat einen Namen '
+        'bestätigt, für den $ownerName zuständig ist. Entweder wurde '
+        '$issuerName getäuscht oder arbeitet unsauber – in beiden Fällen ist '
+        'das Zertifikat nicht vertrauenswürdig.',
+  ],
 };
 
 /// Why the certificate of a neighbour is to be trusted (Katalog §3, P1).
@@ -44,11 +82,6 @@ List<String> studentExplanation(String company, List<String> defectTexts) => [
     'Dieses Zertifikat von $company hatte einen Fehler: '
         '${defectTexts.join(' ')} Kein Angriff – aber ein Angreifer hätte '
         'denselben Fehler ausnutzen können.',
-];
-
-/// Why a flawless request is to be issued (Katalog §3, A1).
-List<String> requestExplanation() => const [
-  'Zulässiger Antrag, korrekt ausgestellt.',
 ];
 
 /// The fields of the certificate view that show the [defects].

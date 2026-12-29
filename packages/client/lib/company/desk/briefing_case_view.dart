@@ -22,6 +22,10 @@ class BriefingCaseView extends StatelessWidget {
     final failure = desk.failure(judged.id);
     final verdict = switch (judged.verdict) {
       Verdict.issued => CompanyTexts.youIssued,
+      Verdict.refused => CompanyTexts.youRefused(switch (judged.refusalReason) {
+        final reason? => DeskTexts.refusalReason(reason),
+        null => null,
+      }),
       Verdict.trusted => DeskTexts.judged(judged.subject, Decision.trust),
       Verdict.rejected => CompanyTexts.youRejected(switch (judged.reason) {
         final reason? => DeskTexts.reason(reason),
@@ -91,7 +95,8 @@ class BriefingCaseView extends StatelessWidget {
         ),
         // Its headings and lines need paper under them.
         if (judged.resolution.chain != null ||
-            judged.resolution.certificate != null)
+            judged.resolution.certificate != null ||
+            judged.resolution.csr != null)
           PaperSheet(
             child: CaseEvidence(
               resolution: judged.resolution,

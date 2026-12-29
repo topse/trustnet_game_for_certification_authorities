@@ -10,7 +10,7 @@ export 'src/certificate.dart'
         buildCertificate,
         buildRootCertificate,
         readCertificate;
-export 'src/checklist.dart' show checkCertificate, issuingCompany;
+export 'src/checklist.dart' show checkCertificate, issuingCompany, mayIssue;
 export 'src/crl.dart' show Crl, buildCrl, readCrl;
 export 'src/csr.dart' show Csr, buildCsr, readCsr;
 export 'src/directory.dart'

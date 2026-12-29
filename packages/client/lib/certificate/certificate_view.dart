@@ -37,10 +37,7 @@ class CertificateView extends StatelessWidget {
       final always =
           id == CertificateField.subject || id == CertificateField.issuer;
       if (excerpt && !marked && !always) return null;
-      final shown = _Field(label, values);
-      return marked
-          ? Highlight(label: SettlementTexts.decisive, child: shown)
-          : shown;
+      return LabelledValues(label, values, decisive: marked);
     }
 
     return Column(
@@ -123,21 +120,35 @@ class CertificateView extends StatelessWidget {
   }
 }
 
-class _Field extends StatelessWidget {
-  const _Field(this.label, this.values);
+/// One field of a certificate or a CSR.
+class LabelledValues extends StatelessWidget {
+  const LabelledValues(
+    this.label,
+    this.values, {
+    super.key,
+    this.decisive = false,
+  });
 
   final String label;
   final List<String> values;
 
+  /// Marks the field a resolved case depends on.
+  final bool decisive;
+
   @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label),
-        for (final value in values)
-          Text(value, style: AppText.of(context).data),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final field = MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label),
+          for (final value in values)
+            Text(value, style: AppText.of(context).data),
+        ],
+      ),
+    );
+    return decisive
+        ? Highlight(label: SettlementTexts.decisive, child: field)
+        : field;
+  }
 }

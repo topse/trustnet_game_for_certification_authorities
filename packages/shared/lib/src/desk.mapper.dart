@@ -75,6 +75,8 @@ class CaseOutcomeMapper extends EnumMapper<CaseOutcome> {
     switch (value) {
       case r'issued':
         return CaseOutcome.issued;
+      case r'refused':
+        return CaseOutcome.refused;
       case r'expired':
         return CaseOutcome.expired;
       default:
@@ -87,6 +89,8 @@ class CaseOutcomeMapper extends EnumMapper<CaseOutcome> {
     switch (self) {
       case CaseOutcome.issued:
         return r'issued';
+      case CaseOutcome.refused:
+        return r'refused';
       case CaseOutcome.expired:
         return r'expired';
     }
@@ -97,6 +101,60 @@ extension CaseOutcomeMapperExtension on CaseOutcome {
   String toValue() {
     CaseOutcomeMapper.ensureInitialized();
     return MapperContainer.globals.toValue<CaseOutcome>(this) as String;
+  }
+}
+
+class RefusalReasonMapper extends EnumMapper<RefusalReason> {
+  RefusalReasonMapper._();
+
+  static RefusalReasonMapper? _instance;
+  static RefusalReasonMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = RefusalReasonMapper._());
+    }
+    return _instance!;
+  }
+
+  static RefusalReason fromValue(dynamic value) {
+    ensureInitialized();
+    return MapperContainer.globals.fromValue(value);
+  }
+
+  @override
+  RefusalReason decode(dynamic value) {
+    switch (value) {
+      case r'rights':
+        return RefusalReason.rights;
+      case r'notOwner':
+        return RefusalReason.notOwner;
+      case r'letterMismatch':
+        return RefusalReason.letterMismatch;
+      case r'namespace':
+        return RefusalReason.namespace;
+      default:
+        throw MapperException.unknownEnumValue(value);
+    }
+  }
+
+  @override
+  dynamic encode(RefusalReason self) {
+    switch (self) {
+      case RefusalReason.rights:
+        return r'rights';
+      case RefusalReason.notOwner:
+        return r'notOwner';
+      case RefusalReason.letterMismatch:
+        return r'letterMismatch';
+      case RefusalReason.namespace:
+        return r'namespace';
+    }
+  }
+}
+
+extension RefusalReasonMapperExtension on RefusalReason {
+  String toValue() {
+    RefusalReasonMapper.ensureInitialized();
+    return MapperContainer.globals.toValue<RefusalReason>(this) as String;
   }
 }
 
@@ -326,6 +384,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
       CounterSlotMapper.ensureInitialized();
       ComplaintCaseMapper.ensureInitialized();
       GateSlotMapper.ensureInitialized();
+      RefusalReasonMapper.ensureInitialized();
       RejectionReasonMapper.ensureInitialized();
     }
     return _instance!;
@@ -346,6 +405,11 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
   );
   static List<GateSlot> _$gate(DeskView v) => v.gate;
   static const Field<DeskView, List<GateSlot>> _f$gate = Field('gate', _$gate);
+  static List<RefusalReason> _$refusalReasons(DeskView v) => v.refusalReasons;
+  static const Field<DeskView, List<RefusalReason>> _f$refusalReasons = Field(
+    'refusalReasons',
+    _$refusalReasons,
+  );
   static List<RejectionReason> _$rejectionReasons(DeskView v) =>
       v.rejectionReasons;
   static const Field<DeskView, List<RejectionReason>> _f$rejectionReasons =
@@ -361,6 +425,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
     #counter: _f$counter,
     #complaints: _f$complaints,
     #gate: _f$gate,
+    #refusalReasons: _f$refusalReasons,
     #rejectionReasons: _f$rejectionReasons,
     #checksByHand: _f$checksByHand,
   };
@@ -370,6 +435,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
       counter: data.dec(_f$counter),
       complaints: data.dec(_f$complaints),
       gate: data.dec(_f$gate),
+      refusalReasons: data.dec(_f$refusalReasons),
       rejectionReasons: data.dec(_f$rejectionReasons),
       checksByHand: data.dec(_f$checksByHand),
     );
@@ -447,6 +513,12 @@ abstract class DeskViewCopyWith<$R, $In extends DeskView, $Out>
   ListCopyWith<$R, GateSlot, GateSlotCopyWith<$R, GateSlot, GateSlot>> get gate;
   ListCopyWith<
     $R,
+    RefusalReason,
+    ObjectCopyWith<$R, RefusalReason, RefusalReason>
+  >
+  get refusalReasons;
+  ListCopyWith<
+    $R,
     RejectionReason,
     ObjectCopyWith<$R, RejectionReason, RejectionReason>
   >
@@ -455,6 +527,7 @@ abstract class DeskViewCopyWith<$R, $In extends DeskView, $Out>
     List<CounterSlot>? counter,
     List<ComplaintCase>? complaints,
     List<GateSlot>? gate,
+    List<RefusalReason>? refusalReasons,
     List<RejectionReason>? rejectionReasons,
     bool? checksByHand,
   });
@@ -501,6 +574,17 @@ class _DeskViewCopyWithImpl<$R, $Out>
   @override
   ListCopyWith<
     $R,
+    RefusalReason,
+    ObjectCopyWith<$R, RefusalReason, RefusalReason>
+  >
+  get refusalReasons => ListCopyWith(
+    $value.refusalReasons,
+    (v, t) => ObjectCopyWith(v, $identity, t),
+    (v) => call(refusalReasons: v),
+  );
+  @override
+  ListCopyWith<
+    $R,
     RejectionReason,
     ObjectCopyWith<$R, RejectionReason, RejectionReason>
   >
@@ -514,6 +598,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
     List<CounterSlot>? counter,
     List<ComplaintCase>? complaints,
     List<GateSlot>? gate,
+    List<RefusalReason>? refusalReasons,
     List<RejectionReason>? rejectionReasons,
     bool? checksByHand,
   }) => $apply(
@@ -521,6 +606,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
       if (counter != null) #counter: counter,
       if (complaints != null) #complaints: complaints,
       if (gate != null) #gate: gate,
+      if (refusalReasons != null) #refusalReasons: refusalReasons,
       if (rejectionReasons != null) #rejectionReasons: rejectionReasons,
       if (checksByHand != null) #checksByHand: checksByHand,
     }),
@@ -530,6 +616,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
     counter: data.get(#counter, or: $value.counter),
     complaints: data.get(#complaints, or: $value.complaints),
     gate: data.get(#gate, or: $value.gate),
+    refusalReasons: data.get(#refusalReasons, or: $value.refusalReasons),
     rejectionReasons: data.get(#rejectionReasons, or: $value.rejectionReasons),
     checksByHand: data.get(#checksByHand, or: $value.checksByHand),
   );
@@ -873,6 +960,7 @@ class CustomerRequestMapper extends ClassMapperBase<CustomerRequest> {
       MapperContainer.globals.use(_instance = CustomerRequestMapper._());
       CertificatePurposeMapper.ensureInitialized();
       CustomerFileMapper.ensureInitialized();
+      CsrContentMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -910,6 +998,8 @@ class CustomerRequestMapper extends ClassMapperBase<CustomerRequest> {
     'csrFileName',
     _$csrFileName,
   );
+  static CsrContent? _$csr(CustomerRequest v) => v.csr;
+  static const Field<CustomerRequest, CsrContent> _f$csr = Field('csr', _$csr);
 
   @override
   final MappableFields<CustomerRequest> fields = const {
@@ -919,6 +1009,7 @@ class CustomerRequestMapper extends ClassMapperBase<CustomerRequest> {
     #hostName: _f$hostName,
     #csrPem: _f$csrPem,
     #csrFileName: _f$csrFileName,
+    #csr: _f$csr,
   };
 
   static CustomerRequest _instantiate(DecodingData data) {
@@ -929,6 +1020,7 @@ class CustomerRequestMapper extends ClassMapperBase<CustomerRequest> {
       hostName: data.dec(_f$hostName),
       csrPem: data.dec(_f$csrPem),
       csrFileName: data.dec(_f$csrFileName),
+      csr: data.dec(_f$csr),
     );
   }
 
@@ -995,6 +1087,7 @@ extension CustomerRequestValueCopy<$R, $Out>
 abstract class CustomerRequestCopyWith<$R, $In extends CustomerRequest, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   CustomerFileCopyWith<$R, CustomerFile, CustomerFile> get customer;
+  CsrContentCopyWith<$R, CsrContent, CsrContent>? get csr;
   $R call({
     String? coverLetter,
     CertificatePurpose? purpose,
@@ -1002,6 +1095,7 @@ abstract class CustomerRequestCopyWith<$R, $In extends CustomerRequest, $Out>
     String? hostName,
     String? csrPem,
     String? csrFileName,
+    CsrContent? csr,
   });
   CustomerRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -1020,6 +1114,9 @@ class _CustomerRequestCopyWithImpl<$R, $Out>
   CustomerFileCopyWith<$R, CustomerFile, CustomerFile> get customer =>
       $value.customer.copyWith.$chain((v) => call(customer: v));
   @override
+  CsrContentCopyWith<$R, CsrContent, CsrContent>? get csr =>
+      $value.csr?.copyWith.$chain((v) => call(csr: v));
+  @override
   $R call({
     String? coverLetter,
     CertificatePurpose? purpose,
@@ -1027,6 +1124,7 @@ class _CustomerRequestCopyWithImpl<$R, $Out>
     String? hostName,
     String? csrPem,
     String? csrFileName,
+    Object? csr = $none,
   }) => $apply(
     FieldCopyWithData({
       if (coverLetter != null) #coverLetter: coverLetter,
@@ -1035,6 +1133,7 @@ class _CustomerRequestCopyWithImpl<$R, $Out>
       if (hostName != null) #hostName: hostName,
       if (csrPem != null) #csrPem: csrPem,
       if (csrFileName != null) #csrFileName: csrFileName,
+      if (csr != $none) #csr: csr,
     }),
   );
   @override
@@ -1045,6 +1144,7 @@ class _CustomerRequestCopyWithImpl<$R, $Out>
     hostName: data.get(#hostName, or: $value.hostName),
     csrPem: data.get(#csrPem, or: $value.csrPem),
     csrFileName: data.get(#csrFileName, or: $value.csrFileName),
+    csr: data.get(#csr, or: $value.csr),
   );
 
   @override
@@ -1185,6 +1285,215 @@ class _CustomerFileCopyWithImpl<$R, $Out>
   CustomerFileCopyWith<$R2, CustomerFile, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _CustomerFileCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class CsrContentMapper extends ClassMapperBase<CsrContent> {
+  CsrContentMapper._();
+
+  static CsrContentMapper? _instance;
+  static CsrContentMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = CsrContentMapper._());
+      BasicConstraintsMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'CsrContent';
+
+  static String _$subject(CsrContent v) => v.subject;
+  static const Field<CsrContent, String> _f$subject = Field(
+    'subject',
+    _$subject,
+  );
+  static List<String>? _$subjectAltNames(CsrContent v) => v.subjectAltNames;
+  static const Field<CsrContent, List<String>> _f$subjectAltNames = Field(
+    'subjectAltNames',
+    _$subjectAltNames,
+  );
+  static BasicConstraints? _$basicConstraints(CsrContent v) =>
+      v.basicConstraints;
+  static const Field<CsrContent, BasicConstraints> _f$basicConstraints = Field(
+    'basicConstraints',
+    _$basicConstraints,
+  );
+  static List<String>? _$keyUsage(CsrContent v) => v.keyUsage;
+  static const Field<CsrContent, List<String>> _f$keyUsage = Field(
+    'keyUsage',
+    _$keyUsage,
+  );
+  static List<String>? _$extendedKeyUsage(CsrContent v) => v.extendedKeyUsage;
+  static const Field<CsrContent, List<String>> _f$extendedKeyUsage = Field(
+    'extendedKeyUsage',
+    _$extendedKeyUsage,
+  );
+
+  @override
+  final MappableFields<CsrContent> fields = const {
+    #subject: _f$subject,
+    #subjectAltNames: _f$subjectAltNames,
+    #basicConstraints: _f$basicConstraints,
+    #keyUsage: _f$keyUsage,
+    #extendedKeyUsage: _f$extendedKeyUsage,
+  };
+
+  static CsrContent _instantiate(DecodingData data) {
+    return CsrContent(
+      subject: data.dec(_f$subject),
+      subjectAltNames: data.dec(_f$subjectAltNames),
+      basicConstraints: data.dec(_f$basicConstraints),
+      keyUsage: data.dec(_f$keyUsage),
+      extendedKeyUsage: data.dec(_f$extendedKeyUsage),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static CsrContent fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<CsrContent>(map);
+  }
+
+  static CsrContent fromJson(String json) {
+    return ensureInitialized().decodeJson<CsrContent>(json);
+  }
+}
+
+mixin CsrContentMappable {
+  String toJson() {
+    return CsrContentMapper.ensureInitialized().encodeJson<CsrContent>(
+      this as CsrContent,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return CsrContentMapper.ensureInitialized().encodeMap<CsrContent>(
+      this as CsrContent,
+    );
+  }
+
+  CsrContentCopyWith<CsrContent, CsrContent, CsrContent> get copyWith =>
+      _CsrContentCopyWithImpl<CsrContent, CsrContent>(
+        this as CsrContent,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return CsrContentMapper.ensureInitialized().stringifyValue(
+      this as CsrContent,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return CsrContentMapper.ensureInitialized().equalsValue(
+      this as CsrContent,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return CsrContentMapper.ensureInitialized().hashValue(this as CsrContent);
+  }
+}
+
+extension CsrContentValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, CsrContent, $Out> {
+  CsrContentCopyWith<$R, CsrContent, $Out> get $asCsrContent =>
+      $base.as((v, t, t2) => _CsrContentCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class CsrContentCopyWith<$R, $In extends CsrContent, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>?
+  get subjectAltNames;
+  BasicConstraintsCopyWith<$R, BasicConstraints, BasicConstraints>?
+  get basicConstraints;
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>? get keyUsage;
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>?
+  get extendedKeyUsage;
+  $R call({
+    String? subject,
+    List<String>? subjectAltNames,
+    BasicConstraints? basicConstraints,
+    List<String>? keyUsage,
+    List<String>? extendedKeyUsage,
+  });
+  CsrContentCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _CsrContentCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, CsrContent, $Out>
+    implements CsrContentCopyWith<$R, CsrContent, $Out> {
+  _CsrContentCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<CsrContent> $mapper =
+      CsrContentMapper.ensureInitialized();
+  @override
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>?
+  get subjectAltNames => $value.subjectAltNames != null
+      ? ListCopyWith(
+          $value.subjectAltNames!,
+          (v, t) => ObjectCopyWith(v, $identity, t),
+          (v) => call(subjectAltNames: v),
+        )
+      : null;
+  @override
+  BasicConstraintsCopyWith<$R, BasicConstraints, BasicConstraints>?
+  get basicConstraints => $value.basicConstraints?.copyWith.$chain(
+    (v) => call(basicConstraints: v),
+  );
+  @override
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>? get keyUsage =>
+      $value.keyUsage != null
+      ? ListCopyWith(
+          $value.keyUsage!,
+          (v, t) => ObjectCopyWith(v, $identity, t),
+          (v) => call(keyUsage: v),
+        )
+      : null;
+  @override
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>?
+  get extendedKeyUsage => $value.extendedKeyUsage != null
+      ? ListCopyWith(
+          $value.extendedKeyUsage!,
+          (v, t) => ObjectCopyWith(v, $identity, t),
+          (v) => call(extendedKeyUsage: v),
+        )
+      : null;
+  @override
+  $R call({
+    String? subject,
+    Object? subjectAltNames = $none,
+    Object? basicConstraints = $none,
+    Object? keyUsage = $none,
+    Object? extendedKeyUsage = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (subject != null) #subject: subject,
+      if (subjectAltNames != $none) #subjectAltNames: subjectAltNames,
+      if (basicConstraints != $none) #basicConstraints: basicConstraints,
+      if (keyUsage != $none) #keyUsage: keyUsage,
+      if (extendedKeyUsage != $none) #extendedKeyUsage: extendedKeyUsage,
+    }),
+  );
+  @override
+  CsrContent $make(CopyWithData data) => CsrContent(
+    subject: data.get(#subject, or: $value.subject),
+    subjectAltNames: data.get(#subjectAltNames, or: $value.subjectAltNames),
+    basicConstraints: data.get(#basicConstraints, or: $value.basicConstraints),
+    keyUsage: data.get(#keyUsage, or: $value.keyUsage),
+    extendedKeyUsage: data.get(#extendedKeyUsage, or: $value.extendedKeyUsage),
+  );
+
+  @override
+  CsrContentCopyWith<$R2, CsrContent, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _CsrContentCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class ClosedCaseMapper extends ClassMapperBase<ClosedCase> {
@@ -2247,6 +2556,148 @@ class _ClosedConnectionCopyWithImpl<$R, $Out>
   ClosedConnectionCopyWith<$R2, ClosedConnection, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _ClosedConnectionCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class RefuseRequestRequestMapper extends ClassMapperBase<RefuseRequestRequest> {
+  RefuseRequestRequestMapper._();
+
+  static RefuseRequestRequestMapper? _instance;
+  static RefuseRequestRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = RefuseRequestRequestMapper._());
+      RefusalReasonMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'RefuseRequestRequest';
+
+  static String _$caseId(RefuseRequestRequest v) => v.caseId;
+  static const Field<RefuseRequestRequest, String> _f$caseId = Field(
+    'caseId',
+    _$caseId,
+  );
+  static RefusalReason _$reason(RefuseRequestRequest v) => v.reason;
+  static const Field<RefuseRequestRequest, RefusalReason> _f$reason = Field(
+    'reason',
+    _$reason,
+  );
+
+  @override
+  final MappableFields<RefuseRequestRequest> fields = const {
+    #caseId: _f$caseId,
+    #reason: _f$reason,
+  };
+
+  static RefuseRequestRequest _instantiate(DecodingData data) {
+    return RefuseRequestRequest(
+      caseId: data.dec(_f$caseId),
+      reason: data.dec(_f$reason),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static RefuseRequestRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<RefuseRequestRequest>(map);
+  }
+
+  static RefuseRequestRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<RefuseRequestRequest>(json);
+  }
+}
+
+mixin RefuseRequestRequestMappable {
+  String toJson() {
+    return RefuseRequestRequestMapper.ensureInitialized()
+        .encodeJson<RefuseRequestRequest>(this as RefuseRequestRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return RefuseRequestRequestMapper.ensureInitialized()
+        .encodeMap<RefuseRequestRequest>(this as RefuseRequestRequest);
+  }
+
+  RefuseRequestRequestCopyWith<
+    RefuseRequestRequest,
+    RefuseRequestRequest,
+    RefuseRequestRequest
+  >
+  get copyWith =>
+      _RefuseRequestRequestCopyWithImpl<
+        RefuseRequestRequest,
+        RefuseRequestRequest
+      >(this as RefuseRequestRequest, $identity, $identity);
+  @override
+  String toString() {
+    return RefuseRequestRequestMapper.ensureInitialized().stringifyValue(
+      this as RefuseRequestRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return RefuseRequestRequestMapper.ensureInitialized().equalsValue(
+      this as RefuseRequestRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return RefuseRequestRequestMapper.ensureInitialized().hashValue(
+      this as RefuseRequestRequest,
+    );
+  }
+}
+
+extension RefuseRequestRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, RefuseRequestRequest, $Out> {
+  RefuseRequestRequestCopyWith<$R, RefuseRequestRequest, $Out>
+  get $asRefuseRequestRequest => $base.as(
+    (v, t, t2) => _RefuseRequestRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class RefuseRequestRequestCopyWith<
+  $R,
+  $In extends RefuseRequestRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? caseId, RefusalReason? reason});
+  RefuseRequestRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _RefuseRequestRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, RefuseRequestRequest, $Out>
+    implements RefuseRequestRequestCopyWith<$R, RefuseRequestRequest, $Out> {
+  _RefuseRequestRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<RefuseRequestRequest> $mapper =
+      RefuseRequestRequestMapper.ensureInitialized();
+  @override
+  $R call({String? caseId, RefusalReason? reason}) => $apply(
+    FieldCopyWithData({
+      if (caseId != null) #caseId: caseId,
+      if (reason != null) #reason: reason,
+    }),
+  );
+  @override
+  RefuseRequestRequest $make(CopyWithData data) => RefuseRequestRequest(
+    caseId: data.get(#caseId, or: $value.caseId),
+    reason: data.get(#reason, or: $value.reason),
+  );
+
+  @override
+  RefuseRequestRequestCopyWith<$R2, RefuseRequestRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _RefuseRequestRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class GateVerdictRequestMapper extends ClassMapperBase<GateVerdictRequest> {

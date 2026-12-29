@@ -78,6 +78,7 @@ CustomerRequest customerRequest(
   String id,
   String customer, {
   CertificatePurpose purpose = CertificatePurpose.tlsServer,
+  CsrContent? csr,
 }) => CustomerRequest(
   coverLetter: 'Guten Tag, hier schreibt $customer.',
   purpose: purpose,
@@ -89,6 +90,7 @@ CustomerRequest customerRequest(
   hostName: 'www.$id.nordcert.trustnet.game',
   csrPem: '-----BEGIN CERTIFICATE REQUEST-----\n$id\n',
   csrFileName: '$id.csr',
+  csr: csr,
 );
 
 /// A request at the counter.
@@ -98,9 +100,10 @@ RequestCase requestCase(
   Duration remaining = const Duration(minutes: 6),
   CertificatePurpose purpose = CertificatePurpose.tlsServer,
   bool briefing = false,
+  CsrContent? csr,
 }) => RequestCase(
   id: id,
-  request: customerRequest(id, customer, purpose: purpose),
+  request: customerRequest(id, customer, purpose: purpose, csr: csr),
   briefing: briefing,
   remaining: briefing ? null : remaining,
 );
@@ -190,6 +193,23 @@ ChainPicture chainPicture(
   missingAnchor: missingAnchor,
 );
 
+/// What a CSR asks for that wants to issue certificates itself.
+const caRequest = CsrContent(
+  subject: 'CN=www.a.nordcert.trustnet.game, O=Müller GmbH',
+  subjectAltNames: ['www.a.nordcert.trustnet.game'],
+  basicConstraints: BasicConstraints(isCa: true, pathLength: null),
+  keyUsage: ['digitalSignature', 'keyCertSign'],
+  extendedKeyUsage: null,
+);
+
+/// The resolution of a request that was to be refused.
+const refusedResolution = CaseResolution(
+  rightVerdict: 'ablehnen (unzulässige Rechte beantragt)',
+  explanation: ['Der Kunde wollte selbst Zertifikate ausstellen.'],
+  csr: caRequest,
+  highlighted: {CertificateField.basicConstraints},
+);
+
 CaseResolution resolution({
   String rightVerdict = 'abweisen (Kette führt nicht zur TrustNet Root)',
   ChainPicture? chain,
@@ -221,6 +241,7 @@ SettledCase settledCase(
   bool complaint = false,
   Verdict? verdict,
   RejectionReason? reason,
+  RefusalReason? refusalReason,
   int points = 10,
   int damage = 0,
   CaseResolution? why,
@@ -232,6 +253,7 @@ SettledCase settledCase(
   subject: 'shop.$id.trustnet.game',
   verdict: verdict ?? (desk == Desk.gate ? Verdict.trusted : Verdict.issued),
   reason: reason,
+  refusalReason: refusalReason,
   right: right,
   points: points,
   damage: damage,
@@ -300,6 +322,13 @@ class FakeServer {
     RejectionReason.chain,
     RejectionReason.signature,
   ];
+
+  List<RefusalReason> refusalReasons = const [];
+
+  /// The requests refused.
+  final refusals = <RefuseRequestRequest>[];
+
+  Difficulty difficulty = Difficulty.normal;
 
   bool checksByHand = true;
 
@@ -532,6 +561,7 @@ class FakeServer {
               counter: counter,
               complaints: complaints,
               gate: gate,
+              refusalReasons: refusalReasons,
               rejectionReasons: rejectionReasons,
               checksByHand: checksByHand,
             )
@@ -547,6 +577,9 @@ class FakeServer {
     trust: trust,
     runningDamage: runningDamage,
     settlement: consoleSettlement,
+    difficulty: difficulty,
+    // The server's rule.
+    difficultyChangeable: game.state != GameState.round,
     companies: [
       for (final company in companies)
         ConsoleCompany(
@@ -569,7 +602,7 @@ class FakeServer {
           operational: company.operational,
           counter:
               counterRecords[company.name] ??
-              const CounterRecord(open: 0, expired: 0, issued: []),
+              const CounterRecord(open: 0, expired: 0, issued: [], refused: []),
           gate:
               gateRecords[company.name] ??
               const GateRecord(open: 0, expired: 0, verdicts: []),
@@ -678,6 +711,25 @@ class FakeServer {
           close(handedIn.caseId, CaseOutcome.issued);
         }
         return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.refuseRequest):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final refusal = RefuseRequestRequestMapper.fromJson(request.body);
+        if (counter.every((slot) => slot.request?.id != refusal.caseId)) {
+          return _refuse(ApiErrorCode.caseClosed);
+        }
+        refusals.add(refusal);
+        if (judgements[refusal.caseId] case final judged?) {
+          counter = [
+            for (final slot in counter)
+              if (slot.request?.id == refusal.caseId)
+                CounterSlot(briefing: judged)
+              else
+                slot,
+          ];
+        } else {
+          close(refusal.caseId, CaseOutcome.refused);
+        }
+        return _ok(companyView(company).toJson());
       case ('POST', ApiPaths.gateVerdict):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         final verdict = GateVerdictRequestMapper.fromJson(request.body);
@@ -778,6 +830,11 @@ class FakeServer {
         final sent = GameActionRequestMapper.fromJson(request.body);
         actions.add(sent.action);
         shownSteps.add(sent.shownStep);
+        return _ok(consoleView.toJson());
+      case ('POST', ApiPaths.consoleDifficulty):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        difficulty = SelectDifficultyRequestMapper.fromJson(request.body)
+            .difficulty;
         return _ok(consoleView.toJson());
       case ('POST', ApiPaths.consoleAddress):
         if (!console) return _refuse(ApiErrorCode.unauthorized);

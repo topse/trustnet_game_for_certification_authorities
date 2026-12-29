@@ -1,5 +1,6 @@
 import 'package:trustnet_shared/trustnet_shared.dart';
 
+import '../company/desk/desk_texts.dart';
 import '../server/api_client.dart';
 
 /// The German texts of the console.
@@ -119,6 +120,19 @@ abstract final class ConsoleTexts {
   static const gameAddress = 'Adresse des Spiels:';
   static const chooseAddress = 'Welche Adresse zeigt die Projektion?';
 
+  static const settings = 'Einstellungen';
+  static const difficulty = 'Schwierigkeit';
+  static const difficultyHint =
+      'Die Stufe bestimmt, wie viele Vorgänge Angriffe sind und ob diese '
+      'getarnt sind; sie gilt ab der nächsten Runde für neue Vorgänge.';
+  static String difficultyName(Difficulty difficulty) => switch (difficulty) {
+    Difficulty.easy => 'leicht',
+    Difficulty.normal => 'normal',
+    Difficulty.hard => 'schwer',
+  };
+  static const difficultyFixed =
+      'Während einer Runde lässt sich die Schwierigkeit nicht ändern.';
+
   static const searchAddresses = 'Adressen neu suchen';
   static const noNetwork =
       'Es wurde kein Netzwerk gefunden, die Lernenden können deshalb nicht '
@@ -130,8 +144,8 @@ abstract final class ConsoleTexts {
   static String counterLine(CounterRecord counter) {
     final flawed = counter.issued.where((c) => c.defects.isNotEmpty).length;
     return 'Anträge: ${counter.open} offen · ${counter.issued.length} '
-        'ausgestellt, davon $flawed mit Mangel · ${counter.expired} '
-        'abgelaufen';
+        'ausgestellt, davon $flawed mit Mangel · ${counter.refused.length} '
+        'abgelehnt · ${counter.expired} abgelaufen';
   }
 
   static const gate = 'Pforte';
@@ -157,6 +171,17 @@ abstract final class ConsoleTexts {
   static String issued(IssuedRecord record) =>
       'Runde ${record.round} · ${record.customerName}';
   static const flawless = 'ohne Mangel';
+  static String attackSigned(String attack) =>
+      'Antrag war ein Angriff: $attack';
+
+  static const refusedRequests = 'Abgelehnte Anträge';
+  static const nothingRefused = 'Noch nichts abgelehnt.';
+  static String refused(RefusedRecord record) =>
+      'Runde ${record.round} · ${record.customerName}';
+  static String refusalReason(RefusalReason reason) =>
+      'Grund: ${DeskTexts.refusalReason(reason)}';
+  static String requestWas(String? attack) =>
+      attack == null ? 'Antrag war zulässig' : attackSigned(attack);
   static String defect(DefectNote defect, {required int round}) {
     final later = defect.effectiveFromRound > round
         ? ' (zählt erst ab Runde ${defect.effectiveFromRound})'

@@ -96,6 +96,10 @@ class CompanyDialog extends WatchingWidget {
           if (company.counter.issued.isEmpty)
             const Text(ConsoleTexts.nothingIssued),
           for (final record in company.counter.issued) _Issued(record),
+          const Heading(ConsoleTexts.refusedRequests),
+          if (company.counter.refused.isEmpty)
+            const Text(ConsoleTexts.nothingRefused),
+          for (final record in company.counter.refused) _Refused(record),
           const Heading(ConsoleTexts.gate),
           Text(ConsoleTexts.gateCounts(company.gate)),
           if (company.gate.verdicts.isEmpty)
@@ -136,11 +140,38 @@ class _Issued extends StatelessWidget {
         children: [
           Text(ConsoleTexts.issued(record)),
           Text(record.hostName, style: AppText.of(context).data),
+          if (record.attack case final attack?)
+            Text(ConsoleTexts.attackSigned(attack)),
           if (record.defects.isEmpty) const Text(ConsoleTexts.flawless),
           for (final defect in record.defects)
             Text(ConsoleTexts.defect(defect, round: record.round)),
           if (record.complaint case final state?)
             Text(ConsoleTexts.complaint(state)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One request the company has refused.
+class _Refused extends StatelessWidget {
+  const _Refused(this.record);
+
+  final RefusedRecord record;
+
+  @override
+  Widget build(BuildContext context) => PaperSheet(
+    child: CopyableArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          Text(ConsoleTexts.refused(record)),
+          Text(record.hostName, style: AppText.of(context).data),
+          Text(ConsoleTexts.refusalReason(record.reason)),
+          Text(ConsoleTexts.requestWas(record.attack)),
+          if (record.reasonRight case final right?)
+            Text(ConsoleTexts.reasonRight(right)),
         ],
       ),
     ),

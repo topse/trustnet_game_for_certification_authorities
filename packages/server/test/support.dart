@@ -15,6 +15,56 @@ import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 const password = 'kennwort';
 const addresses = ['http://192.168.1.20:4211', 'http://10.0.0.5:4211'];
 
+/// One kind of case at the gate and only legitimate requests at the counter, on
+/// each level of difficulty.
+const attacksAtGate = LevelShares(
+  easy: _attacks,
+  normal: _attacks,
+  hard: _attacks,
+);
+const neighboursAtGate = LevelShares(
+  easy: _neighbours,
+  normal: _neighbours,
+  hard: _neighbours,
+);
+const studentsAtGate = LevelShares(
+  easy: _students,
+  normal: _students,
+  hard: _students,
+);
+
+/// Only attacks at the counter and neighbours at the gate.
+const attacksAtCounter = LevelShares(
+  easy: _counterAttacks,
+  normal: _counterAttacks,
+  hard: _counterAttacks,
+);
+
+const _attacks = CaseShares(
+  counterAttack: 0,
+  gateAttack: 100,
+  gateStudent: 0,
+  gateNeighbour: 0,
+);
+const _neighbours = CaseShares(
+  counterAttack: 0,
+  gateAttack: 0,
+  gateStudent: 0,
+  gateNeighbour: 100,
+);
+const _students = CaseShares(
+  counterAttack: 0,
+  gateAttack: 0,
+  gateStudent: 100,
+  gateNeighbour: 0,
+);
+const _counterAttacks = CaseShares(
+  counterAttack: 100,
+  gateAttack: 0,
+  gateStudent: 0,
+  gateNeighbour: 100,
+);
+
 /// One of the committed test keys; generating keys would be slow.
 PrivateKey fixtureKey(String name) => _keys[name] ??= readPrivateKey(
   File('test/pki/fixtures/key_$name.pem').readAsBytesSync(),
@@ -32,12 +82,24 @@ class TestKeys implements KeySource {
   int _taken = 0;
   final _arrivals = StreamController<void>.broadcast(sync: true);
 
+  /// How many there are although it is [empty].
+  int _left = 0;
+
   @override
-  PrivateKey? take() =>
-      empty ? null : fixtureKey(const ['customer', 'attacker'][_taken++ % 2]);
+  PrivateKey? take() {
+    if (empty && _left == 0) return null;
+    if (empty) _left--;
+    return fixtureKey(const ['customer', 'attacker'][_taken++ % 2]);
+  }
 
   @override
   Stream<void> get arrivals => _arrivals.stream;
+
+  /// A single key is there.
+  void arriveOne() {
+    _left++;
+    _arrivals.add(null);
+  }
 
   /// Keys are there from now on.
   void arrive() {
@@ -177,6 +239,14 @@ class TestServer {
     token: token,
   );
 
+  Future<Response> refuse(String token, String caseId, RefusalReason reason) =>
+      send(
+        'POST',
+        ApiPaths.refuseRequest,
+        body: RefuseRequestRequest(caseId: caseId, reason: reason).toJson(),
+        token: token,
+      );
+
   /// Confirms the briefings up to that of the [round], by default all of them.
   Future<CompanyView> confirmBriefings(String token, {int? round}) async =>
       CompanyViewMapper.fromJson(
@@ -218,20 +288,34 @@ class TestServer {
       :final id,
       :final request,
     )) {
-      final certificate = signRequest(
-        request.csrPem,
-        now: now,
-        company: company,
-        signingKey: fixtureKey(caKey),
-      );
-      await _ok(await issue(token, id, certificate.encoded));
+      if (desk.refusalReasons.isEmpty) {
+        final certificate = signRequest(
+          request.csrPem,
+          now: now,
+          company: company,
+          signingKey: fixtureKey(caKey),
+        );
+        await _ok(await issue(token, id, certificate.encoded));
+      } else {
+        // Z1 in round 2, N1 in round 3.
+        final reason = desk.refusalReasons.length == 1
+            ? RefusalReason.rights
+            : RefusalReason.notOwner;
+        await _ok(await refuse(token, id, reason));
+      }
       await closeBriefing(token, id);
     }
     if (desk.gate.first.connection case ConnectionCase(
       briefing: true,
       :final id,
     )) {
-      await _ok(await judge(token, id, Decision.reject, RejectionReason.chain));
+      // K1, Z2 and N5.
+      final reason = switch (desk.rejectionReasons.length) {
+        2 => RejectionReason.chain,
+        5 => RejectionReason.caRight,
+        _ => RejectionReason.targetName,
+      };
+      await _ok(await judge(token, id, Decision.reject, reason));
       await closeBriefing(token, id);
     }
   }
@@ -301,7 +385,15 @@ void passBriefing(
     ..confirmBriefings(company, game.issuedBriefings.last.round)
     ..advance();
   final request = game.deskOf(company)?.first.open;
-  if (request != null && request.briefing) {
+  if (request != null && request.briefing && request.request.attack != null) {
+    game
+      ..refuseRequest(
+        company,
+        request.id,
+        request.request.attack!.rightReasons.first,
+      )
+      ..closeBriefing(company, request.id);
+  } else if (request != null && request.briefing) {
     game.issueCertificate(
       company,
       request.id,
@@ -325,7 +417,7 @@ void passBriefing(
         company,
         connection.id,
         Decision.reject,
-        RejectionReason.chain,
+        (connection.source as AttackSource).rightReasons.first,
       )
       ..closeBriefing(company, connection.id);
   }

@@ -79,6 +79,7 @@ void main() {
           DefectNote(text: 'Kette fehlt', effectiveFromRound: 1),
         ],
         complaint: ComplaintState.open,
+        attack: 'Fremder Name',
       ),
       IssuedRecord(
         round: 1,
@@ -86,6 +87,25 @@ void main() {
         hostName: 'www.mueller.nordcert.trustnet.game',
         defects: [],
         complaint: null,
+        attack: null,
+      ),
+    ],
+    refused: [
+      RefusedRecord(
+        round: 2,
+        customerName: 'Hotel Seeblick',
+        hostName: 'ca.seeblick.nordcert.trustnet.game',
+        reason: RefusalReason.rights,
+        attack: 'Antrag auf CA-Recht',
+        reasonRight: true,
+      ),
+      RefusedRecord(
+        round: 2,
+        customerName: 'Autohaus Kern',
+        hostName: 'www.kern.nordcert.trustnet.game',
+        reason: RefusalReason.notOwner,
+        attack: null,
+        reasonRight: null,
       ),
     ],
   );
@@ -96,7 +116,8 @@ void main() {
 
     expect(
       find.text(
-        'Anträge: 2 offen · 2 ausgestellt, davon 1 mit Mangel · 1 abgelaufen',
+        'Anträge: 2 offen · 2 ausgestellt, davon 1 mit Mangel · 2 abgelehnt · '
+        '1 abgelaufen',
       ),
       findsOneWidget,
     );
@@ -125,6 +146,7 @@ void main() {
     app.server.counterRecords['NordCert'] = CounterRecord(
       open: 0,
       expired: 0,
+      refused: [],
       issued: [
         for (final state in ComplaintState.values)
           IssuedRecord(
@@ -133,6 +155,7 @@ void main() {
             hostName: 'www.mueller.nordcert.trustnet.game',
             defects: const [],
             complaint: state,
+            attack: null,
           ),
       ],
     );
@@ -141,6 +164,29 @@ void main() {
     for (final state in ['offen', 'behoben', 'verworfen']) {
       expect(find.text('Reklamation: $state'), findsOneWidget);
     }
+  });
+
+  testApp('the details list what was refused', (app) async {
+    app.server.counterRecords['NordCert'] = record;
+    await opened(app);
+
+    expect(find.text('Runde 2 · Hotel Seeblick'), findsOneWidget);
+    expect(find.text('Grund: unzulässige Rechte beantragt'), findsOneWidget);
+    expect(
+      find.text('Antrag war ein Angriff: Antrag auf CA-Recht'),
+      findsOneWidget,
+    );
+    expect(find.text('Grund richtig'), findsOneWidget);
+    expect(find.text('Antrag war zulässig'), findsOneWidget);
+  });
+
+  testApp('the details say which certificate answered an attacker', (
+    app,
+  ) async {
+    app.server.counterRecords['NordCert'] = record;
+    await opened(app);
+
+    expect(find.text('Antrag war ein Angriff: Fremder Name'), findsOneWidget);
   });
 
   const gate = GateRecord(
@@ -190,7 +236,8 @@ void main() {
       expect(button(app, reset).onPressed, isNull, reason: '$state');
       expect(
         find.textContaining(switch (state) {
-          GameState.round => 'Während einer Runde lässt sich',
+          GameState.round =>
+            'Während einer Runde lässt sich die Betriebsaufnahme',
           GameState.ended => 'Das Spiel ist zu Ende',
           _ => notOperational,
         }),

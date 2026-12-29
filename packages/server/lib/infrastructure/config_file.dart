@@ -71,14 +71,6 @@ GameConfig _read(_Section file) {
   Duration minutes(String key, Duration fallback) =>
       Duration(minutes: file.number(key, fallback.inMinutes, min: 1));
 
-  final shares = file.section('gateShares');
-  final attackShare = shares.number('attack', defaults.attackShare);
-  final studentShare = shares.number('student', defaults.studentShare);
-  final neighbourShare = shares.number('neighbour', defaults.neighbourShare);
-  if (attackShare + studentShare + neighbourShare == 0) {
-    file.fail('gateShares', 'braucht mindestens einen Anteil über 0');
-  }
-
   final config = GameConfig(
     roundDuration: minutes('roundDurationMinutes', defaults.roundDuration),
     extension: minutes('extensionMinutes', defaults.extension),
@@ -103,9 +95,7 @@ GameConfig _read(_Section file) {
       'connectionDeadlineMinutes',
       defaults.connectionDeadline,
     ),
-    attackShare: attackShare,
-    studentShare: studentShare,
-    neighbourShare: neighbourShare,
+    shares: _readShares(file.section('difficulty')),
     maxPresentations: file.number(
       'maxPresentations',
       defaults.maxPresentations,
@@ -115,6 +105,7 @@ GameConfig _read(_Section file) {
       'currentRoundWeight',
       defaults.currentRoundWeight,
       min: 1,
+      max: 100,
     ),
     handCheckRounds: file.numbers(
       'handCheckRounds',
@@ -125,9 +116,41 @@ GameConfig _read(_Section file) {
     points: _readPoints(file.section('points')),
     trust: _readTrust(file.section('trust')),
   );
-  shares.rejectUnknownKeys();
   file.rejectUnknownKeys();
   return config;
+}
+
+LevelShares _readShares(_Section levels) {
+  const defaults = LevelShares();
+  final shares = LevelShares(
+    easy: _readLevel(levels.section('easy'), defaults.easy),
+    normal: _readLevel(levels.section('normal'), defaults.normal),
+    hard: _readLevel(levels.section('hard'), defaults.hard),
+  );
+  levels.rejectUnknownKeys();
+  return shares;
+}
+
+CaseShares _readLevel(_Section level, CaseShares defaults) {
+  final gate = level.section('gate');
+  int share(String key, int fallback) => gate.number(key, fallback, max: 1000);
+
+  final shares = CaseShares(
+    counterAttack: level.number(
+      'counterAttackPercent',
+      defaults.counterAttack,
+      max: 100,
+    ),
+    gateAttack: share('attack', defaults.gateAttack),
+    gateStudent: share('student', defaults.gateStudent),
+    gateNeighbour: share('neighbour', defaults.gateNeighbour),
+  );
+  if (shares.gateAttack + shares.gateStudent + shares.gateNeighbour == 0) {
+    level.fail('gate', 'braucht mindestens einen Anteil über 0');
+  }
+  gate.rejectUnknownKeys();
+  level.rejectUnknownKeys();
+  return shares;
 }
 
 PointValues _readPoints(_Section points) {
@@ -139,6 +162,10 @@ PointValues _readPoints(_Section points) {
   final values = PointValues(
     issuedCorrectly: gain('issuedCorrectly', defaults.issuedCorrectly),
     issuedFaulty: loss('issuedFaulty', defaults.issuedFaulty),
+    refusedRightReason: gain('refusedRightReason', defaults.refusedRightReason),
+    refusedWrongReason: gain('refusedWrongReason', defaults.refusedWrongReason),
+    refusedLegitimate: loss('refusedLegitimate', defaults.refusedLegitimate),
+    attackSigned: loss('attackSigned', defaults.attackSigned),
     complaintResolved: gain('complaintResolved', defaults.complaintResolved),
     trustedRightly: gain('trustedRightly', defaults.trustedRightly),
     rejectedRightReason: gain(
@@ -164,6 +191,7 @@ TrustValues _readTrust(_Section trust) {
     recovery: trust.number('recovery', defaults.recovery),
     afterOutage: trust.number('afterOutage', defaults.afterOutage, min: 1),
     attackTrusted: trust.number('attackTrusted', defaults.attackTrusted),
+    attackSigned: trust.number('attackSigned', defaults.attackSigned),
     faultyCertificateTrusted: trust.number(
       'faultyCertificateTrusted',
       defaults.faultyCertificateTrusted,

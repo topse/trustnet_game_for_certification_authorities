@@ -10,6 +10,7 @@ import 'check_sentence.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
 import 'key_choice.dart';
+import 'reason_choice.dart';
 import 'workbench.dart';
 
 /// A connection request with its tools and the verdict (Bildschirme.md §2.9).
@@ -58,10 +59,10 @@ class _ConnectionViewState extends State<ConnectionView> {
         keyName: commonName(choice.certificate.subject),
         mode: WorkbenchMode.byHand,
       );
-      if (recorded) _reveal(_results);
+      if (recorded) reveal(_results);
     } else {
       await desk.quickCheck(request);
-      _reveal(_results);
+      reveal(_results);
     }
   }
 
@@ -117,17 +118,6 @@ class _ConnectionViewState extends State<ConnectionView> {
     null => DeskTexts.gone,
   };
 }
-
-/// Scrolls to what has just appeared, once it is laid out.
-void _reveal(GlobalKey key) =>
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = key.currentContext;
-      if (context == null) return;
-      Scrollable.ensureVisible(
-        context,
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      );
-    });
 
 class _ChainRow extends StatelessWidget {
   const _ChainRow({
@@ -277,7 +267,7 @@ class _VerdictState extends State<_Verdict> {
 
   Future<void> _judge(Decision decision) async {
     await widget.desk.judge(decision);
-    if (mounted) _reveal(_message);
+    if (mounted) reveal(_message);
   }
 
   @override
@@ -311,35 +301,22 @@ class _VerdictState extends State<_Verdict> {
                     ? null
                     : () {
                         desk.toggleRejecting(id);
-                        if (desk.rejecting(id)) _reveal(_reasons);
+                        if (desk.rejecting(id)) reveal(_reasons);
                       },
               ),
             ],
           ),
           if (rejecting)
-            Column(
+            ReasonChoice(
               key: _reasons,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 12,
-              children: [
-                const Heading(DeskTexts.chooseReason),
-                for (final reason in desk.rejectionReasons)
-                  AppButton.secondary(
-                    label: DeskTexts.reason(reason),
-                    icon: reason == chosen ? Icons.check : null,
-                    selected: reason == chosen,
-                    onPressed: blocked
-                        ? null
-                        : () => desk.chooseReason(id, reason),
-                  ),
-                if (chosen == null) const Text(DeskTexts.reasonMissing),
-                AppButton(
-                  label: DeskTexts.sendRejection,
-                  onPressed: blocked || chosen == null
-                      ? null
-                      : () => _judge(Decision.reject),
-                ),
-              ],
+              question: DeskTexts.chooseReason,
+              reasons: desk.rejectionReasons,
+              label: DeskTexts.reason,
+              chosen: chosen,
+              blocked: blocked,
+              onChoose: (reason) => desk.chooseReason(id, reason),
+              sendLabel: DeskTexts.sendRejection,
+              onSend: () => _judge(Decision.reject),
             ),
           // Once the case is gone, the message above says the rest.
           if (failure != null && !desk.openCaseGone)

@@ -368,6 +368,16 @@ void main() {
     expect(find.textContaining('„Alles übernehmen“'), findsOneWidget);
   });
 
+  testApp('the guide names the template of the requested purpose', (app) async {
+    await atDesk(app);
+    await app.tap(schmidt);
+
+    await app.tap('SO UNTERSCHREIBST DU IN XCA');
+
+    expect(find.textContaining('[default] TLS_client'), findsOneWidget);
+    expect(find.textContaining('[default] TLS_server'), findsNothing);
+  });
+
   testApp('the open request shows no more of the customer file', (app) async {
     await atDesk(app);
     await app.tap(mueller);

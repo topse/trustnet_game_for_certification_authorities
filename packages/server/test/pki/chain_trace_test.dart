@@ -164,6 +164,23 @@ void main() {
     ]);
   });
 
+  test('Z3 disguised: the defect is at the CA that let a customer be one', () {
+    final between = _ca('www', 'second', issuer: 'NordCert CA', signedBy: 'ca');
+    final leaf = _leaf('shop', issuer: 'www', signedBy: 'second');
+
+    expect(_trace(leaf, [between], [Defect.issuerNotCa]), [
+      [LinkOrigin.presented, true, true, <Defect>[]],
+      [LinkOrigin.sentAlong, true, true, <Defect>[]],
+      [
+        LinkOrigin.directory,
+        true,
+        true,
+        [Defect.issuerNotCa],
+      ],
+      [LinkOrigin.directory, true, null, <Defect>[]],
+    ]);
+  });
+
   test('defects of the certificate itself stay at it', () {
     final leaf = _leaf('shop', issuer: 'NordCert CA', signedBy: 'ca');
 

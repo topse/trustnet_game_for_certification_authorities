@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:trustnet_shared/trustnet_shared.dart';
 
+import '../domain/catalog/attacks.dart';
 import '../domain/catalog/briefings.dart';
 import '../domain/catalog/verdict_texts.dart';
 import '../domain/game/game.dart' hide ConnectionCase;
@@ -12,6 +13,7 @@ import '../domain/scoring/scorebook.dart';
 import '../domain/scoring/scoring_event.dart';
 import 'case_resolution.dart';
 import 'desk_view.dart';
+import 'request_resolution.dart';
 
 /// All rounds the [company] has behind it, the running one not among them.
 SettlementsView settlementsView(Scorebook scores, Company company) =>
@@ -77,39 +79,42 @@ SettledCase _settledCase(Company company, ScoringEvent event, FaultDue? due) {
       subject: certificate.answered.request.hostName,
       verdict: Verdict.issued,
       reason: null,
-      resolution: requestResolution(
+      resolution: counterResolution(
         company,
-        issued: certificate,
+        certificate,
         defects: due?.defects ?? defects,
       ),
+    ),
+    RequestRefused(:final refused) => (
+      id: refused.answered.id,
+      subject: refused.answered.request.hostName,
+      verdict: Verdict.refused,
+      reason: null,
+      resolution: counterResolution(company, refused),
     ),
     FaultDue(:final certificate, :final defects) => (
       id: certificate.answered.id,
       subject: certificate.answered.request.hostName,
       verdict: Verdict.issued,
       reason: null,
-      resolution: requestResolution(
-        company,
-        issued: certificate,
-        defects: defects,
-      ),
+      resolution: issuedResolution(company, certificate, defects),
     ),
     RequestExpired(:final request) => (
       id: request.id,
       subject: request.request.hostName,
       verdict: Verdict.expired,
       reason: null,
-      resolution: requestResolution(company),
+      resolution: expiredRequestResolution(request.request),
     ),
     ComplaintResolved(:final complaint, :final defects, :final chain) => (
       id: complaint.id,
       subject: complaint.rejected.answered.request.hostName,
       verdict: Verdict.issued,
       reason: null,
-      resolution: requestResolution(
+      resolution: issuedResolution(
         company,
-        issued: complaint.rejected,
-        defects: defects,
+        complaint.rejected,
+        defects,
         chain: chain,
       ),
     ),
@@ -136,6 +141,7 @@ SettledCase _settledCase(Company company, ScoringEvent event, FaultDue? due) {
     subject: subject,
     verdict: verdict,
     reason: reason,
+    refusalReason: event is RequestRefused ? event.refused.reason : null,
     right: event.right,
     points: event.points + (due?.points ?? 0),
     damage: rounded(event.damage),
@@ -198,14 +204,21 @@ ProjectedSettlement? projectedSettlement(Game game) {
           name: incident.attack?.shortName ?? issuingErrorName,
           deceived: incident.deceived,
           companyCount: incident.companyCount,
-          desk: Desk.gate,
+          desk: incident.attack?.desk ?? Desk.gate,
           trustAfter: rounded(trust = max(0, trust - incident.damage)),
         ),
     ],
     attackOfRound: step == SettlementStep.attackOfRound && featured != null
         ? AttackOfRound(
             name: featured.shortName,
-            resolution: connectionResolution(game.exampleOf(featured)),
+            resolution: switch (featured) {
+              GateAttack() => connectionResolution(
+                game.exampleConnection(featured),
+              ),
+              CounterAttack() => attackRequestResolution(
+                game.exampleRequest(featured),
+              ),
+            },
           )
         : null,
     ranking: step == SettlementStep.ranking ? rankingView(game.scores) : null,

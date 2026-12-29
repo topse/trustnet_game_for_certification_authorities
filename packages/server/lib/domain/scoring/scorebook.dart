@@ -64,16 +64,37 @@ class Scorebook {
 
   void issued(Company company, IssuedCertificate certificate) {
     final defects = effectiveDefects(certificate.defects, certificate.round);
-    final counts = !certificate.answered.briefing && defects.isEmpty;
+    final counts = !certificate.answered.briefing;
+    final attack = certificate.answered.request.attack;
+    final signed = counts && certificate.servesAttack;
     _add(
       RequestIssued(
         company,
         certificate,
         defects: defects,
-        points: counts ? config.points.issuedCorrectly : 0,
+        points: signed
+            ? config.points.attackSigned
+            : counts && attack == null && defects.isEmpty
+            ? config.points.issuedCorrectly
+            : 0,
+        damage: signed ? _damageOf(config.trust.attackSigned) : 0,
       ),
     );
   }
+
+  void refused(Company company, RefusedRequest refused) => _add(
+    RequestRefused(
+      company,
+      refused,
+      points: refused.answered.briefing
+          ? 0
+          : switch (refused.reasonRight) {
+              true => config.points.refusedRightReason,
+              false => config.points.refusedWrongReason,
+              null => config.points.refusedLegitimate,
+            },
+    ),
+  );
 
   void requestExpired(Company company, CounterCase request) =>
       _add(RequestExpired(company, request, points: config.points.expired));
@@ -103,11 +124,10 @@ class Scorebook {
         verdict,
         points: verdict.connection.briefing ? 0 : _pointsFor(verdict),
         damage: damages
-            ? trust.damageOf(
+            ? _damageOf(
                 verdict.connection.source is AttackSource
                     ? config.trust.attackTrusted
                     : config.trust.faultyCertificateTrusted,
-                companies: companies().where((c) => c.operational).length,
               )
             : 0,
       ),
@@ -119,6 +139,11 @@ class Scorebook {
       _chargeFault(issuer, certificate, verdict);
     }
   }
+
+  Tenths _damageOf(int value) => trust.damageOf(
+    value,
+    companies: companies().where((c) => c.operational).length,
+  );
 
   int _pointsFor(GateVerdict verdict) => switch (verdict) {
     GateVerdict(decision: Decision.trust, decisionRight: true) =>

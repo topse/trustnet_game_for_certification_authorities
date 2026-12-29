@@ -73,6 +73,8 @@ class ConsoleView with ConsoleViewMappable {
     required this.companies,
     required this.trust,
     required this.runningDamage,
+    required this.difficulty,
+    required this.difficultyChangeable,
     this.settlement,
   });
 
@@ -94,8 +96,24 @@ class ConsoleView with ConsoleViewMappable {
   final int trust;
   final int runningDamage;
 
+  final Difficulty difficulty;
+
+  /// False during a round.
+  final bool difficultyChangeable;
+
   /// Only in [GameState.settlement].
   final ConsoleSettlement? settlement;
+}
+
+/// How many cases are attacks and whether they are disguised (Spielregeln §10).
+@MappableEnum()
+enum Difficulty { easy, normal, hard }
+
+@MappableClass()
+class SelectDifficultyRequest with SelectDifficultyRequestMappable {
+  const SelectDifficultyRequest(this.difficulty);
+
+  final Difficulty difficulty;
 }
 
 /// What the facilitator steers in the settlement.
@@ -221,6 +239,7 @@ class CounterRecord with CounterRecordMappable {
     required this.open,
     required this.expired,
     required this.issued,
+    required this.refused,
   });
 
   /// How many requests are open now.
@@ -231,6 +250,35 @@ class CounterRecord with CounterRecordMappable {
 
   /// The latest first.
   final List<IssuedRecord> issued;
+
+  /// The latest first.
+  final List<RefusedRecord> refused;
+}
+
+@MappableClass()
+class RefusedRecord with RefusedRecordMappable {
+  const RefusedRecord({
+    required this.round,
+    required this.customerName,
+    required this.hostName,
+    required this.reason,
+    required this.attack,
+    required this.reasonRight,
+  });
+
+  final int round;
+  final String customerName;
+
+  /// The name in the CSR.
+  final String hostName;
+  final RefusalReason reason;
+
+  /// Which attack the request was; in German, from the server's catalog. Null
+  /// for a legitimate one, which was to be granted.
+  final String? attack;
+
+  /// Null unless the request was rightly refused.
+  final bool? reasonRight;
 }
 
 @MappableClass()
@@ -241,6 +289,7 @@ class IssuedRecord with IssuedRecordMappable {
     required this.hostName,
     required this.defects,
     required this.complaint,
+    required this.attack,
   });
 
   final int round;
@@ -254,6 +303,9 @@ class IssuedRecord with IssuedRecordMappable {
 
   /// Null if no company has rightly rejected the certificate.
   final ComplaintState? complaint;
+
+  /// As [RefusedRecord.attack]: the request was to be refused.
+  final String? attack;
 }
 
 @MappableEnum()

@@ -1,8 +1,10 @@
 import 'package:trustnet_shared/trustnet_shared.dart' show Decision, Desk;
 
+import '../catalog/attacks.dart';
 import '../game/company.dart';
 import '../game/complaint.dart';
 import '../game/counter.dart';
+import '../game/gate.dart';
 import '../game/gate_judgement.dart';
 import '../pki/pki.dart';
 import 'network_trust.dart';
@@ -28,6 +30,12 @@ sealed class ScoringEvent {
 
   /// Whether the company has judged; else time has.
   bool get judged => true;
+
+  /// The attack it is about; null for any other case.
+  Attack? get attack => null;
+
+  /// Whether the company has let an attacker or somebody's mistake through.
+  bool get deceived => false;
 }
 
 /// A certificate issued for a request.
@@ -37,6 +45,7 @@ class RequestIssued extends ScoringEvent {
     this.certificate, {
     required this.defects,
     required super.points,
+    super.damage,
   });
 
   final IssuedCertificate certificate;
@@ -49,7 +58,26 @@ class RequestIssued extends ScoringEvent {
   @override
   bool get briefing => certificate.answered.briefing;
   @override
-  bool get right => defects.isEmpty;
+  bool get right => attack == null && defects.isEmpty;
+  @override
+  Attack? get attack => certificate.answered.request.attack;
+  @override
+  bool get deceived => certificate.servesAttack;
+}
+
+class RequestRefused extends ScoringEvent {
+  const RequestRefused(super.company, this.refused, {required super.points});
+
+  final RefusedRequest refused;
+
+  @override
+  Desk get desk => Desk.counter;
+  @override
+  bool get briefing => refused.answered.briefing;
+  @override
+  bool get right => refused.right;
+  @override
+  Attack? get attack => refused.answered.request.attack;
 }
 
 class RequestExpired extends ScoringEvent {
@@ -133,6 +161,14 @@ class ConnectionJudged extends ScoringEvent {
   bool get right => verdict.decisionRight;
 
   bool get trusted => verdict.decision == Decision.trust;
+
+  @override
+  Attack? get attack => switch (verdict.connection.source) {
+    AttackSource(:final attack) => attack,
+    NeighbourSource() || StudentSource() => null,
+  };
+  @override
+  bool get deceived => trusted && !right;
 }
 
 class ConnectionExpired extends ScoringEvent {

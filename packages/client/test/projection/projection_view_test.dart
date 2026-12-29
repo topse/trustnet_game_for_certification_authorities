@@ -516,6 +516,50 @@ void main() {
       });
     }
 
+    testApp('an attack at the counter is readable at $size', (app) async {
+      // N3 has the longest explanation of the catalog, two right reasons and
+      // two deciding fields.
+      const name = 'www.baeckerei-schmidt.suedcert.trustnet.game';
+      await showing(
+        app,
+        settlement(
+          SettlementStep.attackOfRound,
+          attack: const AttackOfRound(
+            name: 'Fremder Namensraum (Antrag)',
+            resolution: CaseResolution(
+              rightVerdict:
+                  'ablehnen (Name liegt außerhalb unseres Namensraums oder '
+                  'Antragsteller besitzt den Namen nicht)',
+              explanation: [
+                'Für diesen Namen ist eure Firma nicht zuständig. Jede Firma '
+                    'darf nur Namen in ihrem eigenen Namensraum bestätigen; '
+                    'das steht als Namensbeschränkung in eurem CA-Zertifikat. '
+                    'Im echten Internet fehlt diese Beschränkung meist – dort '
+                    'kann fast jede Zertifizierungsstelle für jeden Namen '
+                    'ausstellen, und genau das ist eine bekannte Schwäche.',
+              ],
+              csr: CsrContent(
+                subject: 'CN=$name, O=Bäckerei Schmidt',
+                subjectAltNames: [name],
+                basicConstraints: null,
+                keyUsage: null,
+                extendedKeyUsage: null,
+              ),
+              highlighted: {
+                CertificateField.subject,
+                CertificateField.subjectAltNames,
+              },
+            ),
+          ),
+        ),
+      );
+
+      expectReadable(app, size);
+      expect(find.text(name), findsOneWidget);
+      expect(find.text('CN=$name, O=Bäckerei Schmidt'), findsOneWidget);
+      expect(find.text('Darauf kommt es an'), findsNWidgets(2));
+    });
+
     testApp('the damage is readable at $size', (app) async {
       await showing(app, settlement(SettlementStep.damage, attacks: 4));
 

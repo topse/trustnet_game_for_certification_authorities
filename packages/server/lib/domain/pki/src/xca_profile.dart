@@ -21,6 +21,9 @@ const _comment = 'xca certificate';
 /// A TLS server certificate that cannot be told apart from one made in XCA with
 /// that template: same extensions in the same order, same encodings, a serial
 /// number of 8 bytes. [issuer] is null for a self-signed one.
+///
+/// With [caRight] or another [extendedKeyUsage] only the extensions that say so
+/// differ, as if somebody had changed just that in the template.
 Certificate buildXcaServerCertificate({
   required DistinguishedName subject,
   required PublicKey publicKey,
@@ -30,6 +33,8 @@ Certificate buildXcaServerCertificate({
   required DateTime notBefore,
   required DateTime notAfter,
   required Random random,
+  bool caRight = false,
+  ExtendedKeyUsage extendedKeyUsage = ExtendedKeyUsage.serverAuth,
 }) {
   // XCA copies the name from the request byte for byte, and the customers'
   // requests are written with the same function.
@@ -45,7 +50,11 @@ Certificate buildXcaServerCertificate({
     notAfter: notAfter,
     extensions: derSequence([
       // CA:FALSE is the default and therefore left out.
-      _extension('2.5.29.19', derSequence([]), critical: true),
+      _extension(
+        '2.5.29.19',
+        derSequence([if (caRight) derBoolean(true)]),
+        critical: true,
+      ),
       _extension('2.5.29.14', derOctetString(publicKey.keyIdentifier)),
       _extension(
         '2.5.29.35',
@@ -53,8 +62,11 @@ Certificate buildXcaServerCertificate({
           derValue(Tag.primitive(0), signingKey.publicKey.keyIdentifier),
         ]),
       ),
-      _extension('2.5.29.15', writeKeyUsage(_keyUsages)),
-      _extension('2.5.29.37', derSequence([derOid('1.3.6.1.5.5.7.3.1')])),
+      _extension(
+        '2.5.29.15',
+        writeKeyUsage({..._keyUsages, if (caRight) KeyUsage.keyCertSign}),
+      ),
+      _extension('2.5.29.37', writeExtendedKeyUsage({extendedKeyUsage})),
       _extension(
         '2.5.29.17',
         derSequence([for (final name in dnsNames) writeDnsName(name)]),

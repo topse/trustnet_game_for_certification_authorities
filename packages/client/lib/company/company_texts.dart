@@ -47,6 +47,8 @@ abstract final class CompanyTexts {
   static const understood = 'Verstanden';
 
   static const youIssued = 'Ihr habt ausgestellt.';
+  static String youRefused(String? reason) =>
+      reason == null ? 'Ihr habt abgelehnt.' : 'Ihr habt abgelehnt: $reason.';
   static String youRejected(String? reason) =>
       reason == null ? 'Ihr habt abgewiesen.' : 'Ihr habt abgewiesen: $reason.';
 
@@ -71,7 +73,6 @@ abstract final class CompanyTexts {
   static String ownCertificates(int trusted, int rejected) =>
       'Eure Zertifikate bei anderen Firmen: $trusted-mal vertraut, '
       '$rejected-mal abgewiesen.';
-  static const declinedStamp = 'Abgelehnt';
   static const expiredStamp = 'Abgelaufen';
   static String ownReason(String reason) => 'Euer Grund: $reason';
   static const showResolution = 'Auflösung zeigen';

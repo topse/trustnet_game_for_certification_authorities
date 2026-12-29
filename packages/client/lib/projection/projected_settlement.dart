@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../certificate/certificate_view.dart';
+import '../certificate/csr_view.dart';
 import '../settlement/case_resolution_view.dart';
 import '../settlement/chain_picture_view.dart';
 import '../settlement/ranking_table.dart';
@@ -188,7 +189,8 @@ class _DamageState extends State<_Damage> {
 
 /// The attack of the round with one example: the chain and the explanation,
 /// and below them the deciding fields of the certificate where there is room
-/// for them in full size; the chain shows the decisive spot without them.
+/// for them in full size; the chain shows the decisive spot without them. At
+/// the counter there is no chain, so the fields of the CSR are always shown.
 class _Attack extends StatelessWidget {
   const _Attack(this.attack);
 
@@ -228,6 +230,12 @@ class _Attack extends StatelessWidget {
                       child: ChainPictureView(picture: chain, large: true),
                     ),
                   ResolutionText(resolution: resolution),
+                  if (resolution.csr case final csr?)
+                    CsrView(
+                      csr: csr,
+                      highlighted: resolution.highlighted,
+                      excerpt: true,
+                    ),
                 ],
               ),
             ),

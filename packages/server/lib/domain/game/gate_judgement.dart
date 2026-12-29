@@ -26,7 +26,7 @@ class Assessment {
   }) {
     final source = connection.source;
     final found = source is AttackSource
-        ? source.attack.defects
+        ? source.defects
         : checkCertificate(
             cert: connection.certificate,
             presentedChain: [connection.sentAlong],
@@ -42,7 +42,7 @@ class Assessment {
       found: found,
       defects: defects,
       rightReasons: source is AttackSource
-          ? source.attack.rightReasons
+          ? source.rightReasons
           : reasonsFor(defects),
     );
   }

@@ -1,5 +1,5 @@
 import 'package:test/test.dart';
-import 'package:trustnet_server/domain/catalog/gate_entries.dart';
+import 'package:trustnet_server/domain/catalog/attacks.dart';
 import 'package:trustnet_server/domain/game/game.dart';
 import 'package:trustnet_server/domain/scoring/settlement.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide ConnectionCase;
@@ -368,9 +368,7 @@ void main() {
     void openAlone(int attackTrusted) {
       table = GameTable(
         config: GameConfig(
-          attackShare: 100,
-          studentShare: 0,
-          neighbourShare: 0,
+          shares: attacksAtGate,
           trust: TrustValues(attackTrusted: attackTrusted),
         ),
       );
@@ -493,9 +491,7 @@ void main() {
     void trustOne({required int start, int roundCount = 4}) {
       open(
         GameConfig(
-          attackShare: 100,
-          studentShare: 0,
-          neighbourShare: 0,
+          shares: attacksAtGate,
           roundCount: roundCount,
           trust: TrustValues(start: start),
         ),
@@ -593,9 +589,7 @@ void main() {
     test('puts less damage first where the points are equal', () {
       open(
         const GameConfig(
-          attackShare: 100,
-          studentShare: 0,
-          neighbourShare: 0,
+          shares: attacksAtGate,
           points: PointValues(trustedFaulty: 0),
         ),
       );

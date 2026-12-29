@@ -374,8 +374,8 @@ void main() {
             settledCase(
               'c',
               desk: Desk.counter,
-              verdict: Verdict.rejected,
-              reason: RejectionReason.purpose,
+              verdict: Verdict.refused,
+              refusalReason: RefusalReason.namespace,
               why: resolution(rightVerdict: 'ausstellen'),
             ),
           ],
@@ -398,6 +398,10 @@ void main() {
       expect(find.text('Netzvertrauen vorher: 100'), findsOneWidget);
       expect(find.text('VERTRAUT'), findsNWidgets(2));
       expect(find.text('ABGELEHNT'), findsOneWidget);
+      expect(
+        find.text('Euer Grund: Name liegt außerhalb unseres Namensraums'),
+        findsOneWidget,
+      );
       expect(find.text('FALSCH'), findsOneWidget);
       expect(find.text('Punkte: -5 · Schaden für das Netz: 8'), findsOneWidget);
       // Only the wrong one.

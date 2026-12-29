@@ -5,10 +5,12 @@ import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart'
     hide ConnectionCase, SignatureSteps;
 
+import '../catalog/attacks.dart';
 import '../catalog/briefings.dart';
-import '../catalog/gate_entries.dart';
+import '../catalog/refusal_reasons.dart';
 import '../catalog/rejection_reasons.dart';
 import '../pki/pki.dart';
+import '../scenario/request.dart';
 import '../scoring/scorebook.dart';
 import '../scoring/scoring_event.dart';
 import '../scoring/settlement.dart';
@@ -17,6 +19,7 @@ import 'ca_request.dart';
 import 'company.dart';
 import 'company_register.dart';
 import 'complaint.dart';
+import 'connection_names.dart';
 import 'connection_supply.dart';
 import 'counter.dart';
 import 'directory.dart';
@@ -30,6 +33,7 @@ import 'key_source.dart';
 import 'places.dart';
 import 'play_clock.dart';
 import 'refusal.dart';
+import 'request_supply.dart';
 import 'round_time.dart';
 import 'signature_check.dart';
 import 'silent_check.dart';
@@ -37,7 +41,8 @@ import 'silent_check.dart';
 export 'authorities.dart';
 export 'company.dart';
 export 'complaint.dart';
-export 'counter.dart' show CounterCase, IssuedCertificate;
+export 'counter.dart'
+    show CounterCase, CounterVerdict, IssuedCertificate, RefusedRequest;
 export 'directory.dart';
 export 'effective_defects.dart';
 export 'gate.dart'
@@ -55,7 +60,7 @@ export 'key_source.dart';
 export 'refusal.dart';
 
 /// A place at the counter.
-typedef SlotState = PlaceState<CounterCase, ClosedCase, IssuedCertificate>;
+typedef SlotState = PlaceState<CounterCase, ClosedCase, CounterVerdict>;
 
 /// A place at the gate.
 typedef GatePlaceState =
@@ -69,6 +74,7 @@ typedef CounterState = ({
   int open,
   int expired,
   List<IssuedCertificate> issued,
+  List<RefusedRequest> refused,
 });
 
 /// One game from the lobby to the final standings (Spielregeln §1).
@@ -86,13 +92,17 @@ class Game {
          keys: keys,
          authorities: authorities,
        ) {
+    _names = ConnectionNames(
+      random: random,
+      companies: () => companies,
+      directory: () => directory,
+    );
     _connections = ConnectionSupply(
       clock: clock,
       random: random,
       authorities: authorities,
       config: config,
-      companies: () => companies,
-      directory: () => directory,
+      names: _names,
     );
     scores = Scorebook(config: config, companies: () => companies);
   }
@@ -106,12 +116,22 @@ class Game {
   /// Its time is what rounds and cases are measured in.
   final PlayClock _playClock;
 
+  late final ConnectionNames _names;
+
   /// What the gates show.
   late final ConnectionSupply _connections;
 
   GameState _state = GameState.lobby;
 
   int _roundNumber = 1;
+
+  Difficulty _difficulty = Difficulty.normal;
+
+  /// Counts for all new cases of the next round.
+  Difficulty get difficulty => _difficulty;
+
+  /// The one of the round started last.
+  Difficulty _roundDifficulty = Difficulty.normal;
 
   /// Of the round started last.
   late RoundTime _time;
@@ -298,6 +318,16 @@ class Game {
     company.resetOnboarding();
   }
 
+  bool get difficultyChangeable => _state != GameState.round;
+
+  void selectDifficulty(Difficulty difficulty) {
+    _progress();
+    if (!difficultyChangeable) {
+      throw const Refusal(ApiErrorCode.actionNotPossible);
+    }
+    _difficulty = difficulty;
+  }
+
   /// The [company] hands in the certificate in [file], as the verdict "issue" on
   /// a request or as the replacement for a complaint. It is checked at once;
   /// only a complaint tells the result.
@@ -334,8 +364,31 @@ class Game {
       scores.complaintResolved(company, complaint);
       company.counter.resolve(complaint, issued);
     }
-    _connections.uploaded(company, issued);
+    // What an attacker has got does its damage at once (Spielregeln §4.4).
+    if (answered.request.attack == null) _connections.uploaded(company, issued);
   }
+
+  /// What the running round offers as reasons for refusing a request.
+  List<RefusalReason> get offeredRefusalReasons =>
+      refusalReasonsOfRound(_roundNumber);
+
+  /// The verdict "refuse" of the [company] on a request.
+  void refuseRequest(Company company, String caseId, RefusalReason reason) {
+    final now = _progress();
+    final answered = company.counter.openCase(caseId);
+    if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
+    if (!offeredRefusalReasons.contains(reason)) {
+      throw const Refusal(ApiErrorCode.invalidRequest);
+    }
+    final refused = RefusedRequest(answered: answered, reason: reason);
+    company.lastActiveAt = now;
+    company.counter.refuse(refused, now: now);
+    scores.refused(company, refused);
+  }
+
+  /// Whether companies can look into a CSR without XCA in the running round.
+  /// Before, reading it there is part of the lesson (Bildschirme §2.5).
+  bool get showsCsrContent => _roundNumber >= 3;
 
   /// What the running round offers as reasons for rejecting.
   List<RejectionReason> get offeredReasons => reasonsOfRound(_roundNumber);
@@ -379,11 +432,25 @@ class Game {
     now: clock.now(),
   );
 
-  /// The [attack] as the projection explains it.
-  Assessment exampleOf(GateAttack attack) =>
-      _examples[attack] ??= _assess(_connections.example(attack));
+  /// The attack as the projection explains it, disguised if it was in the round.
+  Assessment exampleConnection(GateAttack attack) =>
+      _exampleConnections[(attack, _disguised)] ??= _assess(
+        _connections.example(attack, disguised: _disguised),
+      );
+  final _exampleConnections = <(GateAttack, bool), Assessment>{};
 
-  final Map<GateAttack, Assessment> _examples = {};
+  /// The same for one at the counter.
+  ScenarioRequest exampleRequest(CounterAttack attack) =>
+      _exampleRequests[(attack, _disguised)] ??= newExampleRequest(
+        attack,
+        disguised: _disguised,
+        names: _names,
+        // Nobody ever answers it, so any key at hand will do.
+        key: authorities.foreignCa.key,
+      );
+  final _exampleRequests = <(CounterAttack, bool), ScenarioRequest>{};
+
+  bool get _disguised => _roundDifficulty == Difficulty.hard;
 
   /// A rightly rejected certificate goes back to its issuer, once.
   void _complain(Company rejecting, StudentSource source, Assessment atGate) {
@@ -548,10 +615,22 @@ class Game {
       return now;
     }
     for (final company in companies.where(_hasDesk)) {
-      if (company.counter.fill(now, round: _roundNumber)) _changed = true;
-      if (_connections.fill(company, now, round: _roundNumber)) {
-        _changed = true;
-      }
+      final counterFilled = company.counter.fill(
+        now,
+        round: _roundNumber,
+        difficulty: _roundDifficulty,
+        otherNamespaces: () => [
+          for (final listing in directory)
+            if (listing.slug != company.slug) listing.namespace,
+        ],
+      );
+      final gateFilled = _connections.fill(
+        company,
+        now,
+        round: _roundNumber,
+        difficulty: _roundDifficulty,
+      );
+      if (counterFilled || gateFilled) _changed = true;
     }
     return now;
   }
@@ -626,12 +705,14 @@ class Game {
       open: counter.places.open.length,
       expired: counter.places.expired,
       issued: counter.issued,
+      refused: counter.refused,
     );
   }
 
   void _startRound({required bool repeated}) {
     _state = GameState.round;
     _settlement = null;
+    _roundDifficulty = _difficulty;
     _playClock.resume();
     _time = RoundTime(start: _playClock.now, length: config.roundDuration);
     scores.startRound(_roundNumber, repeated: repeated);

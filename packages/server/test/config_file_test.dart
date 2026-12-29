@@ -3,17 +3,21 @@ import 'dart:io';
 import 'package:test/test.dart';
 import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/infrastructure/config_file.dart';
+import 'package:trustnet_shared/trustnet_shared.dart' show Difficulty;
 import 'package:yaml/yaml.dart';
 
 const _shipped = 'config/trustnet.yaml';
 
-/// The values of a file as `key` or `section.key`.
-Map<String, Object?> _entries(String yaml) => {
-  for (final MapEntry(:key, :value) in (loadYaml(yaml) as YamlMap).entries)
+/// The values of a file; the key of one in a section begins with `section.`.
+Map<String, Object?> _entries(String yaml) =>
+    _leaves(loadYaml(yaml) as YamlMap, '');
+
+Map<String, Object?> _leaves(YamlMap section, String prefix) => {
+  for (final MapEntry(:key, :value) in section.entries)
     if (value is YamlMap)
-      for (final inner in value.entries) '$key.${inner.key}': inner.value
+      ..._leaves(value, '$prefix$key.')
     else
-      '$key': value,
+      '$prefix$key': value,
 };
 
 /// Every value differs from its default and from all others.
@@ -25,16 +29,35 @@ slotsPerDesk: 6
 refillDelaySeconds: 8
 requestDeadlineMinutes: 9
 connectionDeadlineMinutes: 5
-gateShares:
-  attack: 50
-  student: 11
-  neighbour: 12
+difficulty:
+  easy:
+    counterAttackPercent: 24
+    gate:
+      attack: 25
+      student: 26
+      neighbour: 27
+  normal:
+    counterAttackPercent: 28
+    gate:
+      attack: 50
+      student: 11
+      neighbour: 12
+  hard:
+    counterAttackPercent: 29
+    gate:
+      attack: 31
+      student: 32
+      neighbour: 33
 maxPresentations: 7
 currentRoundWeight: 13
 handCheckRounds: [2, 4]
 points:
   issuedCorrectly: 21
   issuedFaulty: -11
+  refusedRightReason: 34
+  refusedWrongReason: 35
+  refusedLegitimate: -13
+  attackSigned: -14
   complaintResolved: 14
   trustedRightly: 15
   rejectedRightReason: 16
@@ -47,6 +70,7 @@ trust:
   recovery: 18
   afterOutage: 51
   attackTrusted: 19
+  attackSigned: 36
   faultyCertificateTrusted: 22
   referenceCompanies: 23
   stableFrom: 76
@@ -61,14 +85,21 @@ List<Object> _values(GameConfig c) => [
   c.refillDelay,
   c.requestDeadline,
   c.connectionDeadline,
-  c.attackShare,
-  c.studentShare,
-  c.neighbourShare,
+  for (final level in Difficulty.values) ...[
+    c.shares.of(level).counterAttack,
+    c.shares.of(level).gateAttack,
+    c.shares.of(level).gateStudent,
+    c.shares.of(level).gateNeighbour,
+  ],
   c.maxPresentations,
   c.currentRoundWeight,
   c.handCheckRounds,
   c.points.issuedCorrectly,
   c.points.issuedFaulty,
+  c.points.refusedRightReason,
+  c.points.refusedWrongReason,
+  c.points.refusedLegitimate,
+  c.points.attackSigned,
   c.points.complaintResolved,
   c.points.trustedRightly,
   c.points.rejectedRightReason,
@@ -80,6 +111,7 @@ List<Object> _values(GameConfig c) => [
   c.trust.recovery,
   c.trust.afterOutage,
   c.trust.attackTrusted,
+  c.trust.attackSigned,
   c.trust.faultyCertificateTrusted,
   c.trust.referenceCompanies,
   c.trust.stableFrom,
@@ -133,14 +165,18 @@ void main() {
       const Duration(seconds: 8),
       const Duration(minutes: 9),
       const Duration(minutes: 5),
-      50,
-      11,
-      12,
+      ...[24, 25, 26, 27],
+      ...[28, 50, 11, 12],
+      ...[29, 31, 32, 33],
       7,
       13,
       {2, 4},
       21,
       -11,
+      34,
+      35,
+      -13,
+      -14,
       14,
       15,
       16,
@@ -152,6 +188,7 @@ void main() {
       18,
       51,
       19,
+      36,
       22,
       23,
       76,
@@ -201,9 +238,35 @@ void main() {
     ('a round without time', 'roundDurationMinutes: 0\n', '1', 'roundDuration'),
     (
       'shares that are all empty',
-      'gateShares:\n  attack: 0\n  student: 0\n  neighbour: 0\n',
+      'difficulty:\n  hard:\n    gate:\n      attack: 0\n      student: 0\n'
+          '      neighbour: 0\n',
+      '3',
+      'difficulty.hard.gate',
+    ),
+    (
+      'more attacks than requests',
+      'difficulty:\n  easy:\n    counterAttackPercent: 101\n',
+      '3',
+      'difficulty.easy.counterAttackPercent',
+    ),
+    for (final share in ['attack', 'student', 'neighbour'])
+      (
+        'a share of $share beyond all measure',
+        'difficulty:\n  easy:\n    gate:\n      $share: 1001\n',
+        '4',
+        'difficulty.easy.gate.$share“ darf höchstens 1000 sein',
+      ),
+    (
+      'a weight beyond all measure',
+      'currentRoundWeight: 101\n',
       '1',
-      'gateShares',
+      'currentRoundWeight“ darf höchstens 100 sein',
+    ),
+    (
+      'an unknown level',
+      'difficulty:\n  extreme:\n    gate:\n',
+      '2',
+      'difficulty.extreme',
     ),
     (
       'thresholds in the wrong order',

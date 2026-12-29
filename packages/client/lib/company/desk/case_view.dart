@@ -3,6 +3,8 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../certificate/certificate_actions.dart';
+import '../../certificate/certificate_texts.dart';
+import '../../certificate/csr_view.dart';
 import '../../files/file_input.dart';
 import '../../files/pem_actions.dart';
 import '../../server/api_client.dart';
@@ -10,9 +12,11 @@ import '../../settlement/chain_picture_view.dart';
 import '../../settlement/settlement_texts.dart';
 import '../../theme/theme.dart';
 import '../../widgets/copyable_area.dart';
+import '../company_model.dart';
 import '../xca_language.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
+import 'reason_choice.dart';
 
 /// A customer's request with the way to issue its certificate
 /// (Bildschirme.md §2.5).
@@ -33,18 +37,24 @@ class CaseView extends WatchingWidget {
   @override
   Widget build(BuildContext context) {
     final gone = desk.openCaseGone;
+    final goneNotice = createOnce(GlobalKey.new, dispose: (_) {});
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
         BackToDesk(desk),
-        if (gone) InlineMessage.notice(_whyGone()),
+        if (gone)
+          KeyedSubtree(
+            key: goneNotice,
+            child: InlineMessage.notice(_whyGone()),
+          ),
         if (request.briefing)
           const InlineMessage.notice(DeskTexts.briefingHint),
         RequestPapers(
           id: request.id,
           request: request.request,
           tab: DeskTexts.folder(request.request.customer.name),
+          company: desk.company,
         ),
         _IssueWindow(
           desk: desk,
@@ -53,6 +63,9 @@ class CaseView extends WatchingWidget {
           companyName: companyName,
           xca: xca,
           error: _fileError(desk, request.id, gone: gone),
+          refusal: desk.refusalReasons.isEmpty
+              ? null
+              : _Refusal(desk: desk, id: request.id, goneNotice: goneNotice),
         ),
       ],
     );
@@ -62,6 +75,7 @@ class CaseView extends WatchingWidget {
     final why = switch (desk.openOutcome) {
       CaseOutcome.issued when desk.openUnanswered => DeskTexts.goneArrived,
       CaseOutcome.issued => DeskTexts.goneIssued,
+      CaseOutcome.refused => DeskTexts.goneRefused,
       CaseOutcome.expired => DeskTexts.goneExpired,
       null => DeskTexts.gone,
     };
@@ -131,6 +145,7 @@ class ComplaintView extends WatchingWidget {
           id: id,
           request: request,
           tab: DeskTexts.complaintFolder(request.customer.name),
+          company: desk.company,
         ),
         AppWindow(
           title: DeskTexts.complainedCertificate,
@@ -195,7 +210,11 @@ class RequestPapers extends StatelessWidget {
     required this.id,
     required this.request,
     required this.tab,
+    required this.company,
   });
+
+  /// The window with the CSR goes when this has no company any more.
+  final CompanyModel company;
 
   /// Of the case; what is shown belongs to it.
   final String id;
@@ -228,13 +247,27 @@ class RequestPapers extends StatelessWidget {
         ),
         AppWindow(
           title: DeskTexts.csr,
-          child: PemActions(
-            key: ValueKey(id),
-            pem: request.csrPem,
-            download: (
-              label: DeskTexts.downloadCsr,
-              fileName: request.csrFileName,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (request.csr == null) const Text(DeskTexts.readCsrInXca),
+              PemActions(
+                key: ValueKey(id),
+                pem: request.csrPem,
+                download: (
+                  label: DeskTexts.downloadCsr,
+                  fileName: request.csrFileName,
+                ),
+                actions: [
+                  if (request.csr case final csr?)
+                    AppButton.secondary(
+                      label: CertificateTexts.showCsr,
+                      onPressed: () => showCsr(context, csr, company),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
       ],
@@ -242,7 +275,8 @@ class RequestPapers extends StatelessWidget {
   }
 }
 
-/// The upload of the certificate, with the help for XCA.
+/// The upload of the certificate, with the help for XCA; with a [refusal], the
+/// two verdicts stand one below the other.
 class _IssueWindow extends WatchingWidget {
   const _IssueWindow({
     required this.desk,
@@ -251,6 +285,7 @@ class _IssueWindow extends WatchingWidget {
     required this.companyName,
     required this.xca,
     required this.error,
+    this.refusal,
   });
 
   final DeskModel desk;
@@ -259,17 +294,19 @@ class _IssueWindow extends WatchingWidget {
   final String companyName;
   final XcaLanguageModel xca;
   final String? error;
+  final Widget? refusal;
 
   @override
   Widget build(BuildContext context) {
     final language = watch(xca).language;
     return AppWindow(
-      title: DeskTexts.issue,
+      title: refusal == null ? DeskTexts.issue : DeskTexts.verdict,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
           if (desk.paused) const InlineMessage.notice(DeskTexts.paused),
+          if (refusal != null) const Heading(DeskTexts.issue),
           Wrap(
             children: [
               AppButton.secondary(
@@ -304,15 +341,99 @@ class _IssueWindow extends WatchingWidget {
             error: error,
             onFile: desk.submit,
           ),
+          if (refusal case final refusal?) ...[const Divider(), refusal],
         ],
       ),
     );
   }
 }
 
+/// The verdict "refuse" with its choice of a reason.
+class _Refusal extends StatefulWidget {
+  const _Refusal({
+    required this.desk,
+    required this.id,
+    required this.goneNotice,
+  });
+
+  final DeskModel desk;
+  final String id;
+
+  /// Where it is said that the case has closed, at the top of the case.
+  final GlobalKey goneNotice;
+
+  @override
+  State<_Refusal> createState() => _RefusalState();
+}
+
+class _RefusalState extends State<_Refusal> {
+  final _reasons = GlobalKey();
+  final _message = GlobalKey();
+
+  Future<void> _refuse() async {
+    await widget.desk.refuse();
+    if (!mounted) return;
+    if (widget.desk.openCaseGone) {
+      reveal(
+        widget.goneNotice,
+        policy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    } else {
+      reveal(_message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final desk = widget.desk;
+    final id = widget.id;
+    final blocked = desk.paused || desk.openCaseGone || desk.company.busy;
+    final rejecting = desk.rejecting(id);
+    final failure = desk.refusalFailed(id) ? desk.failure(id) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Wrap(
+          children: [
+            AppButton.secondary(
+              label: DeskTexts.refuse,
+              icon: rejecting ? Icons.expand_less : Icons.expand_more,
+              onPressed: blocked
+                  ? null
+                  : () {
+                      desk.toggleRejecting(id);
+                      if (desk.rejecting(id)) reveal(_reasons);
+                    },
+            ),
+          ],
+        ),
+        if (rejecting)
+          ReasonChoice(
+            key: _reasons,
+            question: DeskTexts.chooseRefusalReason,
+            reasons: desk.refusalReasons,
+            label: DeskTexts.refusalReason,
+            chosen: desk.refusalReason(id),
+            blocked: blocked,
+            onChoose: (reason) => desk.chooseRefusalReason(id, reason),
+            sendLabel: DeskTexts.sendRefusal,
+            onSend: _refuse,
+          ),
+        // Once the case is gone, the message above says the rest.
+        if (failure != null && !desk.openCaseGone)
+          KeyedSubtree(
+            key: _message,
+            child: InlineMessage.error(DeskTexts.failure(failure)),
+          ),
+      ],
+    );
+  }
+}
+
 /// What is said at the input about the last file.
 String? _fileError(DeskModel desk, String id, {required bool gone}) {
-  final failure = desk.failure(id);
+  final failure = desk.refusalFailed(id) ? null : desk.failure(id);
   final warning = switch (failure) {
     RefusedException(code: ApiErrorCode.containsPrivateKey) => true,
     _ => false,

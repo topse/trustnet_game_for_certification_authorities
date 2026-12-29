@@ -153,6 +153,8 @@ class VerdictMapper extends EnumMapper<Verdict> {
     switch (value) {
       case r'issued':
         return Verdict.issued;
+      case r'refused':
+        return Verdict.refused;
       case r'trusted':
         return Verdict.trusted;
       case r'rejected':
@@ -169,6 +171,8 @@ class VerdictMapper extends EnumMapper<Verdict> {
     switch (self) {
       case Verdict.issued:
         return r'issued';
+      case Verdict.refused:
+        return r'refused';
       case Verdict.trusted:
         return r'trusted';
       case Verdict.rejected:
@@ -1037,6 +1041,7 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
       CertificateDetailsMapper.ensureInitialized();
       CertificateFieldMapper.ensureInitialized();
       ChainPictureMapper.ensureInitialized();
+      CsrContentMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -1069,6 +1074,12 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
     _$chain,
     opt: true,
   );
+  static CsrContent? _$csr(CaseResolution v) => v.csr;
+  static const Field<CaseResolution, CsrContent> _f$csr = Field(
+    'csr',
+    _$csr,
+    opt: true,
+  );
 
   @override
   final MappableFields<CaseResolution> fields = const {
@@ -1077,6 +1088,7 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
     #certificate: _f$certificate,
     #highlighted: _f$highlighted,
     #chain: _f$chain,
+    #csr: _f$csr,
   };
 
   static CaseResolution _instantiate(DecodingData data) {
@@ -1086,6 +1098,7 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
       certificate: data.dec(_f$certificate),
       highlighted: data.dec(_f$highlighted),
       chain: data.dec(_f$chain),
+      csr: data.dec(_f$csr),
     );
   }
 
@@ -1155,12 +1168,14 @@ abstract class CaseResolutionCopyWith<$R, $In extends CaseResolution, $Out>
   CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>?
   get certificate;
   ChainPictureCopyWith<$R, ChainPicture, ChainPicture>? get chain;
+  CsrContentCopyWith<$R, CsrContent, CsrContent>? get csr;
   $R call({
     String? rightVerdict,
     List<String>? explanation,
     CertificateDetails? certificate,
     Set<CertificateField>? highlighted,
     ChainPicture? chain,
+    CsrContent? csr,
   });
   CaseResolutionCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -1190,12 +1205,16 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
   ChainPictureCopyWith<$R, ChainPicture, ChainPicture>? get chain =>
       $value.chain?.copyWith.$chain((v) => call(chain: v));
   @override
+  CsrContentCopyWith<$R, CsrContent, CsrContent>? get csr =>
+      $value.csr?.copyWith.$chain((v) => call(csr: v));
+  @override
   $R call({
     String? rightVerdict,
     List<String>? explanation,
     Object? certificate = $none,
     Set<CertificateField>? highlighted,
     Object? chain = $none,
+    Object? csr = $none,
   }) => $apply(
     FieldCopyWithData({
       if (rightVerdict != null) #rightVerdict: rightVerdict,
@@ -1203,6 +1222,7 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
       if (certificate != $none) #certificate: certificate,
       if (highlighted != null) #highlighted: highlighted,
       if (chain != $none) #chain: chain,
+      if (csr != $none) #csr: csr,
     }),
   );
   @override
@@ -1212,6 +1232,7 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
     certificate: data.get(#certificate, or: $value.certificate),
     highlighted: data.get(#highlighted, or: $value.highlighted),
     chain: data.get(#chain, or: $value.chain),
+    csr: data.get(#csr, or: $value.csr),
   );
 
   @override
@@ -1229,6 +1250,7 @@ class JudgedBriefingMapper extends ClassMapperBase<JudgedBriefing> {
       MapperContainer.globals.use(_instance = JudgedBriefingMapper._());
       VerdictMapper.ensureInitialized();
       RejectionReasonMapper.ensureInitialized();
+      RefusalReasonMapper.ensureInitialized();
       CaseResolutionMapper.ensureInitialized();
       ChecklistItemMapper.ensureInitialized();
     }
@@ -1255,6 +1277,12 @@ class JudgedBriefingMapper extends ClassMapperBase<JudgedBriefing> {
     'reason',
     _$reason,
   );
+  static RefusalReason? _$refusalReason(JudgedBriefing v) => v.refusalReason;
+  static const Field<JudgedBriefing, RefusalReason> _f$refusalReason = Field(
+    'refusalReason',
+    _$refusalReason,
+    opt: true,
+  );
   static bool _$right(JudgedBriefing v) => v.right;
   static const Field<JudgedBriefing, bool> _f$right = Field('right', _$right);
   static CaseResolution _$resolution(JudgedBriefing v) => v.resolution;
@@ -1274,6 +1302,7 @@ class JudgedBriefingMapper extends ClassMapperBase<JudgedBriefing> {
     #subject: _f$subject,
     #verdict: _f$verdict,
     #reason: _f$reason,
+    #refusalReason: _f$refusalReason,
     #right: _f$right,
     #resolution: _f$resolution,
     #checklist: _f$checklist,
@@ -1285,6 +1314,7 @@ class JudgedBriefingMapper extends ClassMapperBase<JudgedBriefing> {
       subject: data.dec(_f$subject),
       verdict: data.dec(_f$verdict),
       reason: data.dec(_f$reason),
+      refusalReason: data.dec(_f$refusalReason),
       right: data.dec(_f$right),
       resolution: data.dec(_f$resolution),
       checklist: data.dec(_f$checklist),
@@ -1365,6 +1395,7 @@ abstract class JudgedBriefingCopyWith<$R, $In extends JudgedBriefing, $Out>
     String? subject,
     Verdict? verdict,
     RejectionReason? reason,
+    RefusalReason? refusalReason,
     bool? right,
     CaseResolution? resolution,
     List<ChecklistItem>? checklist,
@@ -1402,6 +1433,7 @@ class _JudgedBriefingCopyWithImpl<$R, $Out>
     String? subject,
     Verdict? verdict,
     Object? reason = $none,
+    Object? refusalReason = $none,
     bool? right,
     CaseResolution? resolution,
     List<ChecklistItem>? checklist,
@@ -1411,6 +1443,7 @@ class _JudgedBriefingCopyWithImpl<$R, $Out>
       if (subject != null) #subject: subject,
       if (verdict != null) #verdict: verdict,
       if (reason != $none) #reason: reason,
+      if (refusalReason != $none) #refusalReason: refusalReason,
       if (right != null) #right: right,
       if (resolution != null) #resolution: resolution,
       if (checklist != null) #checklist: checklist,
@@ -1422,6 +1455,7 @@ class _JudgedBriefingCopyWithImpl<$R, $Out>
     subject: data.get(#subject, or: $value.subject),
     verdict: data.get(#verdict, or: $value.verdict),
     reason: data.get(#reason, or: $value.reason),
+    refusalReason: data.get(#refusalReason, or: $value.refusalReason),
     right: data.get(#right, or: $value.right),
     resolution: data.get(#resolution, or: $value.resolution),
     checklist: data.get(#checklist, or: $value.checklist),
@@ -1933,6 +1967,7 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
       DeskMapper.ensureInitialized();
       VerdictMapper.ensureInitialized();
       RejectionReasonMapper.ensureInitialized();
+      RefusalReasonMapper.ensureInitialized();
       CaseResolutionMapper.ensureInitialized();
     }
     return _instance!;
@@ -1970,6 +2005,12 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
     'reason',
     _$reason,
   );
+  static RefusalReason? _$refusalReason(SettledCase v) => v.refusalReason;
+  static const Field<SettledCase, RefusalReason> _f$refusalReason = Field(
+    'refusalReason',
+    _$refusalReason,
+    opt: true,
+  );
   static bool _$right(SettledCase v) => v.right;
   static const Field<SettledCase, bool> _f$right = Field('right', _$right);
   static int _$points(SettledCase v) => v.points;
@@ -1991,6 +2032,7 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
     #subject: _f$subject,
     #verdict: _f$verdict,
     #reason: _f$reason,
+    #refusalReason: _f$refusalReason,
     #right: _f$right,
     #points: _f$points,
     #damage: _f$damage,
@@ -2006,6 +2048,7 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
       subject: data.dec(_f$subject),
       verdict: data.dec(_f$verdict),
       reason: data.dec(_f$reason),
+      refusalReason: data.dec(_f$refusalReason),
       right: data.dec(_f$right),
       points: data.dec(_f$points),
       damage: data.dec(_f$damage),
@@ -2082,6 +2125,7 @@ abstract class SettledCaseCopyWith<$R, $In extends SettledCase, $Out>
     String? subject,
     Verdict? verdict,
     RejectionReason? reason,
+    RefusalReason? refusalReason,
     bool? right,
     int? points,
     int? damage,
@@ -2110,6 +2154,7 @@ class _SettledCaseCopyWithImpl<$R, $Out>
     String? subject,
     Verdict? verdict,
     Object? reason = $none,
+    Object? refusalReason = $none,
     bool? right,
     int? points,
     int? damage,
@@ -2123,6 +2168,7 @@ class _SettledCaseCopyWithImpl<$R, $Out>
       if (subject != null) #subject: subject,
       if (verdict != null) #verdict: verdict,
       if (reason != $none) #reason: reason,
+      if (refusalReason != $none) #refusalReason: refusalReason,
       if (right != null) #right: right,
       if (points != null) #points: points,
       if (damage != null) #damage: damage,
@@ -2138,6 +2184,7 @@ class _SettledCaseCopyWithImpl<$R, $Out>
     subject: data.get(#subject, or: $value.subject),
     verdict: data.get(#verdict, or: $value.verdict),
     reason: data.get(#reason, or: $value.reason),
+    refusalReason: data.get(#refusalReason, or: $value.refusalReason),
     right: data.get(#right, or: $value.right),
     points: data.get(#points, or: $value.points),
     damage: data.get(#damage, or: $value.damage),

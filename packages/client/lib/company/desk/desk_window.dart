@@ -25,7 +25,7 @@ class DeskWindow extends StatelessWidget {
       spacing: 16,
       children: [
         if (desk.paused) const InlineMessage.notice(DeskTexts.paused),
-        if (desk.done case (:final closed, :final decision))
+        if (desk.done case (:final closed, :final decision, :final refused))
           // A new node per case, so that each one is announced.
           _ReturnTarget(
             key: ValueKey(closed.id),
@@ -33,7 +33,11 @@ class DeskWindow extends StatelessWidget {
             target: DeskModel.deliveredTarget,
             builder: (context, focusNode) => _Focusable(
               focusNode: focusNode,
-              child: _Done(closed: closed, decision: decision),
+              child: _Done(
+                closed: closed,
+                decision: decision,
+                refused: refused,
+              ),
             ),
           ),
         LayoutBuilder(
@@ -131,6 +135,7 @@ class _Counter extends StatelessWidget {
                   name: slot.lastClosed?.customerName,
                   outcome: switch (slot.lastClosed?.outcome) {
                     CaseOutcome.issued => const Stamp(DeskTexts.issuedStamp),
+                    CaseOutcome.refused => const Stamp(DeskTexts.refusedStamp),
                     CaseOutcome.expired => const Text(DeskTexts.expired),
                     null => null,
                   },
@@ -181,13 +186,22 @@ class _Gate extends StatelessWidget {
 
 /// What was just done.
 class _Done extends StatelessWidget {
-  const _Done({required this.closed, required this.decision});
+  const _Done({
+    required this.closed,
+    required this.decision,
+    required this.refused,
+  });
 
   final DeskCase closed;
   final Decision? decision;
+  final bool refused;
 
   @override
   Widget build(BuildContext context) => switch (closed) {
+    // Neutral, as at the gate.
+    DeskRequest() when refused => InlineMessage.notice(
+      DeskTexts.refused(closed.subject),
+    ),
     DeskRequest() => InlineMessage.done(DeskTexts.delivered(closed.subject)),
     DeskComplaint() => InlineMessage.done(DeskTexts.resolved(closed.subject)),
     // A judged case is closed with its resolution, not reported here.

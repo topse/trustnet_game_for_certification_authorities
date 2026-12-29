@@ -174,10 +174,7 @@ class CertificateExtensions {
       if (keyUsage case final usages?)
         extension(_keyUsage, writeKeyUsage(usages), critical: true),
       if (extendedKeyUsage case final usages?)
-        extension(
-          _extendedKeyUsage,
-          derSequence([for (final usage in usages) derOid(usage._oid)]),
-        ),
+        extension(_extendedKeyUsage, writeExtendedKeyUsage(usages)),
       if (dnsNames.isNotEmpty)
         extension(
           _subjectAltName,
@@ -244,6 +241,9 @@ Uint8List writeKeyUsage(Set<KeyUsage> usages) {
   }
   return derBitString(bytes, unusedBits: highest < 0 ? 0 : 7 - highest % 8);
 }
+
+Uint8List writeExtendedKeyUsage(Set<ExtendedKeyUsage> usages) =>
+    derSequence([for (final usage in usages) derOid(usage._oid)]);
 
 NameConstraints _readNameConstraints(DerValue value, bool critical) {
   final reader = value.expect(Tag.sequence).reader;

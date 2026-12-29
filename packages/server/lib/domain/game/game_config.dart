@@ -1,3 +1,5 @@
+import 'package:trustnet_shared/trustnet_shared.dart' show Difficulty;
+
 /// The game's numbers (Spielregeln §12).
 class GameConfig {
   const GameConfig({
@@ -8,9 +10,7 @@ class GameConfig {
     this.refillDelay = const Duration(seconds: 5),
     this.requestDeadline = const Duration(minutes: 6),
     this.connectionDeadline = const Duration(minutes: 3),
-    this.attackShare = 40,
-    this.studentShare = 30,
-    this.neighbourShare = 30,
+    this.shares = const LevelShares(),
     this.maxPresentations = 2,
     this.currentRoundWeight = 2,
     this.handCheckRounds = const {1},
@@ -35,11 +35,7 @@ class GameConfig {
 
   final Duration connectionDeadline;
 
-  /// How often the gate shows an attack, a certificate of a pupils' company and
-  /// one of a neighbour, relative to each other (Spielregeln §10, "normal").
-  final int attackShare;
-  final int studentShare;
-  final int neighbourShare;
+  final LevelShares shares;
 
   /// To how many companies a certificate of a pupils' company is presented.
   final int maxPresentations;
@@ -56,11 +52,69 @@ class GameConfig {
   final TrustValues trust;
 }
 
+/// The shares of each level of difficulty (Spielregeln §10).
+class LevelShares {
+  const LevelShares({
+    this.easy = const CaseShares(
+      counterAttack: 20,
+      gateAttack: 30,
+      gateStudent: 30,
+      gateNeighbour: 40,
+    ),
+    this.normal = const CaseShares(
+      counterAttack: 30,
+      gateAttack: 40,
+      gateStudent: 30,
+      gateNeighbour: 30,
+    ),
+    this.hard = const CaseShares(
+      counterAttack: 40,
+      gateAttack: 50,
+      gateStudent: 25,
+      gateNeighbour: 25,
+    ),
+  });
+
+  final CaseShares easy;
+  final CaseShares normal;
+  final CaseShares hard;
+
+  CaseShares of(Difficulty difficulty) => switch (difficulty) {
+    Difficulty.easy => easy,
+    Difficulty.normal => normal,
+    Difficulty.hard => hard,
+  };
+}
+
+/// How often which cases come.
+class CaseShares {
+  const CaseShares({
+    required this.counterAttack,
+    required this.gateAttack,
+    required this.gateStudent,
+    required this.gateNeighbour,
+  });
+
+  /// Of 100 requests those that are to be refused, from the first round with
+  /// such attacks on.
+  final int counterAttack;
+
+  /// How often the gate shows an attack, a certificate of a pupils' company and
+  /// one of a neighbour, relative to each other.
+  final int gateAttack;
+  final int gateStudent;
+  final int gateNeighbour;
+}
+
 /// What a company wins or loses (Game_Design §8.2).
 class PointValues {
   const PointValues({
     this.issuedCorrectly = 20,
     this.issuedFaulty = -10,
+    this.refusedRightReason = 20,
+    this.refusedWrongReason = 10,
+    this.refusedLegitimate = -10,
+    this.attackSigned = -30,
     this.complaintResolved = 10,
     this.trustedRightly = 10,
     this.rejectedRightReason = 10,
@@ -74,6 +128,12 @@ class PointValues {
 
   /// Due once per certificate, with the first complaint or damage.
   final int issuedFaulty;
+  final int refusedRightReason;
+  final int refusedWrongReason;
+  final int refusedLegitimate;
+
+  /// Signing what an attacker asked for.
+  final int attackSigned;
   final int complaintResolved;
   final int trustedRightly;
   final int rejectedRightReason;
@@ -90,6 +150,7 @@ class TrustValues {
     this.recovery = 15,
     this.afterOutage = 50,
     this.attackTrusted = 4,
+    this.attackSigned = 6,
     this.faultyCertificateTrusted = 2,
     this.referenceCompanies = 8,
     this.stableFrom = 75,
@@ -107,6 +168,7 @@ class TrustValues {
 
   /// The damage of one case in a class of [referenceCompanies].
   final int attackTrusted;
+  final int attackSigned;
   final int faultyCertificateTrusted;
   final int referenceCompanies;
 

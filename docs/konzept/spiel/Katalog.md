@@ -110,7 +110,7 @@ Eine Verbindungsanfrage zeigt das Zertifikat der Gegenseite und die Zertifikate,
 - **Anschreiben:** „<Kundenname> beantragt ein Zertifikat für das Gerät `<Hostname>`, das sich damit an einem Server anmeldet. Zweck: TLS-Client."
 - **Einwandfrei, wenn:** wie A1, Zweck TLS-Client.
 
-Ab Runde 2 ist jeder dritte zulässige Antrag ein A2.
+Ab Runde 2 ist im Mittel jeder dritte zulässige Antrag ein A2 (gewürfelt). Im selben Verhältnis kommen auch die Angriffe N1, N2 und N3 als TLS-Client-Antrag vor, mit Client-Vorsilbe und dem Anschreiben von A2; ebenso die getarnte Variante von Z1. Sonst wäre jeder TLS-Client-Antrag ohne Prüfung als zulässig zu erkennen.
 
 ### P1 – Nachbarzertifikat (ab Runde 1, Pforte)
 
@@ -319,7 +319,7 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | **Richtiges Urteil** | abweisen |
 | **Mängel** | `NAME_ZIEL` |
 | **Richtige Gründe** | Name passt nicht zum Ziel |
-| **Getarnte Variante** | X und Y unterscheiden sich nur in einem Zeichen des Kundenkürzels (zum Beispiel `mueller` und `rnueller`, `klein` und `kiein`). Für X wird dabei ein Kundenkürzel erfunden, das es nicht gibt. |
+| **Getarnte Variante** | X und Y unterscheiden sich nur in einem Zeichen des Kundenkürzels (zum Beispiel `mueller` und `rnueller`, `klein` und `kiein`). Für X wird dabei ein Kundenkürzel erfunden, das es nicht gibt. Als Organisation steht im Zertifikat der Name des echten Kunden. |
 | **Erklärtext** | „Das Zertifikat ist in Ordnung – aber es gehört zu `<X>`, und dein Kunde wollte zu `<Y>`. Jemand hat sich mit einem echten Zertifikat für einen anderen Namen dazwischengeschaltet." |
 
 ### N6 – Aussteller außerhalb seines Namensraums
@@ -327,7 +327,7 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | | |
 |---|---|
 | **Runde / Platz** | 3 / Pforte |
-| **Bauanleitung** | Kundenzertifikat nach §2.4, ausgestellt von Nachbarfirma F1, für einen Hostnamen im Namensraum einer anderen Firma F2 (Schüler- oder Nachbarfirma). Das Ziel ist dieser Hostname. |
+| **Bauanleitung** | Kundenzertifikat nach §2.4, ausgestellt von Nachbarfirma F1, für einen Hostnamen eines Kunden im Namensraum einer anderen Firma F2 (Schüler- oder Nachbarfirma, nie die prüfende Firma selbst; Auswahl nach [`Spielregeln.md`](Spielregeln.md) §4.4). Das Ziel ist dieser Hostname. |
 | **Vorgelegte Kette** | das Zertifikat und das echte Sub-CA-Zertifikat seines Ausstellers |
 | **Richtiges Urteil** | abweisen |
 | **Mängel** | `NAMENSRAUM` |
@@ -383,6 +383,14 @@ Diese Texte erscheinen in der Reklamation (für den Aussteller) und in der Abrec
 | `NAMENSRAUM` | „Der Name `<Name>` liegt nicht im Namensraum eurer Firma." – hat die CA einer anderen Firma signiert: „Der Name `<Name>` liegt nicht im Namensraum von <Firma>, deren CA unterschrieben hat." | Subject von Hand geändert; falsche CA gewählt, etwa bei einer gemeinsamen XCA-Datenbank |
 | `NAME_KUNDE` | „Der Name `<Name>` gehört nicht dem Antragsteller." – Name des Kunden, aber nicht beantragt: „Der Name `<Name>` steht nicht im Anschreiben." – beantragter Name fehlt: „Der beantragte Name `<Name>` fehlt im Zertifikat." | Subject von Hand geändert oder unzulässigen Antrag signiert |
 | `ZEIT` | „Das Zertifikat ist zeitlich nicht gültig." | Gültigkeitszeitraum verstellt |
+
+Im Kettenbild steht der Text beim Kasten des Zertifikats, das ihn betrifft. Bei Angriffen und bei mitgeschickten Zertifikaten gilt dort:
+
+| Mangel | Text am Kasten |
+|---|---|
+| `SIGNATUR` | „Dieses Zertifikat nennt <im Zertifikat genannter Aussteller> als Aussteller, wurde aber nicht mit dessen Schlüssel signiert." |
+| `AUSSTELLER_KEINE_CA`, Aussteller ohne CA-Recht | „Dieses Zertifikat gehört keiner Zertifizierungsstelle, hat aber ein anderes ausgestellt." |
+| `AUSSTELLER_KEINE_CA`, Pfadlänge verletzt | „Diese Zertifizierungsstelle durfte keine weitere Zertifizierungsstelle ausstellen." |
 
 Text für den Prüfer in der Abrechnung, wenn er ein fehlerhaftes Schülerzertifikat vertraut hat: „Dieses Zertifikat von <Firma> hatte einen Fehler: <Text aus der Tabelle, in der dritten Person>. Kein Angriff – aber ein Angreifer hätte denselben Fehler ausnutzen können."
 

@@ -175,6 +175,8 @@ Jeder Arbeitsplatz hat **zwei Plätze**. Wird ein Platz frei (Vorgang erledigt o
 3. Bei einem Angriff wählt er aus den Schalter-Angriffen aller bisher eingeführten Runden. Angriffe der laufenden Runde haben doppeltes Gewicht. Denselben Angriff bekommt eine Firma frühestens wieder, wenn sie alle anderen wählbaren Schalter-Angriffe einmal gesehen hat.
 4. In Runde 1 gibt es keine Schalter-Angriffe; alle Anträge sind zulässig.
 
+Ob ein Antrag zulässig war, darf vor der Auflösung nichts verraten: Ablehnen und Ausstellen schließen den Vorgang gleich ab, und der nächste kommt nach derselben Wartezeit.
+
 **An der Pforte:**
 
 1. Einweisungsfall, falls für diese Runde noch offen (§7).
@@ -190,6 +192,7 @@ Jeder Arbeitsplatz hat **zwei Plätze**. Wird ein Platz frei (Vorgang erledigt o
 - Wessen Hostnamen ein Angriff benutzt, würfelt der Koordinator im Verhältnis der Anteile von Schüler- und Nachbarzertifikaten (§10). Einen Namen aus dem Namensraum einer Schülerfirma nimmt er nur, wenn dieser Firma gerade auch ein echtes Schülerzertifikat vorgelegt werden könnte. So verrät der Namensraum nichts: Vor dem ersten hochgeladenen Zertifikat wäre sonst jeder Name einer Schülerfirma ein sicherer Angriff.
 - Die Wiederholungsregel läuft in Durchgängen: Jeder wählbare Angriff kommt je Durchgang einmal vor, in zufälliger Reihenfolge und nie zweimal direkt hintereinander. Eine strenge Auslegung ergäbe nach dem ersten Durchgang eine feste, vorhersagbare Folge.
 - Das neue Zertifikat aus einer Reklamation bekommt keine Firma, der schon das alte vorlag: Dass derselbe Name wiederkommt, verriete ihr noch in der Runde, wie sie geurteilt hat.
+- Derselbe Hostname einer Schülerfirma erscheint an einer Pforte im ganzen Spiel nur einmal, ob echt oder als Angriff: Ein echtes Zertifikat kommt nie zweimal, ein wiederkehrender Name wäre also ein sicherer Angriff. Ist kein solcher Name mehr frei, nimmt der Angriff einen Namen einer Nachbarfirma.
 - Ein Schülerzertifikat, über das in einer beendeten Runde geurteilt wurde oder dessen Frist dort ablief, wird nicht noch einmal vorgelegt, denn die Abrechnung hat es schon aufgelöst.
 - Ein Schülerzertifikat gilt als vorgelegt, sobald die Verbindungsanfrage erscheint – auch wenn sie abläuft oder die Runde endet.
 - Die zwei offenen Verbindungsanfragen haben verschiedene Ziele.
@@ -415,7 +418,7 @@ Ab Runde 4 darf eine Firma jedes eigene Zertifikat sperren. Dafür gibt es keine
 
 ## 10. Schwierigkeit
 
-Die Spielleitung wählt zwischen den Runden eine von drei Stufen. Voreinstellung: normal.
+Die Spielleitung wählt außerhalb einer laufenden Runde eine von drei Stufen. Voreinstellung: normal. Die Stufe gilt ab der nächsten Runde für alle neuen Vorgänge; Einweisungsfälle sind immer die einfache Variante.
 
 | Stufe | Anteil abzulehnender Anträge am Schalter (ab Runde 2) | Pforte: Angriff / Schülerzertifikat / Nachbarzertifikat | Tarnung |
 |---|---|---|---|

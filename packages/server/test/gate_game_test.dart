@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:test/test.dart';
-import 'package:trustnet_server/domain/catalog/gate_entries.dart';
+import 'package:trustnet_server/domain/catalog/attacks.dart';
 import 'package:trustnet_server/domain/game/game.dart';
 import 'package:trustnet_server/domain/game/gate_judgement.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
@@ -17,6 +17,31 @@ const _neighbours = ['alpentrust', 'hansesign', 'rheincert'];
 
 Matcher _refused(ApiErrorCode code) =>
     throwsA(isA<Refusal>().having((r) => r.code, 'code', code));
+
+/// The connections of a company next to two others that answer their requests,
+/// with their game. Over many games, as the names of the others run out.
+Iterable<(Game, ConnectionCase)> _manyConnections({
+  required int games,
+  required int rounds,
+}) sync* {
+  for (var seed = 1; seed <= games; seed++) {
+    final table = GameTable(seed: seed);
+    final nord = table.join('NordCert', 'ca');
+    final others = [
+      table.join('SuedCert', 'customer'),
+      table.join('WestCert', 'attacker'),
+    ];
+    table.start();
+    for (var i = 0; i < rounds; i++) {
+      others.forEach(table.upload);
+      table.wait(const Duration(seconds: 5));
+      for (final connection in table.connections(nord)) {
+        yield (table.game, connection);
+      }
+      table.repeatRound();
+    }
+  }
+}
 
 void main() {
   group('the gate', () {
@@ -266,30 +291,18 @@ void main() {
     });
 
     test('does not tell how likely an attack is', () {
-      final table = GameTable();
-      final nord = table.join('NordCert', 'ca');
-      final others = [
-        table.join('SuedCert', 'customer'),
-        table.join('WestCert', 'attacker'),
-      ];
-      table.start();
-
       final attacks = {true: 0, false: 0};
       final all = {true: 0, false: 0};
-      for (var i = 0; i < 400; i++) {
-        others.forEach(table.upload);
-        table.wait(const Duration(seconds: 5));
-        for (final connection in table.connections(nord)) {
-          if (connection.source is StudentSource) {
-            expect(ofAPupil(table.game, connection), isTrue);
-          }
-          final pupil = ofAPupil(table.game, connection);
-          all[pupil] = all[pupil]! + 1;
-          if (connection.source is AttackSource) {
-            attacks[pupil] = attacks[pupil]! + 1;
-          }
+      for (final (game, connection) in _manyConnections(
+        games: 20,
+        rounds: 20,
+      )) {
+        final pupil = ofAPupil(game, connection);
+        if (connection.source is StudentSource) expect(pupil, isTrue);
+        all[pupil] = all[pupil]! + 1;
+        if (connection.source is AttackSource) {
+          attacks[pupil] = attacks[pupil]! + 1;
         }
-        table.repeatRound();
       }
 
       for (final pupil in [true, false]) {
@@ -312,7 +325,14 @@ void main() {
     });
 
     test('have exactly the defects of the catalog', () {
-      expect(attacks.keys, unorderedEquals(GateAttack.values));
+      expect(
+        attacks.keys,
+        unorderedEquals([
+          GateAttack.selfSigned,
+          GateAttack.foreignRoot,
+          GateAttack.forgedIssuer,
+        ]),
+      );
       attacks.forEach((attack, connection) {
         expect(table.check(connection), attack.defects, reason: attack.id);
       });
@@ -420,26 +440,13 @@ void main() {
   });
 
   test('the three sources come in their shares', () {
-    final table = GameTable();
-    final nord = table.join('NordCert', 'ca');
-    final others = [
-      table.join('SuedCert', 'customer'),
-      table.join('WestCert', 'attacker'),
-    ];
-    table.start();
-
     final counts = <Type, int>{};
-    for (var i = 0; i < 200; i++) {
-      others.forEach(table.upload);
-      table.wait(const Duration(seconds: 5));
-      for (final connection in table.connections(nord)) {
-        counts.update(
-          connection.source.runtimeType,
-          (n) => n + 1,
-          ifAbsent: () => 1,
-        );
-      }
-      table.repeatRound();
+    for (final (_, connection) in _manyConnections(games: 10, rounds: 20)) {
+      counts.update(
+        connection.source.runtimeType,
+        (n) => n + 1,
+        ifAbsent: () => 1,
+      );
     }
 
     // Of 400 connections 40, 30 and 30 %.
@@ -1042,14 +1049,7 @@ void main() {
     });
 
     test('one presented as often as the configuration says', () {
-      open(
-        const GameConfig(
-          attackShare: 0,
-          studentShare: 100,
-          neighbourShare: 0,
-          maxPresentations: 1,
-        ),
-      );
+      open(const GameConfig(shares: studentsAtGate, maxPresentations: 1));
       table.upload(nord);
 
       refill([sued]);
@@ -1061,6 +1061,68 @@ void main() {
   });
 
   group('a key is missing', () {
+    for (final (name, config) in [
+      ('an attack', onlyAttacks),
+      ('a neighbour certificate', onlyNeighbours),
+      ('the certificate of another company', onlyStudents),
+    ]) {
+      test('and $name waits for two like all others', () {
+        final table = GameTable(config: config);
+        final nord = table.join('NordCert', 'ca');
+        final sued = table.join('SuedCert', 'customer');
+        table.start();
+        for (final request in table.requests(sued)) {
+          table.upload(sued, of: request);
+        }
+        table.wait(const Duration(seconds: 5));
+        table.keys.empty = true;
+        for (final connection in table.connections(nord)) {
+          table.judge(nord, connection, Decision.trust);
+        }
+        table.wait(const Duration(seconds: 5));
+
+        final open = [table.connections(nord).length];
+        for (var i = 0; i < 4; i++) {
+          table.keys.arriveOne();
+          table.game.advance();
+          open.add(table.connections(nord).length);
+        }
+
+        expect(open, [0, 0, 1, 1, 2]);
+        expect(table.connections(nord).first.source, switch (config) {
+          onlyAttacks => isA<AttackSource>(),
+          onlyNeighbours => isA<NeighbourSource>(),
+          _ => isA<StudentSource>(),
+        });
+      });
+    }
+
+    test('and an attack that never came does not count as seen', () {
+      final table = GameTable(config: onlyAttacks);
+      final nord = table.join('NordCert', 'ca');
+      table.start();
+      final seen = <GateAttack>[];
+      for (var i = 0; i < 20; i++) {
+        for (final connection in table.connections(nord)) {
+          seen.add((connection.source as AttackSource).attack);
+          table.judge(nord, connection, Decision.trust);
+        }
+        table.keys.empty = true;
+        table.wait(const Duration(seconds: 5));
+        expect(table.connections(nord), isEmpty);
+        table.game.apply(GameAction.endRound);
+        table.keys.empty = false;
+        table.game
+          ..apply(GameAction.repeatRound)
+          ..advance();
+      }
+
+      // The briefing case was the first of the first way through all three.
+      for (var from = 2; from + 3 <= seen.length; from += 3) {
+        expect(seen.sublist(from, from + 3).toSet(), hasLength(3));
+      }
+    });
+
     test('and the place waits without choosing again', () {
       final table = GameTable(config: onlyAttacks);
       final nord = table.join('NordCert', 'ca');

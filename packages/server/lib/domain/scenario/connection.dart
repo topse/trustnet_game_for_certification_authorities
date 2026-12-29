@@ -9,7 +9,8 @@ import 'customer.dart';
 typedef Presentation = ({Certificate certificate, Certificate sentAlong});
 
 /// A flawless certificate of [issuer] (P1), also the one below the foreign CA
-/// (K2).
+/// (K2). With a [caRight] or another [extendedKeyUsage] it has just this fault
+/// (Z2, Z4).
 Presentation certifiedBy(
   Authority issuer, {
   required String hostName,
@@ -17,8 +18,12 @@ Presentation certifiedBy(
   required PrivateKey key,
   required DateTime now,
   required Random random,
+  bool caRight = false,
+  ExtendedKeyUsage extendedKeyUsage = ExtendedKeyUsage.serverAuth,
 }) => (
   certificate: _customerCertificate(
+    caRight: caRight,
+    extendedKeyUsage: extendedKeyUsage,
     issuer: issuer.certificate.subject,
     signingKey: issuer.key,
     hostName: hostName,
@@ -95,6 +100,8 @@ Certificate _customerCertificate({
   required PrivateKey key,
   required DateTime now,
   required Random random,
+  bool caRight = false,
+  ExtendedKeyUsage extendedKeyUsage = ExtendedKeyUsage.serverAuth,
 }) {
   // XCA's times have no seconds.
   final start = now.toUtc().subtract(Duration(minutes: 1 + random.nextInt(10)));
@@ -112,5 +119,7 @@ Certificate _customerCertificate({
     notBefore: minute(start.year),
     notAfter: minute(start.year + 1),
     random: random,
+    caRight: caRight,
+    extendedKeyUsage: extendedKeyUsage,
   );
 }

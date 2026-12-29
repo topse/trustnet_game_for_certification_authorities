@@ -133,23 +133,24 @@ Iterable<List<Certificate>> _chains(
   }
 }
 
+/// Whether the [certificate] is one of a CA.
+bool mayIssue(Certificate certificate) =>
+    (certificate.extensions.basicConstraints?.isCa ?? false) &&
+    (certificate.extensions.keyUsage?.contains(KeyUsage.keyCertSign) ?? false);
+
 /// The index in the [chain] of the first certificate above the customer's that
-/// may not act as it does; null if all may. A CA too many is the one below the
-/// path length it exceeds.
+/// may not act as it does; null if all may. It is not one of a CA or has more
+/// CAs below it than its path length allows.
 int? firstUnfitIssuer(List<Certificate> chain) {
   // CA certificates below the current one; self-issued ones do not count
   // against a path length (RFC 5280).
   var casBelow = 0;
   for (var i = 1; i < chain.length; i++) {
     final certificate = chain[i];
-    final constraints = certificate.extensions.basicConstraints;
-    if (constraints == null ||
-        !constraints.isCa ||
-        !(certificate.extensions.keyUsage?.contains(KeyUsage.keyCertSign) ??
-            false)) {
+    final pathLength = certificate.extensions.basicConstraints?.pathLength;
+    if (!mayIssue(certificate) || casBelow > (pathLength ?? maxChainLength)) {
       return i;
     }
-    if (casBelow > (constraints.pathLength ?? maxChainLength)) return i - 1;
     if (certificate.subject != certificate.issuer) casBelow++;
   }
   return null;

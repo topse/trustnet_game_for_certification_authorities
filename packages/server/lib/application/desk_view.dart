@@ -4,9 +4,10 @@ import 'package:trustnet_shared/trustnet_shared.dart'
     show ConnectionCase;
 
 import '../domain/game/game.dart';
-import '../domain/pki/pki.dart' show Purpose;
+import '../domain/pki/pki.dart' show Defect, Purpose;
 import 'case_resolution.dart';
 import 'certificate_details.dart';
+import 'request_resolution.dart';
 
 /// What the [company] works on, or null if it has no desk. Only briefing cases
 /// it has judged and complaints say what is right.
@@ -22,21 +23,21 @@ DeskView? deskView(Game game, Company company) {
             null => null,
             final open => RequestCase(
               id: open.id,
-              request: _customerRequest(open),
+              request: _customerRequest(game, open),
               briefing: open.briefing,
               remaining: place.remaining,
             ),
           },
           briefing: switch (place.judgedBriefing) {
             null => null,
-            final issued => _judgedRequest(company, issued),
+            final verdict => _judgedRequest(company, verdict),
           },
           lastClosed: place.lastClosed,
         ),
     ],
     complaints: [
       for (final complaint in game.complaintsOf(company))
-        _complaintCase(company, complaint),
+        _complaintCase(game, company, complaint),
     ],
     gate: [
       for (final place in gate)
@@ -52,21 +53,38 @@ DeskView? deskView(Game game, Company company) {
           lastClosed: place.lastClosed,
         ),
     ],
+    refusalReasons: game.offeredRefusalReasons,
     rejectionReasons: game.offeredReasons,
     checksByHand: game.checksByHand,
   );
 }
 
-JudgedBriefing _judgedRequest(Company company, IssuedCertificate issued) {
-  final defects = effectiveDefects(issued.defects, issued.round);
+JudgedBriefing _judgedRequest(Company company, CounterVerdict verdict) {
+  final defects = switch (verdict) {
+    IssuedCertificate(:final defects, :final round) => effectiveDefects(
+      defects,
+      round,
+    ),
+    RefusedRequest() => const <Defect>[],
+  };
+  final attack = verdict.answered.request.attack;
   return JudgedBriefing(
-    id: issued.answered.id,
-    subject: issued.answered.request.hostName,
-    verdict: Verdict.issued,
+    id: verdict.answered.id,
+    subject: verdict.answered.request.hostName,
+    verdict: switch (verdict) {
+      IssuedCertificate() => Verdict.issued,
+      RefusedRequest() => Verdict.refused,
+    },
     reason: null,
-    right: defects.isEmpty,
-    resolution: requestResolution(company, issued: issued, defects: defects),
-    checklist: checklistOf(issued),
+    refusalReason: verdict is RefusedRequest ? verdict.reason : null,
+    right: switch (verdict) {
+      IssuedCertificate() => attack == null && defects.isEmpty,
+      RefusedRequest(:final right) => right,
+    },
+    resolution: counterResolution(company, verdict, defects: defects),
+    checklist: verdict is IssuedCertificate && attack == null
+        ? checklistOf(verdict)
+        : const [],
   );
 }
 
@@ -86,13 +104,13 @@ Verdict verdictOn(Decision decision) => switch (decision) {
   Decision.reject => Verdict.rejected,
 };
 
-ComplaintCase _complaintCase(Company company, Complaint complaint) {
+ComplaintCase _complaintCase(Game game, Company company, Complaint complaint) {
   final rejected = complaint.rejected;
   final retry = complaint.retry;
   return ComplaintCase(
     id: complaint.id,
     rejectedBy: complaint.rejectedBy,
-    request: _customerRequest(rejected.answered),
+    request: _customerRequest(game, rejected.answered),
     certificate: certificateDetails(rejected.certificate),
     defects: issuedDefectTexts(company, rejected, complaint.defects),
     chain: chainPicture(
@@ -128,7 +146,7 @@ shared.ConnectionCase _connectionCase(
   remaining: remaining,
 );
 
-CustomerRequest _customerRequest(CounterCase open) {
+CustomerRequest _customerRequest(Game game, CounterCase open) {
   final request = open.request;
   return CustomerRequest(
     coverLetter: request.coverLetter,
@@ -144,5 +162,6 @@ CustomerRequest _customerRequest(CounterCase open) {
     hostName: request.hostName,
     csrPem: request.csr.toPem(),
     csrFileName: request.csrFileName,
+    csr: game.showsCsrContent ? csrContent(request.csr) : null,
   );
 }

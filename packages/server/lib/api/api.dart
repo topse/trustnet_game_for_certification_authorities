@@ -68,6 +68,14 @@ Handler trustnetHandler({
         service.issueCertificate(_token(request), caseId, file).toJson(),
       );
     })
+    ..post(ApiPaths.refuseRequest, (Request request) async {
+      final body = await _read(request, RefuseRequestRequestMapper.fromJson);
+      return _json(
+        service
+            .refuseRequest(_token(request), body.caseId, body.reason)
+            .toJson(),
+      );
+    })
     ..post(ApiPaths.gateVerdict, (Request request) async {
       final body = await _read(request, GateVerdictRequestMapper.fromJson);
       return _json(
@@ -129,6 +137,12 @@ Handler trustnetHandler({
     ..post(ApiPaths.consoleAttack, (Request request) async {
       final body = await _read(request, SelectAttackRequestMapper.fromJson);
       return _json(service.selectAttack(_token(request), body.id).toJson());
+    })
+    ..post(ApiPaths.consoleDifficulty, (Request request) async {
+      final body = await _read(request, SelectDifficultyRequestMapper.fromJson);
+      return _json(
+        service.selectDifficulty(_token(request), body.difficulty).toJson(),
+      );
     })
     ..post(ApiPaths.consoleAddress, (Request request) async {
       final body = await _read(request, SelectAddressRequestMapper.fromJson);

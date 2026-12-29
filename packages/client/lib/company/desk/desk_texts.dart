@@ -13,6 +13,8 @@ abstract final class DeskTexts {
   static const nextSoon = 'Nächster Vorgang kommt gleich';
   static const afterBriefing = 'Nächster Vorgang kommt nach der Einweisung';
   static const issuedStamp = 'Ausgestellt';
+  static const refusedStamp = 'Abgelehnt';
+  static String refused(String customer) => '$customer: Ihr habt abgelehnt.';
   static const expired = 'Frist abgelaufen';
   static const lastMinute = 'Letzte Minute';
   static const paused =
@@ -62,6 +64,19 @@ abstract final class DeskTexts {
 
   static const csr = 'CSR';
   static const downloadCsr = 'CSR herunterladen';
+  static const readCsrInXca = 'Was im CSR steht, liest du in XCA.';
+
+  static const refuse = 'Ablehnen';
+  static const chooseRefusalReason = 'Warum lehnt ihr ab?';
+  static const sendRefusal = 'Ablehnung absenden';
+
+  /// Spielregeln.md §5.3.
+  static String refusalReason(RefusalReason reason) => switch (reason) {
+    RefusalReason.rights => 'unzulässige Rechte beantragt',
+    RefusalReason.notOwner => 'Antragsteller besitzt den Namen nicht',
+    RefusalReason.letterMismatch => 'Anschreiben und CSR stimmen nicht überein',
+    RefusalReason.namespace => 'Name liegt außerhalb unseres Namensraums',
+  };
 
   static const issue = 'Ausstellen';
   static const pasteLabel =
@@ -104,6 +119,8 @@ abstract final class DeskTexts {
   static const goneIssued =
       'Für diesen Antrag wurde schon ein Zertifikat eingereicht, der Vorgang '
       'ist erledigt.';
+  static const goneRefused =
+      'Für diesen Antrag ist ein Urteil angekommen: abgelehnt.';
   static const goneExpired =
       'Die Frist ist abgelaufen, der Vorgang ist geschlossen.';
   static const goneRoundOver =

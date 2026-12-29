@@ -20,8 +20,7 @@ void main() {
   ).first;
   final request = buildRequest(
     entry: a1,
-    customer: customer,
-    hostName: 'shop.${customer.subtree}',
+    host: (customer: customer, hostName: 'shop.${customer.subtree}'),
     key: fixtureKey('customer'),
   );
 

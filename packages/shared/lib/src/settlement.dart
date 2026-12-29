@@ -109,10 +109,11 @@ class CaseResolution with CaseResolutionMappable {
     this.certificate,
     this.highlighted = const {},
     this.chain,
+    this.csr,
   });
 
-  /// With the right reasons; in German, e.g. "abweisen: Kette führt nicht zur
-  /// TrustNet Root".
+  /// With the right reasons; in German, e.g. "abweisen (Kette führt nicht zur
+  /// TrustNet Root)".
   final String rightVerdict;
 
   /// From the server's catalog; in German.
@@ -121,16 +122,19 @@ class CaseResolution with CaseResolutionMappable {
   /// The certificate in question; null if there is none.
   final CertificateDetails? certificate;
 
-  /// The fields of [certificate] that decide the case.
+  /// The fields of [certificate], or else of [csr], that decide the case.
   final Set<CertificateField> highlighted;
 
   /// Only for cases at the gate and complaints.
   final ChainPicture? chain;
+
+  /// Of a request that was to be refused.
+  final CsrContent? csr;
 }
 
 /// What a company made of a case.
 @MappableEnum()
-enum Verdict { issued, trusted, rejected, expired }
+enum Verdict { issued, refused, trusted, rejected, expired }
 
 @MappableEnum()
 enum Desk { counter, gate }
@@ -144,6 +148,7 @@ class JudgedBriefing with JudgedBriefingMappable {
     required this.subject,
     required this.verdict,
     required this.reason,
+    this.refusalReason,
     required this.right,
     required this.resolution,
     required this.checklist,
@@ -155,11 +160,14 @@ class JudgedBriefing with JudgedBriefingMappable {
   final String subject;
   final Verdict verdict;
   final RejectionReason? reason;
+
+  /// Only for [Verdict.refused].
+  final RefusalReason? refusalReason;
   final bool right;
   final CaseResolution resolution;
 
   /// The checklist with its result for the certificate the company has issued;
-  /// empty at the gate.
+  /// empty at the gate and for a request that was to be refused.
   final List<ChecklistItem> checklist;
 }
 
@@ -224,6 +232,7 @@ class SettledCase with SettledCaseMappable {
     required this.subject,
     required this.verdict,
     required this.reason,
+    this.refusalReason,
     required this.right,
     required this.points,
     required this.damage,
@@ -243,6 +252,9 @@ class SettledCase with SettledCaseMappable {
   final String subject;
   final Verdict verdict;
   final RejectionReason? reason;
+
+  /// Only for [Verdict.refused].
+  final RefusalReason? refusalReason;
 
   /// Whether the verdict was right, the reason aside. False if [verdict] is
   /// [Verdict.expired].

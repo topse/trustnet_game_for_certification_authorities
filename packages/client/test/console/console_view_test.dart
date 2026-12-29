@@ -50,6 +50,41 @@ void main() {
       button.label,
   ];
 
+  testApp('the facilitator chooses the difficulty', (app) async {
+    await signedIn(app);
+    expect(button(app, 'NORMAL').selected, isTrue);
+    expect(find.textContaining('Die Stufe bestimmt'), findsOneWidget);
+
+    await app.tap('SCHWER');
+
+    expect(app.server.difficulty, Difficulty.hard);
+    expect(button(app, 'SCHWER').selected, isTrue);
+  });
+
+  testApp('the difficulty is fixed during a round', (app) async {
+    app.server.game = status(GameState.round);
+    await signedIn(app);
+
+    for (final level in ['LEICHT', 'NORMAL', 'SCHWER']) {
+      expect(button(app, level).onPressed, isNull, reason: level);
+    }
+    expect(
+      find.text(
+        'Während einer Runde lässt sich die Schwierigkeit nicht ändern.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testApp('a refused difficulty is explained next to it', (app) async {
+    await signedIn(app);
+    app.server.refuseNext = ApiErrorCode.actionNotPossible;
+
+    await app.tap('SCHWER');
+
+    expect(find.textContaining('Das geht gerade nicht mehr'), findsOneWidget);
+  });
+
   testApp('a wrong password is explained and kept', (app) async {
     await app.open('/leitstand');
 

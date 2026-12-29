@@ -20,3 +20,24 @@ const customerCatalog = [
 
 /// How many of them each company gets.
 const customersPerCompany = 6;
+
+/// For each customer slug one that nobody has and that differs from it in a
+/// single character, replaced by what looks like it (Katalog §5, N5).
+const confusableSlugs = {
+  'mueller': 'rnueller',
+  'schmidt': 'schrnidt',
+  'weber': 'vveber',
+  'klein': 'kiein',
+  'hoffmann': 'hoffrnann',
+  'stadtwerke': 'stadtvverke',
+  'lange': 'iange',
+  'krueger': 'krueqer',
+  'sommer': 'somrner',
+  'apotheke': 'ap0theke',
+  'becker': 'beeker',
+  'vogel': 'voqel',
+  'eintracht': 'elntracht',
+  'seeblick': 'seebiick',
+  'schulz': 'schuiz',
+  'wagner': 'waqner',
+};

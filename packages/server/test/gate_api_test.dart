@@ -3,29 +3,18 @@ import 'dart:math';
 
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
+import 'package:trustnet_server/domain/catalog/attacks.dart';
 import 'package:trustnet_server/domain/catalog/explanations.dart';
-import 'package:trustnet_server/domain/catalog/gate_entries.dart';
+import 'package:trustnet_server/domain/catalog/request_explanations.dart';
 import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 
 import 'support.dart';
 
-const _attacks = GameConfig(
-  attackShare: 100,
-  studentShare: 0,
-  neighbourShare: 0,
-);
-const _neighbours = GameConfig(
-  attackShare: 0,
-  studentShare: 0,
-  neighbourShare: 100,
-);
-const _students = GameConfig(
-  attackShare: 0,
-  studentShare: 100,
-  neighbourShare: 0,
-);
+const _attacks = GameConfig(shares: attacksAtGate);
+const _neighbours = GameConfig(shares: neighboursAtGate);
+const _students = GameConfig(shares: studentsAtGate);
 
 /// Two companies, NordCert and SuedCert, in a running round.
 class _Match {
@@ -211,12 +200,19 @@ void main() {
           [
             for (final attack in GateAttack.values) ...[
               attack.shortName,
-              ...attackExplanation(attack, issuerName: 'NordCert'),
+              ...attackExplanation(
+                attack,
+                disguised: true,
+                issuerName: 'NordCert',
+                ownerName: 'SuedCert',
+                certifiedName: 'a.example',
+                target: 'b.example',
+              ),
             ],
             ...checklistTexts.values,
             ...neighbourExplanation('AlpenTrust'),
             ...studentExplanation('NordCert', const []),
-            ...requestExplanation(),
+            issuedRequestText,
             'führt nicht zur TrustNet Root',
             'hatte einen Fehler',
           ].map(RegExp.escape).join('|'),

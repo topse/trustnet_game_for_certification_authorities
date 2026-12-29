@@ -47,6 +47,10 @@ class ConsoleModel extends ChangeNotifier {
   ApiException? get failure => _failure;
   ApiException? _failure;
 
+  /// Why the difficulty was not changed.
+  ApiException? get difficultyFailure => _difficultyFailure;
+  ApiException? _difficultyFailure;
+
   /// Why the last request about the addresses was not carried out.
   ApiException? get addressFailure => _addressFailure;
   ApiException? _addressFailure;
@@ -81,6 +85,9 @@ class ConsoleModel extends ChangeNotifier {
     if (!feed.connectionLost && feed.data?.view != null) {
       if (_failure is NoConnectionException) _failure = null;
       if (_addressFailure is NoConnectionException) _addressFailure = null;
+      if (_difficultyFailure is NoConnectionException) {
+        _difficultyFailure = null;
+      }
       if (_companyFailure?.failure is NoConnectionException) {
         _companyFailure = null;
       }
@@ -127,6 +134,11 @@ class ConsoleModel extends ChangeNotifier {
     onFailure: (failure) => _failure = failure,
   );
 
+  Future<void> selectDifficulty(Difficulty difficulty) => _request(
+    (token) => _api.selectDifficulty(_signedIn(token), difficulty),
+    onFailure: (failure) => _difficultyFailure = failure,
+  );
+
   Future<void> selectAddress(String address) => _request(
     (token) => _api.selectAddress(_signedIn(token), address),
     onFailure: (failure) => _addressFailure = failure,
@@ -157,7 +169,7 @@ class ConsoleModel extends ChangeNotifier {
   }) async {
     if (_busy) return;
     _busy = true;
-    _failure = _addressFailure = null;
+    _failure = _addressFailure = _difficultyFailure = null;
     _companyFailure = null;
     notifyListeners();
     final token = _token;

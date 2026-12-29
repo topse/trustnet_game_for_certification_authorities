@@ -55,6 +55,7 @@ class ConsolePage extends WatchingWidget {
             if (view.settlement case final settlement?)
               _Settlement(model: model, settlement: settlement),
             _Projection(model: model, view: view),
+            _Settings(model: model, view: view),
             _Companies(model: model, view: view),
             Align(
               alignment: Alignment.centerRight,
@@ -333,6 +334,46 @@ class _Settlement extends StatelessWidget {
             selected: choice.id == settlement.selectedAttack,
             onPressed: model.busy ? null : () => model.selectAttack(choice.id),
           ),
+      ],
+    ),
+  );
+}
+
+/// What can be set between the rounds (Bildschirme.md §4).
+class _Settings extends StatelessWidget {
+  const _Settings({required this.model, required this.view});
+
+  final ConsoleModel model;
+  final ConsoleView view;
+
+  @override
+  Widget build(BuildContext context) => AppWindow(
+    title: ConsoleTexts.settings,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        const Heading(ConsoleTexts.difficulty),
+        const Text(ConsoleTexts.difficultyHint),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final difficulty in Difficulty.values)
+              AppButton.secondary(
+                label: ConsoleTexts.difficultyName(difficulty),
+                icon: difficulty == view.difficulty ? Icons.check : null,
+                selected: difficulty == view.difficulty,
+                onPressed: view.difficultyChangeable && !model.busy
+                    ? () => model.selectDifficulty(difficulty)
+                    : null,
+              ),
+          ],
+        ),
+        if (!view.difficultyChangeable)
+          const Text(ConsoleTexts.difficultyFixed),
+        if (model.difficultyFailure case final failure?)
+          InlineMessage.error(ConsoleTexts.failure(failure)),
       ],
     ),
   );

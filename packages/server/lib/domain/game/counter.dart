@@ -1,109 +1,54 @@
 import 'dart:math';
 
 import 'package:trustnet_shared/trustnet_shared.dart'
-    show CaseOutcome, ClosedCase, ComplaintState;
+    show CaseOutcome, ClosedCase, ComplaintState, Difficulty;
 
+import '../catalog/attacks.dart';
 import '../catalog/briefing_cases.dart';
 import '../catalog/requests.dart';
 import '../pki/pki.dart';
 import '../scenario/customer.dart';
 import '../scenario/request.dart';
+import 'attack_rotation.dart';
 import 'complaint.dart';
-import 'directory.dart';
+import 'counter_verdict.dart';
 import 'game_config.dart';
 import 'key_source.dart';
 import 'places.dart';
+import 'request_supply.dart';
 
-/// A request standing at the counter.
-class CounterCase implements PlacedCase {
-  const CounterCase({
-    required this.id,
-    required this.round,
-    required this.deadline,
-    required this.request,
-  });
+export 'counter_verdict.dart';
 
-  @override
-  final String id;
-
-  final int round;
-
-  @override
-  final Duration? deadline;
-
-  @override
-  bool get briefing => deadline == null;
-
-  final ScenarioRequest request;
-}
-
-/// A certificate a company has uploaded, what the silent check found and what
-/// has become of it since.
-class IssuedCertificate {
-  IssuedCertificate({
-    required this.round,
-    required this.answered,
-    required this.certificate,
-    required this.defects,
-    required this.signer,
-  });
-
-  /// The round it was uploaded in.
-  final int round;
-
-  /// The case the certificate was issued for.
-  final CounterCase answered;
-
-  final Certificate certificate;
-
-  /// All of them, whichever round they count from.
-  final List<Defect> defects;
-
-  /// The company whose CA signed, as the directory listed it then, or null if
-  /// none of them did.
-  final DirectoryListing? signer;
-
-  /// The slugs of the companies it has been presented to at the gate.
-  final Set<String> presentedTo = {};
-
-  /// The slugs of the companies that know a certificate this one replaces.
-  /// That its host name comes back would tell them during the round how they
-  /// have judged (Spielregeln §4.4).
-  final Set<String> knownTo = {};
-
-  /// Whether a settlement has explained it, after a verdict or a passed
-  /// deadline at a gate.
-  bool explained = false;
-
-  /// Null if no company has rightly rejected it.
-  ComplaintState? complaint;
-
-  /// A certificate complained about or explained is not presented any more.
-  bool get inCirculation => complaint == null && !explained;
-}
-
-typedef Slot = Place<CounterCase, ClosedCase, IssuedCertificate>;
+typedef Slot = Place<CounterCase, ClosedCase, CounterVerdict>;
 
 /// The counter of one company: its customers, the open cases and what became of
 /// the others. All times are game time.
 class Counter {
   Counter({
-    required this.customers,
+    required List<Customer> customers,
     required this.config,
     required this.random,
     required this.keys,
-  }) : places = Places(
+  }) : _supply = RequestSupply(customers: customers, random: random),
+       _attacks = AttackRotation(
+         random: random,
+         currentRoundWeight: config.currentRoundWeight,
+       ),
+       places = Places(
          count: config.slotsPerDesk,
          refillDelay: config.refillDelay,
          expiredCase: (open) => _closed(open, CaseOutcome.expired),
        );
 
-  final List<Customer> customers;
   final GameConfig config;
   final Random random;
   final KeySource keys;
+  final RequestSupply _supply;
+  final AttackRotation<CounterAttack> _attacks;
 
-  final Places<CounterCase, ClosedCase, IssuedCertificate> places;
+  List<Customer> get customers => _supply.customers;
+
+  final Places<CounterCase, ClosedCase, CounterVerdict> places;
 
   List<Slot> get slots => places.all;
 
@@ -112,34 +57,91 @@ class Counter {
   /// In the order of their uploading.
   List<IssuedCertificate> get issued => List.unmodifiable(_issued);
 
+  final List<RefusedRequest> _refused = [];
+
+  /// In the order in which they were refused.
+  List<RefusedRequest> get refused => List.unmodifiable(_refused);
+
   final List<Complaint> _complaints = [];
 
   /// The open ones, the oldest first.
   List<Complaint> get complaints => List.unmodifiable(_complaints);
 
-  /// The host names used since all of them have been used once.
-  final Set<String> _usedHosts = {};
-
   /// The rounds whose briefing case has been judged.
   final Set<int> _briefedIn = {};
 
   /// Puts new cases into the free places whose waiting time is over, as far as
-  /// there are keys; says whether there is a new one.
-  bool fill(Duration now, {required int round}) {
-    final briefing = _briefedIn.contains(round)
-        ? null
-        : counterBriefingCases[round];
-    return places.fill(now, single: briefing != null, (_) {
+  /// there are keys; says whether there is a new one. [otherNamespaces] gives
+  /// those of the other companies.
+  bool fill(
+    Duration now, {
+    required int round,
+    required Difficulty difficulty,
+    required List<String> Function() otherNamespaces,
+  }) {
+    final briefing =
+        counterBriefingCases.containsKey(round) && !_briefedIn.contains(round);
+    return places.fill(now, single: briefing, (_) {
       final key = keys.take();
       // The arrival of a key brings the caller back.
       if (key == null) return null;
       return CounterCase(
         id: newCaseId(random),
         round: round,
-        deadline: briefing == null ? now + config.requestDeadline : null,
-        request: _newRequest(briefing ?? a1, key),
+        deadline: briefing ? null : now + config.requestDeadline,
+        request: briefing
+            ? _briefingRequest(round, key, otherNamespaces())
+            : _newRequest(round, difficulty, key, otherNamespaces()),
       );
     });
+  }
+
+  ScenarioRequest _briefingRequest(
+    int round,
+    PrivateKey key,
+    List<String> otherNamespaces,
+  ) {
+    final attack = counterBriefingCases[round];
+    if (attack == null) return _supply.legitimate(a1, key);
+    _attacks.saw(attack);
+    return _supply.attack(
+      attack,
+      a1,
+      key,
+      disguised: false,
+      otherNamespaces: otherNamespaces,
+    );
+  }
+
+  /// Spielregeln §4.4.
+  ScenarioRequest _newRequest(
+    int round,
+    Difficulty difficulty,
+    PrivateKey key,
+    List<String> otherNamespaces,
+  ) {
+    final open = [for (final open in places.open) open.request];
+    RequestEntry entry({required bool forClients}) =>
+        forClients &&
+            round >= clientRequestsFromRound &&
+            random.nextInt(clientRequestOneIn) == 0
+        ? a2
+        : a1;
+
+    if (CounterAttack.values.every((attack) => attack.round > round) ||
+        random.nextInt(100) >= config.shares.of(difficulty).counterAttack) {
+      return _supply.legitimate(entry(forClients: true), key, open: open);
+    }
+    final attack = _attacks.draw(CounterAttack.values, round: round);
+    final disguised = attack.hasDisguise && difficulty == Difficulty.hard;
+    return _supply.attack(
+      attack,
+      entry(forClients: attack.forClients(disguised: disguised)),
+      key,
+      disguised: disguised,
+      otherNamespaces: otherNamespaces,
+      open: open,
+    );
   }
 
   /// The open case with this [id].
@@ -147,15 +149,29 @@ class Counter {
 
   /// The verdict "issue" on an open case.
   void issue(IssuedCertificate certificate, {required Duration now}) {
-    final answered = certificate.answered;
+    _judge(certificate, CaseOutcome.issued, now: now);
+    _issued.add(certificate);
+  }
+
+  /// The verdict "refuse" on an open case.
+  void refuse(RefusedRequest refused, {required Duration now}) {
+    _judge(refused, CaseOutcome.refused, now: now);
+    _refused.add(refused);
+  }
+
+  void _judge(
+    CounterVerdict verdict,
+    CaseOutcome outcome, {
+    required Duration now,
+  }) {
+    final answered = verdict.answered;
     final place = places.of(answered.id);
     if (answered.briefing) {
-      places.judgeBriefing(place, certificate);
+      places.judgeBriefing(place, verdict);
       _briefedIn.add(answered.round);
     } else {
-      places.close(place, _closed(answered, CaseOutcome.issued), at: now);
+      places.close(place, _closed(answered, outcome), at: now);
     }
-    _issued.add(certificate);
   }
 
   /// See [Places.closeBriefing].
@@ -172,10 +188,7 @@ class Counter {
 
   /// The flawless [replacement] closes the [complaint].
   void resolve(Complaint complaint, IssuedCertificate replacement) {
-    final rejected = complaint.rejected..complaint = ComplaintState.resolved;
-    replacement.knownTo
-      ..addAll(rejected.presentedTo)
-      ..addAll(rejected.knownTo);
+    complaint.rejected.complaint = ComplaintState.resolved;
     _complaints.remove(complaint);
     _issued.add(replacement);
   }
@@ -201,33 +214,4 @@ class Counter {
         customerName: closing.request.customer.name,
         outcome: outcome,
       );
-
-  ScenarioRequest _newRequest(RequestEntry entry, PrivateKey key) {
-    final open = {for (final request in places.open) request.request.hostName};
-    final all = hostsFor(
-      entry,
-      customers,
-    ).where((host) => !open.contains(host.hostName)).toList();
-    var unused = all
-        .where((host) => !_usedHosts.contains(host.hostName))
-        .toList();
-    if (unused.isEmpty) {
-      _usedHosts.clear();
-      unused = all;
-    }
-    // Two cases of one customer would look alike on the desk.
-    final served = {for (final open in places.open) open.request.customer};
-    final others = unused
-        .where((host) => !served.contains(host.customer))
-        .toList();
-    final choice = others.isEmpty ? unused : others;
-    final (:customer, :hostName) = choice[random.nextInt(choice.length)];
-    _usedHosts.add(hostName);
-    return buildRequest(
-      entry: entry,
-      customer: customer,
-      hostName: hostName,
-      key: key,
-    );
-  }
 }

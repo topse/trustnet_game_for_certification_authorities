@@ -7,9 +7,17 @@ import 'pem_text.dart';
 
 /// Saving a PEM file and showing its text (Bildschirme.md §1).
 class PemActions extends StatefulWidget {
-  const PemActions({super.key, required this.pem, this.download});
+  const PemActions({
+    super.key,
+    required this.pem,
+    this.download,
+    this.actions = const [],
+  });
 
   final String pem;
+
+  /// Further actions on the same file, after these.
+  final List<Widget> actions;
 
   /// The button that saves the file; none without it.
   final ({String label, String fileName})? download;
@@ -42,6 +50,7 @@ class _PemActionsState extends State<PemActions> {
             label: FileTexts.showPem,
             onPressed: () => setState(() => _pemRequests++),
           ),
+          ...widget.actions,
         ],
       ),
       if (_pemRequests > 0)

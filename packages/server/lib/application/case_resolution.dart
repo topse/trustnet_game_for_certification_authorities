@@ -40,34 +40,6 @@ List<String> issuedDefectTexts(
   ];
 }
 
-/// Why a request was to be issued and what is wrong with the [issued]
-/// certificate; without one the request has expired.
-CaseResolution requestResolution(
-  Company issuer, {
-  IssuedCertificate? issued,
-  List<Defect> defects = const [],
-  List<ChainLink>? chain,
-}) => CaseResolution(
-  rightVerdict: issueText,
-  explanation: switch (issued) {
-    null => const [expiredText, expiredRequestText],
-    final issued when defects.isNotEmpty => issuedDefectTexts(
-      issuer,
-      issued,
-      defects,
-    ),
-    _ => requestExplanation(),
-  },
-  certificate: issued == null ? null : certificateDetails(issued.certificate),
-  highlighted: highlightedFields(defects),
-  chain: chain == null || issued == null
-      ? null
-      : chainPicture(
-          chain,
-          (defects) => issuedDefectTexts(issuer, issued, defects),
-        ),
-);
-
 /// Why a certificate at the gate was to be trusted or rejected; [expired] if
 /// nobody judged it in time.
 CaseResolution connectionResolution(
@@ -98,11 +70,15 @@ CaseResolution connectionResolution(
     explanation: [
       if (expired) expiredText,
       ...switch (connection.source) {
-        AttackSource(:final attack) => attackExplanation(
+        AttackSource(:final attack, :final disguised) => attackExplanation(
           attack,
-          issuerName: connection.namedCompany,
+          disguised: disguised,
+          issuerName: connection.issuer.name,
+          ownerName: connection.owner.name,
+          certifiedName: connection.certificate.subject.commonName!,
+          target: connection.target,
         ),
-        NeighbourSource() => neighbourExplanation(connection.namedCompany),
+        NeighbourSource() => neighbourExplanation(connection.owner.name),
         StudentSource(:final issuer) => studentExplanation(
           issuer.name,
           texts(defects),
@@ -111,7 +87,11 @@ CaseResolution connectionResolution(
     ],
     certificate: certificateDetails(connection.certificate),
     highlighted: highlightedFields(defects),
-    chain: chainPicture(assessment.chain, texts),
+    chain: chainPicture(
+      assessment.chain,
+      texts,
+      issuedByPupils: connection.source is StudentSource,
+    ),
   );
 }
 
@@ -127,19 +107,22 @@ List<String> _forgeryTexts(
         purpose: Purpose.tlsServer,
         names: hostNames(certificate.subject, certificate.extensions.dnsNames),
         hostName: connection.target,
-        // No attack so far has a defect whose text needs these two.
+        // Only the counter's texts need it.
         subtree: connection.target,
-        namespace: connection.target,
-        issuerName: connection.namedCompany,
+        namespace: connection.issuer.namespace,
+        issuerName: connection.issuer.name,
       ),
   ];
 }
 
-/// The traced [chain] with the words of [texts] for its defects.
+/// The traced [chain] with the words of [texts] for the defects of the presented
+/// certificate, which may be [issuedByPupils]. Those of the others have words of
+/// their own (Katalog §6).
 ChainPicture chainPicture(
   List<ChainLink> chain,
-  List<String> Function(Iterable<Defect>) texts,
-) {
+  List<String> Function(Iterable<Defect>) texts, {
+  bool issuedByPupils = true,
+}) {
   final last = chain.last;
   final end = last.cert;
   return ChainPicture(
@@ -154,7 +137,7 @@ ChainPicture chainPicture(
             LinkOrigin.directory => ChainOrigin.directory,
           },
           signatureMatches: link.signatureMatches,
-          defects: texts(link.defects),
+          defects: _boxTexts(link, texts, issuedByPupils: issuedByPupils),
         ),
     ],
     missingAnchor: last.issuerFound
@@ -164,6 +147,26 @@ ChainPicture chainPicture(
             issuer: _nameOf(end.issuer),
           ),
   );
+}
+
+List<String> _boxTexts(
+  ChainLink link,
+  List<String> Function(Iterable<Defect>) texts, {
+  required bool issuedByPupils,
+}) {
+  final presented = link.origin == LinkOrigin.presented;
+  return [
+    for (final defect in link.defects)
+      ...switch (defect) {
+        Defect.signature when !presented || !issuedByPupils => [
+          forgedSignatureText(_nameOf(link.cert.issuer)),
+        ],
+        Defect.issuerNotCa when !presented => [
+          unfitIssuerText(isCa: mayIssue(link.cert)),
+        ],
+        _ => texts([defect]),
+      },
+  ];
 }
 
 String _nameOf(DistinguishedName name) => name.commonName ?? '$name';

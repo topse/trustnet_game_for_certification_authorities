@@ -92,8 +92,8 @@
 | Begriff | Bedeutung | Im Code |
 |---|---|---|
 | **Urteil** | die Entscheidung einer Firma über einen Vorgang; endgültig | `Verdict` |
-| **ausstellen / ablehnen** | die zwei Urteile am Schalter | `Decision.issue` / `Decision.refuse` |
-| **vertrauen / abweisen** | die zwei Urteile an der Pforte | `Decision.trust` / `Decision.reject` |
+| **ausstellen / ablehnen** | die zwei Urteile am Schalter | `Verdict.issued` / `Verdict.refused` |
+| **vertrauen / abweisen** | die zwei Urteile an der Pforte | `Verdict.trusted` / `Verdict.rejected`; in der Anfrage `Decision` |
 | **Ablehnungsgrund** | Grund für „ablehnen" am Schalter | `RefusalReason` |
 | **Abweisungsgrund** | Grund für „abweisen" an der Pforte | `RejectionReason` |
 | **Richtiges Urteil** | das Urteil, das der Koordinator für einen Vorgang als richtig kennt | `expectedDecision` |
@@ -113,7 +113,7 @@
 | **Verifikationskern** | der Programmteil, der die Prüfliste ausführt | `packages/server/lib/domain/pki` |
 | **Annahmeprüfung** | formale Sofortprüfung beim Hochladen; ohne Wertung | `intakeCheck` |
 | **Stille Prüfung** | Prüfung eines hochgeladenen Zertifikats durch den Koordinator, deren Ergebnis die Firma nicht sofort erfährt | – |
-| **Angriff** | ein Vorgang, bei dem „ablehnen" oder „abweisen" richtig ist und der vom Koordinator absichtlich gebaut wurde | Katalogeintrag mit `isAttack` |
+| **Angriff** | ein Vorgang, bei dem „ablehnen" oder „abweisen" richtig ist und der vom Koordinator absichtlich gebaut wurde | `Attack` |
 | **Ausstellungsfehler** | Mangel in einem Zertifikat, das eine Schülerfirma ausgestellt hat | – |
 | **Katalog** | die Sammlung aller Vorgangsarten und Angriffe mit Bauanleitung und Texten | `packages/server/lib/domain/catalog` |
 | **Szenario-Generator** | baut aus einem Katalogeintrag einen konkreten Vorgang | `packages/server/lib/domain/scenario` |

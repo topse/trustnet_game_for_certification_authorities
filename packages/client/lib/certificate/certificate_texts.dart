@@ -23,6 +23,16 @@ abstract final class CertificateTexts {
 
   static const absent = 'nicht vorhanden';
 
+  static const csrTitle = 'CSR';
+  static const showCsr = 'CSR einsehen';
+  static const requestedNames = 'Gewünschte Namen (Subject Alternative Name)';
+  static const requestedBasicConstraints =
+      'Gewünschte Basiseinschränkungen (Basic Constraints)';
+  static const requestedKeyUsage = 'Gewünschte Schlüsselverwendung (Key Usage)';
+  static const requestedExtendedKeyUsage =
+      'Gewünschte erweiterte Schlüsselverwendung (Extended Key Usage)';
+  static const notRequested = 'nicht beantragt';
+
   static String from(String time) => 'von: $time';
   static String until(String time) => 'bis: $time';
   static String subjectKeyId(String? id) => 'Inhaber: ${id ?? absent}';

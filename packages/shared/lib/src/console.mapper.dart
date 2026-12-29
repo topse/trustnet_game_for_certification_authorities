@@ -98,6 +98,56 @@ extension GameActionMapperExtension on GameAction {
   }
 }
 
+class DifficultyMapper extends EnumMapper<Difficulty> {
+  DifficultyMapper._();
+
+  static DifficultyMapper? _instance;
+  static DifficultyMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DifficultyMapper._());
+    }
+    return _instance!;
+  }
+
+  static Difficulty fromValue(dynamic value) {
+    ensureInitialized();
+    return MapperContainer.globals.fromValue(value);
+  }
+
+  @override
+  Difficulty decode(dynamic value) {
+    switch (value) {
+      case r'easy':
+        return Difficulty.easy;
+      case r'normal':
+        return Difficulty.normal;
+      case r'hard':
+        return Difficulty.hard;
+      default:
+        throw MapperException.unknownEnumValue(value);
+    }
+  }
+
+  @override
+  dynamic encode(Difficulty self) {
+    switch (self) {
+      case Difficulty.easy:
+        return r'easy';
+      case Difficulty.normal:
+        return r'normal';
+      case Difficulty.hard:
+        return r'hard';
+    }
+  }
+}
+
+extension DifficultyMapperExtension on Difficulty {
+  String toValue() {
+    DifficultyMapper.ensureInitialized();
+    return MapperContainer.globals.toValue<Difficulty>(this) as String;
+  }
+}
+
 class ComplaintStateMapper extends EnumMapper<ComplaintState> {
   ComplaintStateMapper._();
 
@@ -416,6 +466,7 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       GameStatusMapper.ensureInitialized();
       GameActionMapper.ensureInitialized();
       ConsoleCompanyMapper.ensureInitialized();
+      DifficultyMapper.ensureInitialized();
       ConsoleSettlementMapper.ensureInitialized();
     }
     return _instance!;
@@ -453,6 +504,16 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     'runningDamage',
     _$runningDamage,
   );
+  static Difficulty _$difficulty(ConsoleView v) => v.difficulty;
+  static const Field<ConsoleView, Difficulty> _f$difficulty = Field(
+    'difficulty',
+    _$difficulty,
+  );
+  static bool _$difficultyChangeable(ConsoleView v) => v.difficultyChangeable;
+  static const Field<ConsoleView, bool> _f$difficultyChangeable = Field(
+    'difficultyChangeable',
+    _$difficultyChangeable,
+  );
   static ConsoleSettlement? _$settlement(ConsoleView v) => v.settlement;
   static const Field<ConsoleView, ConsoleSettlement> _f$settlement = Field(
     'settlement',
@@ -469,6 +530,8 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     #companies: _f$companies,
     #trust: _f$trust,
     #runningDamage: _f$runningDamage,
+    #difficulty: _f$difficulty,
+    #difficultyChangeable: _f$difficultyChangeable,
     #settlement: _f$settlement,
   };
 
@@ -481,6 +544,8 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       companies: data.dec(_f$companies),
       trust: data.dec(_f$trust),
       runningDamage: data.dec(_f$runningDamage),
+      difficulty: data.dec(_f$difficulty),
+      difficultyChangeable: data.dec(_f$difficultyChangeable),
       settlement: data.dec(_f$settlement),
     );
   }
@@ -566,6 +631,8 @@ abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
     List<ConsoleCompany>? companies,
     int? trust,
     int? runningDamage,
+    Difficulty? difficulty,
+    bool? difficultyChangeable,
     ConsoleSettlement? settlement,
   });
   ConsoleViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
@@ -620,6 +687,8 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     List<ConsoleCompany>? companies,
     int? trust,
     int? runningDamage,
+    Difficulty? difficulty,
+    bool? difficultyChangeable,
     Object? settlement = $none,
   }) => $apply(
     FieldCopyWithData({
@@ -630,6 +699,9 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
       if (companies != null) #companies: companies,
       if (trust != null) #trust: trust,
       if (runningDamage != null) #runningDamage: runningDamage,
+      if (difficulty != null) #difficulty: difficulty,
+      if (difficultyChangeable != null)
+        #difficultyChangeable: difficultyChangeable,
       if (settlement != $none) #settlement: settlement,
     }),
   );
@@ -642,6 +714,11 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     companies: data.get(#companies, or: $value.companies),
     trust: data.get(#trust, or: $value.trust),
     runningDamage: data.get(#runningDamage, or: $value.runningDamage),
+    difficulty: data.get(#difficulty, or: $value.difficulty),
+    difficultyChangeable: data.get(
+      #difficultyChangeable,
+      or: $value.difficultyChangeable,
+    ),
     settlement: data.get(#settlement, or: $value.settlement),
   );
 
@@ -924,6 +1001,7 @@ class CounterRecordMapper extends ClassMapperBase<CounterRecord> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = CounterRecordMapper._());
       IssuedRecordMapper.ensureInitialized();
+      RefusedRecordMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -943,12 +1021,18 @@ class CounterRecordMapper extends ClassMapperBase<CounterRecord> {
     'issued',
     _$issued,
   );
+  static List<RefusedRecord> _$refused(CounterRecord v) => v.refused;
+  static const Field<CounterRecord, List<RefusedRecord>> _f$refused = Field(
+    'refused',
+    _$refused,
+  );
 
   @override
   final MappableFields<CounterRecord> fields = const {
     #open: _f$open,
     #expired: _f$expired,
     #issued: _f$issued,
+    #refused: _f$refused,
   };
 
   static CounterRecord _instantiate(DecodingData data) {
@@ -956,6 +1040,7 @@ class CounterRecordMapper extends ClassMapperBase<CounterRecord> {
       open: data.dec(_f$open),
       expired: data.dec(_f$expired),
       issued: data.dec(_f$issued),
+      refused: data.dec(_f$refused),
     );
   }
 
@@ -1027,7 +1112,18 @@ abstract class CounterRecordCopyWith<$R, $In extends CounterRecord, $Out>
     IssuedRecordCopyWith<$R, IssuedRecord, IssuedRecord>
   >
   get issued;
-  $R call({int? open, int? expired, List<IssuedRecord>? issued});
+  ListCopyWith<
+    $R,
+    RefusedRecord,
+    RefusedRecordCopyWith<$R, RefusedRecord, RefusedRecord>
+  >
+  get refused;
+  $R call({
+    int? open,
+    int? expired,
+    List<IssuedRecord>? issued,
+    List<RefusedRecord>? refused,
+  });
   CounterRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
 
@@ -1051,11 +1147,28 @@ class _CounterRecordCopyWithImpl<$R, $Out>
     (v) => call(issued: v),
   );
   @override
-  $R call({int? open, int? expired, List<IssuedRecord>? issued}) => $apply(
+  ListCopyWith<
+    $R,
+    RefusedRecord,
+    RefusedRecordCopyWith<$R, RefusedRecord, RefusedRecord>
+  >
+  get refused => ListCopyWith(
+    $value.refused,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(refused: v),
+  );
+  @override
+  $R call({
+    int? open,
+    int? expired,
+    List<IssuedRecord>? issued,
+    List<RefusedRecord>? refused,
+  }) => $apply(
     FieldCopyWithData({
       if (open != null) #open: open,
       if (expired != null) #expired: expired,
       if (issued != null) #issued: issued,
+      if (refused != null) #refused: refused,
     }),
   );
   @override
@@ -1063,6 +1176,7 @@ class _CounterRecordCopyWithImpl<$R, $Out>
     open: data.get(#open, or: $value.open),
     expired: data.get(#expired, or: $value.expired),
     issued: data.get(#issued, or: $value.issued),
+    refused: data.get(#refused, or: $value.refused),
   );
 
   @override
@@ -1109,6 +1223,11 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
     'complaint',
     _$complaint,
   );
+  static String? _$attack(IssuedRecord v) => v.attack;
+  static const Field<IssuedRecord, String> _f$attack = Field(
+    'attack',
+    _$attack,
+  );
 
   @override
   final MappableFields<IssuedRecord> fields = const {
@@ -1117,6 +1236,7 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
     #hostName: _f$hostName,
     #defects: _f$defects,
     #complaint: _f$complaint,
+    #attack: _f$attack,
   };
 
   static IssuedRecord _instantiate(DecodingData data) {
@@ -1126,6 +1246,7 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
       hostName: data.dec(_f$hostName),
       defects: data.dec(_f$defects),
       complaint: data.dec(_f$complaint),
+      attack: data.dec(_f$attack),
     );
   }
 
@@ -1199,6 +1320,7 @@ abstract class IssuedRecordCopyWith<$R, $In extends IssuedRecord, $Out>
     String? hostName,
     List<DefectNote>? defects,
     ComplaintState? complaint,
+    String? attack,
   });
   IssuedRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -1225,6 +1347,7 @@ class _IssuedRecordCopyWithImpl<$R, $Out>
     String? hostName,
     List<DefectNote>? defects,
     Object? complaint = $none,
+    Object? attack = $none,
   }) => $apply(
     FieldCopyWithData({
       if (round != null) #round: round,
@@ -1232,6 +1355,7 @@ class _IssuedRecordCopyWithImpl<$R, $Out>
       if (hostName != null) #hostName: hostName,
       if (defects != null) #defects: defects,
       if (complaint != $none) #complaint: complaint,
+      if (attack != $none) #attack: attack,
     }),
   );
   @override
@@ -1241,6 +1365,7 @@ class _IssuedRecordCopyWithImpl<$R, $Out>
     hostName: data.get(#hostName, or: $value.hostName),
     defects: data.get(#defects, or: $value.defects),
     complaint: data.get(#complaint, or: $value.complaint),
+    attack: data.get(#attack, or: $value.attack),
   );
 
   @override
@@ -1376,6 +1501,185 @@ class _DefectNoteCopyWithImpl<$R, $Out>
   DefectNoteCopyWith<$R2, DefectNote, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _DefectNoteCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class RefusedRecordMapper extends ClassMapperBase<RefusedRecord> {
+  RefusedRecordMapper._();
+
+  static RefusedRecordMapper? _instance;
+  static RefusedRecordMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = RefusedRecordMapper._());
+      RefusalReasonMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'RefusedRecord';
+
+  static int _$round(RefusedRecord v) => v.round;
+  static const Field<RefusedRecord, int> _f$round = Field('round', _$round);
+  static String _$customerName(RefusedRecord v) => v.customerName;
+  static const Field<RefusedRecord, String> _f$customerName = Field(
+    'customerName',
+    _$customerName,
+  );
+  static String _$hostName(RefusedRecord v) => v.hostName;
+  static const Field<RefusedRecord, String> _f$hostName = Field(
+    'hostName',
+    _$hostName,
+  );
+  static RefusalReason _$reason(RefusedRecord v) => v.reason;
+  static const Field<RefusedRecord, RefusalReason> _f$reason = Field(
+    'reason',
+    _$reason,
+  );
+  static String? _$attack(RefusedRecord v) => v.attack;
+  static const Field<RefusedRecord, String> _f$attack = Field(
+    'attack',
+    _$attack,
+  );
+  static bool? _$reasonRight(RefusedRecord v) => v.reasonRight;
+  static const Field<RefusedRecord, bool> _f$reasonRight = Field(
+    'reasonRight',
+    _$reasonRight,
+  );
+
+  @override
+  final MappableFields<RefusedRecord> fields = const {
+    #round: _f$round,
+    #customerName: _f$customerName,
+    #hostName: _f$hostName,
+    #reason: _f$reason,
+    #attack: _f$attack,
+    #reasonRight: _f$reasonRight,
+  };
+
+  static RefusedRecord _instantiate(DecodingData data) {
+    return RefusedRecord(
+      round: data.dec(_f$round),
+      customerName: data.dec(_f$customerName),
+      hostName: data.dec(_f$hostName),
+      reason: data.dec(_f$reason),
+      attack: data.dec(_f$attack),
+      reasonRight: data.dec(_f$reasonRight),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static RefusedRecord fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<RefusedRecord>(map);
+  }
+
+  static RefusedRecord fromJson(String json) {
+    return ensureInitialized().decodeJson<RefusedRecord>(json);
+  }
+}
+
+mixin RefusedRecordMappable {
+  String toJson() {
+    return RefusedRecordMapper.ensureInitialized().encodeJson<RefusedRecord>(
+      this as RefusedRecord,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return RefusedRecordMapper.ensureInitialized().encodeMap<RefusedRecord>(
+      this as RefusedRecord,
+    );
+  }
+
+  RefusedRecordCopyWith<RefusedRecord, RefusedRecord, RefusedRecord>
+  get copyWith => _RefusedRecordCopyWithImpl<RefusedRecord, RefusedRecord>(
+    this as RefusedRecord,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return RefusedRecordMapper.ensureInitialized().stringifyValue(
+      this as RefusedRecord,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return RefusedRecordMapper.ensureInitialized().equalsValue(
+      this as RefusedRecord,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return RefusedRecordMapper.ensureInitialized().hashValue(
+      this as RefusedRecord,
+    );
+  }
+}
+
+extension RefusedRecordValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, RefusedRecord, $Out> {
+  RefusedRecordCopyWith<$R, RefusedRecord, $Out> get $asRefusedRecord =>
+      $base.as((v, t, t2) => _RefusedRecordCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class RefusedRecordCopyWith<$R, $In extends RefusedRecord, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({
+    int? round,
+    String? customerName,
+    String? hostName,
+    RefusalReason? reason,
+    String? attack,
+    bool? reasonRight,
+  });
+  RefusedRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _RefusedRecordCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, RefusedRecord, $Out>
+    implements RefusedRecordCopyWith<$R, RefusedRecord, $Out> {
+  _RefusedRecordCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<RefusedRecord> $mapper =
+      RefusedRecordMapper.ensureInitialized();
+  @override
+  $R call({
+    int? round,
+    String? customerName,
+    String? hostName,
+    RefusalReason? reason,
+    Object? attack = $none,
+    Object? reasonRight = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (round != null) #round: round,
+      if (customerName != null) #customerName: customerName,
+      if (hostName != null) #hostName: hostName,
+      if (reason != null) #reason: reason,
+      if (attack != $none) #attack: attack,
+      if (reasonRight != $none) #reasonRight: reasonRight,
+    }),
+  );
+  @override
+  RefusedRecord $make(CopyWithData data) => RefusedRecord(
+    round: data.get(#round, or: $value.round),
+    customerName: data.get(#customerName, or: $value.customerName),
+    hostName: data.get(#hostName, or: $value.hostName),
+    reason: data.get(#reason, or: $value.reason),
+    attack: data.get(#attack, or: $value.attack),
+    reasonRight: data.get(#reasonRight, or: $value.reasonRight),
+  );
+
+  @override
+  RefusedRecordCopyWith<$R2, RefusedRecord, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _RefusedRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class GateRecordMapper extends ClassMapperBase<GateRecord> {
@@ -2462,6 +2766,138 @@ class _SelectAddressRequestCopyWithImpl<$R, $Out>
   SelectAddressRequestCopyWith<$R2, SelectAddressRequest, $Out2>
   $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
       _SelectAddressRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class SelectDifficultyRequestMapper
+    extends ClassMapperBase<SelectDifficultyRequest> {
+  SelectDifficultyRequestMapper._();
+
+  static SelectDifficultyRequestMapper? _instance;
+  static SelectDifficultyRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(
+        _instance = SelectDifficultyRequestMapper._(),
+      );
+      DifficultyMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'SelectDifficultyRequest';
+
+  static Difficulty _$difficulty(SelectDifficultyRequest v) => v.difficulty;
+  static const Field<SelectDifficultyRequest, Difficulty> _f$difficulty = Field(
+    'difficulty',
+    _$difficulty,
+  );
+
+  @override
+  final MappableFields<SelectDifficultyRequest> fields = const {
+    #difficulty: _f$difficulty,
+  };
+
+  static SelectDifficultyRequest _instantiate(DecodingData data) {
+    return SelectDifficultyRequest(data.dec(_f$difficulty));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static SelectDifficultyRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<SelectDifficultyRequest>(map);
+  }
+
+  static SelectDifficultyRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<SelectDifficultyRequest>(json);
+  }
+}
+
+mixin SelectDifficultyRequestMappable {
+  String toJson() {
+    return SelectDifficultyRequestMapper.ensureInitialized()
+        .encodeJson<SelectDifficultyRequest>(this as SelectDifficultyRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return SelectDifficultyRequestMapper.ensureInitialized()
+        .encodeMap<SelectDifficultyRequest>(this as SelectDifficultyRequest);
+  }
+
+  SelectDifficultyRequestCopyWith<
+    SelectDifficultyRequest,
+    SelectDifficultyRequest,
+    SelectDifficultyRequest
+  >
+  get copyWith =>
+      _SelectDifficultyRequestCopyWithImpl<
+        SelectDifficultyRequest,
+        SelectDifficultyRequest
+      >(this as SelectDifficultyRequest, $identity, $identity);
+  @override
+  String toString() {
+    return SelectDifficultyRequestMapper.ensureInitialized().stringifyValue(
+      this as SelectDifficultyRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return SelectDifficultyRequestMapper.ensureInitialized().equalsValue(
+      this as SelectDifficultyRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return SelectDifficultyRequestMapper.ensureInitialized().hashValue(
+      this as SelectDifficultyRequest,
+    );
+  }
+}
+
+extension SelectDifficultyRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, SelectDifficultyRequest, $Out> {
+  SelectDifficultyRequestCopyWith<$R, SelectDifficultyRequest, $Out>
+  get $asSelectDifficultyRequest => $base.as(
+    (v, t, t2) => _SelectDifficultyRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class SelectDifficultyRequestCopyWith<
+  $R,
+  $In extends SelectDifficultyRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({Difficulty? difficulty});
+  SelectDifficultyRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _SelectDifficultyRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, SelectDifficultyRequest, $Out>
+    implements
+        SelectDifficultyRequestCopyWith<$R, SelectDifficultyRequest, $Out> {
+  _SelectDifficultyRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<SelectDifficultyRequest> $mapper =
+      SelectDifficultyRequestMapper.ensureInitialized();
+  @override
+  $R call({Difficulty? difficulty}) => $apply(
+    FieldCopyWithData({if (difficulty != null) #difficulty: difficulty}),
+  );
+  @override
+  SelectDifficultyRequest $make(CopyWithData data) =>
+      SelectDifficultyRequest(data.get(#difficulty, or: $value.difficulty));
+
+  @override
+  SelectDifficultyRequestCopyWith<$R2, SelectDifficultyRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _SelectDifficultyRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class SelectAttackRequestMapper extends ClassMapperBase<SelectAttackRequest> {

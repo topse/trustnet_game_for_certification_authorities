@@ -62,6 +62,11 @@ class DeskModel extends ChangeNotifier {
   final _gateOutcomes = <String, GateOutcome>{};
   final _rejecting = <String>{};
   final _reasons = <String, RejectionReason>{};
+  final _refusalReasons = <String, RefusalReason>{};
+
+  /// The cases whose last attempt was a refusal, so that what went wrong is
+  /// said there and not at the file input.
+  final _refusing = <String>{};
   final _checkFailures = <(String, String), ApiException>{};
   final _checking = <(String, String)>{};
 
@@ -73,8 +78,8 @@ class DeskModel extends ChangeNotifier {
   DeskView? _round;
   final _holds = <String, Hold>{};
 
-  /// The cases for which a certificate or verdict was sent and no answer came:
-  /// the server may have taken it.
+  /// The cases for which a certificate or a verdict at the gate was sent and no
+  /// answer came: the server may have taken it.
   final _unanswered = <String>{};
 
   String? _returnTo;
@@ -103,9 +108,10 @@ class DeskModel extends ChangeNotifier {
   DeskCase? get openCase => _openCase;
   DeskCase? _openCase;
 
-  /// What was just done: a certificate accepted, or a verdict at the gate.
-  ({DeskCase closed, Decision? decision})? get done => _done;
-  ({DeskCase closed, Decision? decision})? _done;
+  /// What was just done: a certificate accepted, a request refused, or a
+  /// verdict at the gate.
+  ({DeskCase closed, Decision? decision, bool refused})? get done => _done;
+  ({DeskCase closed, Decision? decision, bool refused})? _done;
 
   /// The open cases in their last minute, with whom or what they are about.
   Map<String, String> get urgent => _urgent;
@@ -126,6 +132,9 @@ class DeskModel extends ChangeNotifier {
   /// Of the round last seen; an open case stays readable after it.
   List<RejectionReason> get rejectionReasons =>
       _round?.rejectionReasons ?? const [];
+
+  /// As [rejectionReasons]; empty while requests can't be refused.
+  List<RefusalReason> get refusalReasons => _round?.refusalReasons ?? const [];
 
   bool get checksByHand => _round?.checksByHand ?? false;
 
@@ -179,10 +188,15 @@ class DeskModel extends ChangeNotifier {
   /// Whether a file or a verdict for this case is on its way.
   bool submitting(String id) => _submitting == id;
 
-  /// Whether the reasons for a rejection are shown for this case.
+  /// Whether the reasons for a rejection or a refusal are shown for this case.
   bool rejecting(String id) => _rejecting.contains(id);
 
   RejectionReason? reason(String id) => _reasons[id];
+
+  RefusalReason? refusalReason(String id) => _refusalReasons[id];
+
+  /// Whether [failure] is about refusing this request.
+  bool refusalFailed(String id) => _refusing.contains(id);
 
   /// Why the last quick check of this certificate gave no result.
   ApiException? checkFailure(String id, String certificate) =>
@@ -265,6 +279,11 @@ class DeskModel extends ChangeNotifier {
 
   void chooseReason(String id, RejectionReason reason) {
     _reasons[id] = reason;
+    notifyListeners();
+  }
+
+  void chooseRefusalReason(String id, RefusalReason reason) {
+    _refusalReasons[id] = reason;
     notifyListeners();
   }
 
@@ -456,6 +475,8 @@ class DeskModel extends ChangeNotifier {
         ? Hold.busy
         : null;
     _done = null;
+    // What was wrong with a refusal is not to show up at the file input.
+    if (_refusing.remove(id)) _failures.remove(id);
     if (hold != null) {
       _holds[id] = hold;
       notifyListeners();
@@ -482,8 +503,29 @@ class DeskModel extends ChangeNotifier {
     (_sent[id] ??= {}).add(utf8.decode(bytes, allowMalformed: true));
     await _send(
       item,
-      null,
       (token) => _api.issueCertificate(token, id, base64Encode(bytes)),
+    );
+  }
+
+  /// Refuses the open request.
+  Future<void> refuse() async {
+    final item = _openCase;
+    if (item is! DeskRequest || openCaseGone || paused || company.busy) return;
+    final reason = _refusalReasons[item.id];
+    if (reason == null) return;
+    _done = null;
+    _failures.remove(item.id);
+    _holds.remove(item.id);
+    _tooLarge.remove(item.id);
+    _refusing.add(item.id);
+    notifyListeners();
+    await _send(
+      item,
+      (token) => _api.refuseRequest(
+        token,
+        RefuseRequestRequest(caseId: item.id, reason: reason),
+      ),
+      refused: true,
     );
   }
 
@@ -500,11 +542,11 @@ class DeskModel extends ChangeNotifier {
     notifyListeners();
     await _send(
       item,
-      decision,
       (token) => _api.gateVerdict(
         token,
         GateVerdictRequest(caseId: item.id, decision: decision, reason: reason),
       ),
+      decision: decision,
     );
   }
 
@@ -528,18 +570,22 @@ class DeskModel extends ChangeNotifier {
 
   Future<void> _send(
     DeskCase item,
+    Future<CompanyView> Function(String token) request, {
     Decision? decision,
-    Future<CompanyView> Function(String token) request,
-  ) async {
+    bool refused = false,
+  }) async {
     final id = item.id;
     _submitting = id;
     final failure = await company.send(request);
     if (_disposed) return;
     _submitting = null;
     _holds.removeWhere((_, hold) => hold == Hold.busy);
-    failure is NoConnectionException
-        ? _unanswered.add(id)
-        : _unanswered.remove(id);
+    // A refusal leaves no doubt about what was entered: it wasn't sent.
+    if (!refused) {
+      failure is NoConnectionException
+          ? _unanswered.add(id)
+          : _unanswered.remove(id);
+    }
     // A replacement with defects is answered with the complaint still open.
     final rejected = item is DeskComplaint && _find(id) != null;
     if (failure != null) {
@@ -549,7 +595,7 @@ class DeskModel extends ChangeNotifier {
       // A briefing case stays open with its resolution.
       _pasted[id]?.clear();
     } else if (!rejected) {
-      _done = (closed: item, decision: decision);
+      _done = (closed: item, decision: decision, refused: refused);
       _pasted[id]?.clear();
       if (_openCase?.id == id) {
         _openCase = null;
@@ -599,6 +645,8 @@ class DeskModel extends ChangeNotifier {
     _gateOutcomes.clear();
     _rejecting.clear();
     _reasons.clear();
+    _refusalReasons.clear();
+    _refusing.clear();
     _checkFailures.clear();
     _sent.clear();
     for (final controller in _pasted.values) {

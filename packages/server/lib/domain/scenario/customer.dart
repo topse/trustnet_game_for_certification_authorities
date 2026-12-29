@@ -16,6 +16,12 @@ class Customer {
 
   /// This name and all names below it belong to the customer.
   final String subtree;
+
+  /// The first label of the [subtree].
+  String get slug => subtree.substring(0, subtree.indexOf('.'));
+
+  /// The one of the customer's company.
+  String get namespace => subtree.substring(slug.length + 1);
 }
 
 /// The customers of a company that certifies names within [namespace].

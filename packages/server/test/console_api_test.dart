@@ -48,7 +48,12 @@ void main() {
             deviceCount: 1,
             operational: false,
             onboardingResettable: false,
-            counter: const CounterRecord(open: 0, expired: 0, issued: []),
+            counter: const CounterRecord(
+              open: 0,
+              expired: 0,
+              issued: [],
+              refused: [],
+            ),
             gate: const GateRecord(open: 0, expired: 0, verdicts: []),
             counterTally: const DeskTally(
               right: 0,
@@ -63,6 +68,8 @@ void main() {
         ],
         trust: 100,
         runningDamage: 0,
+        difficulty: Difficulty.normal,
+        difficultyChangeable: true,
       ),
     );
     expect(

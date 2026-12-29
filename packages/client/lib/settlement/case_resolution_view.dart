@@ -4,6 +4,7 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import '../certificate/certificate_actions.dart';
 import '../certificate/certificate_texts.dart';
 import '../certificate/certificate_view.dart';
+import '../certificate/csr_view.dart';
 import '../company/company_model.dart';
 import '../theme/theme.dart';
 import '../widgets/copyable_area.dart';
@@ -32,8 +33,8 @@ class ResolutionText extends StatelessWidget {
   );
 }
 
-/// The chain picture and the certificate of a case, with the deciding fields
-/// marked.
+/// The chain picture, the certificate and the CSR of a case, as far as it has
+/// them, with the deciding fields marked.
 class CaseEvidence extends StatelessWidget {
   const CaseEvidence({
     super.key,
@@ -70,6 +71,16 @@ class CaseEvidence extends StatelessWidget {
           CertificateView(
             certificate: certificate,
             highlighted: resolution.highlighted,
+          ),
+        ],
+        if (resolution.csr case final csr?) ...[
+          const Heading(CertificateTexts.csrTitle),
+          CsrView(
+            csr: csr,
+            // The deciding fields are the certificate's where there is one.
+            highlighted: certificate == null
+                ? resolution.highlighted
+                : const {},
           ),
         ],
       ],

@@ -19,6 +19,7 @@ class DeskView with DeskViewMappable {
     required this.counter,
     required this.complaints,
     required this.gate,
+    required this.refusalReasons,
     required this.rejectionReasons,
     required this.checksByHand,
   });
@@ -31,6 +32,10 @@ class DeskView with DeskViewMappable {
 
   /// The places of the gate; their number and order stay the same.
   final List<GateSlot> gate;
+
+  /// What the round offers as reasons for refusing a request; empty as long as
+  /// requests can't be refused.
+  final List<RefusalReason> refusalReasons;
 
   /// What the round offers as reasons for [Decision.reject].
   final List<RejectionReason> rejectionReasons;
@@ -88,6 +93,7 @@ class CustomerRequest with CustomerRequestMappable {
     required this.hostName,
     required this.csrPem,
     required this.csrFileName,
+    required this.csr,
   });
 
   final String coverLetter;
@@ -98,6 +104,30 @@ class CustomerRequest with CustomerRequestMappable {
   final String hostName;
   final String csrPem;
   final String csrFileName;
+
+  /// What the CSR asks for. Null as long as the round leaves reading it to XCA
+  /// (Bildschirme §2.5).
+  final CsrContent? csr;
+}
+
+/// What a CSR asks for. Facts only: nothing says whether it is allowed.
+@MappableClass()
+class CsrContent with CsrContentMappable {
+  const CsrContent({
+    required this.subject,
+    required this.subjectAltNames,
+    required this.basicConstraints,
+    required this.keyUsage,
+    required this.extendedKeyUsage,
+  });
+
+  final String subject;
+
+  /// As in [CertificateDetails]; null for an extension not asked for.
+  final List<String>? subjectAltNames;
+  final BasicConstraints? basicConstraints;
+  final List<String>? keyUsage;
+  final List<String>? extendedKeyUsage;
 }
 
 @MappableClass()
@@ -120,6 +150,9 @@ enum CaseOutcome {
   /// The company has issued a certificate.
   issued,
 
+  /// The company has refused the request.
+  refused,
+
   /// The deadline has passed.
   expired,
 }
@@ -135,6 +168,21 @@ class ClosedCase with ClosedCaseMappable {
   final String id;
   final String customerName;
   final CaseOutcome outcome;
+}
+
+/// Why a request is refused at the counter (Spielregeln §5.3).
+@MappableEnum()
+enum RefusalReason { rights, notOwner, letterMismatch, namespace }
+
+/// Refuses a request at the counter.
+@MappableClass()
+class RefuseRequestRequest with RefuseRequestRequestMappable {
+  const RefuseRequestRequest({required this.caseId, required this.reason});
+
+  final String caseId;
+
+  /// One of [DeskView.refusalReasons].
+  final RefusalReason reason;
 }
 
 /// Another company has rightly rejected a certificate of this one (Spielregeln

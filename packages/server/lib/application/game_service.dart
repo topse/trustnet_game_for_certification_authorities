@@ -8,11 +8,10 @@ import 'package:trustnet_shared/trustnet_shared.dart'
     as shared
     show SignatureSteps;
 
-import '../domain/catalog/gate_entries.dart';
 import '../domain/game/game.dart' hide ConnectionCase;
 import '../domain/scoring/network_trust.dart';
-import 'case_resolution.dart';
 import 'certificate_details.dart';
+import 'console_records.dart';
 import 'desk_view.dart';
 import 'settlement_views.dart';
 import 'signature_steps.dart';
@@ -124,6 +123,19 @@ class GameService {
     final company = _companyOf(token);
     _advance();
     _game.issueCertificate(company, caseId, file);
+    _announce();
+    return _viewOf(company);
+  }
+
+  /// The verdict "refuse" of a company on a request at its counter.
+  CompanyView refuseRequest(
+    String? token,
+    String caseId,
+    RefusalReason reason,
+  ) {
+    final company = _companyOf(token);
+    _advance();
+    _game.refuseRequest(company, caseId, reason);
     _announce();
     return _viewOf(company);
   }
@@ -254,6 +266,15 @@ class GameService {
     return _consoleView();
   }
 
+  /// Chooses how hard the next round will be.
+  ConsoleView selectDifficulty(String? token, Difficulty difficulty) {
+    _requireConsole(token);
+    _advance();
+    _game.selectDifficulty(difficulty);
+    _announce();
+    return _consoleView();
+  }
+
   ConsoleView selectAddress(String? token, String address) {
     _requireConsole(token);
     if (!_gameAddresses.contains(address)) {
@@ -332,13 +353,15 @@ class GameService {
       ],
       trust: rounded(_game.scores.trust.now),
       runningDamage: rounded(_game.scores.runningDamage),
+      difficulty: _game.difficulty,
+      difficultyChangeable: _game.difficultyChangeable,
       settlement: consoleSettlement(_game),
     );
   }
 
   ConsoleCompany _consoleCompany(Company company) {
-    final counter = _counterRecordOf(company);
-    final gate = _gateRecordOf(company);
+    final counter = counterRecord(_game, company);
+    final gate = gateRecord(_game, company);
     DeskTally tally(Desk desk, int open) {
       final (:right, :wrong, :expired) = _game.scores.tallyOf(company, desk);
       return DeskTally(
@@ -362,55 +385,6 @@ class GameService {
       gateTally: tally(Desk.gate, gate.open),
       points: _game.scores.pointsOf(company, withRunning: true),
       sinceLastVerdict: _game.sinceLastVerdict(company),
-    );
-  }
-
-  CounterRecord _counterRecordOf(Company company) {
-    final (:open, :expired, :issued) = _game.counterRecordOf(company);
-    return CounterRecord(
-      open: open,
-      expired: expired,
-      issued: [
-        for (final certificate in issued.reversed)
-          IssuedRecord(
-            round: certificate.round,
-            customerName: certificate.answered.request.customer.name,
-            hostName: certificate.answered.request.hostName,
-            defects: [
-              for (final defect in certificate.defects)
-                DefectNote(
-                  text: issuedDefectTexts(company, certificate, [
-                    defect,
-                  ]).single,
-                  effectiveFromRound: effectiveFromRound(defect),
-                ),
-            ],
-            complaint: certificate.complaint,
-          ),
-      ],
-    );
-  }
-
-  GateRecord _gateRecordOf(Company company) {
-    final (:open, :expired, :verdicts) = _game.gateRecordOf(company);
-    return GateRecord(
-      open: open,
-      expired: expired,
-      verdicts: [
-        for (final verdict in verdicts.reversed)
-          GateVerdictRecord(
-            round: verdict.connection.round,
-            target: verdict.connection.target,
-            source: switch (verdict.connection.source) {
-              AttackSource(:final attack) => attack.title,
-              NeighbourSource() => neighbourSourceName,
-              StudentSource(:final issuer) => studentSourceName(issuer.name),
-            },
-            decision: verdict.decision,
-            decisionRight: verdict.decisionRight,
-            reasonRight: verdict.reasonRight,
-          ),
-      ],
     );
   }
 
