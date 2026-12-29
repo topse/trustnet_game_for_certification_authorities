@@ -15,9 +15,6 @@ abstract final class ProjectionTexts {
   static const pause = 'Pause';
 
   static const tutorialTitle = 'Tutorial';
-  static const tutorialText =
-      'Die Firmen arbeiten am Tutorial. Den Fortschritt je Firma zeigt diese '
-      'Version noch nicht.';
   static const settlementTitle = 'Abrechnung';
   static const settlementText = 'Die Runde ist vorbei.';
   static const endedTitle = 'Endstand';

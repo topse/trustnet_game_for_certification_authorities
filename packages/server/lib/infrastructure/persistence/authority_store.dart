@@ -16,6 +16,14 @@ import 'authority_database.dart';
 const _rootId = 'root';
 const _foreignRootId = 'foreign_root';
 const _foreignCaId = 'foreign_ca';
+const _sampleRootId = 'sample_root';
+const _sampleCaId = 'sample_ca';
+const _sampleServerId = 'sample_server';
+
+/// What files of earlier versions lack altogether; one of them alone missing is
+/// damage.
+const _foreignIds = [_foreignRootId, _foreignCaId];
+const _sampleIds = [_sampleRootId, _sampleCaId, _sampleServerId];
 
 /// SQLite's result codes for a file that is no database or a broken one. 1 is
 /// its general error, which here means a table or column is missing.
@@ -57,10 +65,10 @@ class AuthorityStoreException implements Exception {
   String toString() => message;
 }
 
-/// Reads Root, neighbour companies and foreign CAs from the file at [path]. If
-/// it holds none they are made and stored; a file from before the foreign CAs
-/// gets them added. Later a certificate of a neighbour or of the foreign CA that
-/// expires within a year is issued anew.
+/// Reads the [Authorities] from the file at [path]. If it holds none they are
+/// made and stored; a file from before the foreign CAs or the sample chain gets
+/// them added. Later a certificate that expires within a year is issued anew;
+/// see [renewExpiring].
 ///
 /// No file is ever deleted or replaced: anything wrong with it is an
 /// [AuthorityStoreException].
@@ -163,12 +171,18 @@ Future<Authorities> _readOrCreate(
           },
           foreignRootKey: await newKey(),
           foreignCaKey: await newKey(),
+          sampleRootKey: await newKey(),
+          sampleCaKey: await newKey(),
+          sampleServerKey: await newKey(),
           now: clock.now(),
           random: random,
         )
       : null;
-  final foreignKeys = before.isNotEmpty && !_hasForeign(before)
+  final foreignKeys = before.isNotEmpty && !_hasAny(_foreignIds, before)
       ? (root: await newKey(), ca: await newKey())
+      : null;
+  final sampleKeys = before.isNotEmpty && !_hasAny(_sampleIds, before)
+      ? (root: await newKey(), ca: await newKey(), server: await newKey())
       : null;
 
   // From here on no other process can write, so what is read now stays true.
@@ -180,7 +194,7 @@ Future<Authorities> _readOrCreate(
     await _save(database, authorities);
   } else {
     // Also if another start was quicker: its authorities are the ones.
-    final added = foreignKeys != null && !_hasForeign(found)
+    final foreign = foreignKeys != null && !_hasAny(_foreignIds, found)
         ? createForeignAuthorities(
             rootKey: foreignKeys.root,
             caKey: foreignKeys.ca,
@@ -188,9 +202,18 @@ Future<Authorities> _readOrCreate(
             random: random,
           )
         : null;
-    final stored = _decode(found, path, added: added);
+    final sample = sampleKeys != null && !_hasAny(_sampleIds, found)
+        ? createSampleChain(
+            rootKey: sampleKeys.root,
+            caKey: sampleKeys.ca,
+            serverKey: sampleKeys.server,
+            now: clock.now(),
+            random: random,
+          )
+        : null;
+    final stored = _decode(found, path, foreign: foreign, sample: sample);
     authorities = renewExpiring(stored, now: clock.now(), random: random);
-    if (added != null || authorities != stored) {
+    if (foreign != null || sample != null || authorities != stored) {
       await _save(database, authorities);
     }
   }
@@ -203,8 +226,8 @@ Future<Authorities> _readOrCreate(
   return authorities;
 }
 
-bool _hasForeign(List<Map<String, Object?>> rows) =>
-    rows.any((row) => row['id'] == _foreignRootId || row['id'] == _foreignCaId);
+bool _hasAny(List<String> ids, List<Map<String, Object?>> rows) =>
+    rows.any((row) => ids.contains(row['id']));
 
 Future<void> _save(AuthorityDatabase database, Authorities authorities) async {
   for (final MapEntry(key: id, value: authority) in {
@@ -212,6 +235,9 @@ Future<void> _save(AuthorityDatabase database, Authorities authorities) async {
     ...authorities.neighbours,
     _foreignRootId: authorities.foreignRoot,
     _foreignCaId: authorities.foreignCa,
+    _sampleRootId: authorities.sampleChain.root,
+    _sampleCaId: authorities.sampleChain.ca,
+    _sampleServerId: authorities.sampleChain.server,
   }.entries) {
     await database
         .into(database.authorityTable)
@@ -226,11 +252,12 @@ Future<void> _save(AuthorityDatabase database, Authorities authorities) async {
 }
 
 /// The columns are checked by hand: another program may have put anything
-/// into them. [added] stands for the foreign CAs a file does not have yet.
+/// into them. [foreign] and [sample] stand for what a file does not have yet.
 Authorities _decode(
   List<Map<String, Object?>> rows,
   String path, {
-  ({Authority foreignRoot, Authority foreignCa})? added,
+  ({Authority foreignRoot, Authority foreignCa})? foreign,
+  SampleChain? sample,
 }) {
   final byId = {for (final row in rows) row['id']: row};
   Never damaged(String detail) =>
@@ -258,11 +285,18 @@ Authorities _decode(
   final root = read(_rootId);
   final authorities = Authorities(
     root: root,
-    foreignRoot: added?.foreignRoot ?? read(_foreignRootId),
-    foreignCa: added?.foreignCa ?? read(_foreignCaId),
+    foreignRoot: foreign?.foreignRoot ?? read(_foreignRootId),
+    foreignCa: foreign?.foreignCa ?? read(_foreignCaId),
     neighbours: {
       for (final (name: _, :slug) in neighbourCompanies) slug: read(slug),
     },
+    sampleChain:
+        sample ??
+        (
+          root: read(_sampleRootId),
+          ca: read(_sampleCaId),
+          server: read(_sampleServerId),
+        ),
   );
   for (final authority in [root, ...authorities.neighbours.values]) {
     if (!verifySignature(authority.certificate, root.key.publicKey)) {
@@ -273,6 +307,16 @@ Authorities _decode(
   for (final authority in [authorities.foreignRoot, authorities.foreignCa]) {
     if (!verifySignature(authority.certificate, foreignKey)) {
       damaged('ein Zertifikat ist nicht von der fremden Root signiert');
+    }
+  }
+  final chain = authorities.sampleChain;
+  for (final (authority, issuer) in [
+    (chain.root, chain.root),
+    (chain.ca, chain.root),
+    (chain.server, chain.ca),
+  ]) {
+    if (!verifySignature(authority.certificate, issuer.key.publicKey)) {
+      damaged('die Beispielkette hat eine Lücke');
     }
   }
   return authorities;

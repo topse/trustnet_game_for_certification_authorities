@@ -14,6 +14,7 @@ import '../scenario/request.dart';
 import '../scoring/scorebook.dart';
 import '../scoring/scoring_event.dart';
 import '../scoring/settlement.dart';
+import '../tutorial/tutorial.dart';
 import 'attack_examples.dart';
 import 'authorities.dart';
 import 'ca_request.dart';
@@ -117,6 +118,13 @@ class Game {
       notices: _notices,
     );
     scores = Scorebook(config: config, companies: () => companies);
+    tutorial = Tutorial(
+      clock: clock,
+      random: random,
+      sampleChain: authorities.sampleChain,
+      pointsWithoutMiss: config.points.stationWithoutMiss,
+      onPointsEarned: scores.stationPassed,
+    );
   }
 
   final Clock clock;
@@ -162,6 +170,9 @@ class Game {
   /// What the companies have won and lost. Until the settlement nobody but the
   /// facilitator may learn of the running round.
   late final Scorebook scores;
+
+  /// What becomes of it. To change something go through the game.
+  late final Tutorial tutorial;
 
   Settlement? _settlement;
 
@@ -294,6 +305,53 @@ class Game {
     company.completeOnboarding();
     _notices.caReplaced(company);
     _noteDesk(company);
+  }
+
+  /// Whether steps can be handed in and stations worked at (Spielregeln §1).
+  bool get tutorialOpen => switch (_state) {
+    GameState.tutorial || GameState.ready || GameState.settlement => true,
+    GameState.lobby || GameState.round || GameState.ended => false,
+  };
+
+  void _requireTutorialOpen() {
+    _progress();
+    if (!tutorialOpen) throw const Refusal(ApiErrorCode.actionNotPossible);
+  }
+
+  /// See [Tutorial.submit].
+  Checked submitTutorialStep(
+    Company company,
+    TutorialStep step,
+    List<int>? file,
+  ) {
+    // Whatever else is wrong, the team has to learn that its key got out.
+    if (file != null && containsPrivateKey(file)) {
+      throw const Refusal(ApiErrorCode.containsPrivateKey);
+    }
+    _requireTutorialOpen();
+    return tutorial.submit(company, step, file);
+  }
+
+  /// See [Tutorial.act].
+  void actAtStation(
+    Company company,
+    Station station,
+    StationAction action, {
+    required int stage,
+  }) {
+    _requireTutorialOpen();
+    tutorial.act(company, station, action, stage: stage);
+  }
+
+  /// See [Tutorial.answer].
+  void answerAtStation(
+    Company company,
+    Station station,
+    int position, {
+    required int stage,
+  }) {
+    _requireTutorialOpen();
+    tutorial.answer(company, station, position, stage: stage);
   }
 
   /// The briefings of all rounds that have begun.

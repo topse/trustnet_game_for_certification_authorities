@@ -5,7 +5,6 @@ import 'package:watch_it/watch_it.dart';
 import '../services.dart';
 import '../theme/theme.dart';
 import '../widgets/centered_page.dart';
-import '../widgets/company_status.dart';
 import '../widgets/confirmation.dart';
 import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
@@ -415,7 +414,7 @@ class _Companies extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
-        Text(operationalStatus(company.operational)),
+        Text(ConsoleTexts.stateOf(company)),
         if (company.notice case final notice?)
           NoticeState(model: model, view: view, notice: notice),
       ],

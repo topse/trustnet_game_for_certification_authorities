@@ -28,7 +28,7 @@ void main() {
       ..companyTokens['a'] = 'NordCert'
       ..companyTokens['b'] = 'NordCert';
     app.server.companies = const [
-      CompanySummary(name: 'NordCert', operational: true),
+      CompanySummary(name: 'NordCert', operational: true, tutorialPassed: 0),
     ];
     await signedIn(app);
     await app.tap('NORDCERT');

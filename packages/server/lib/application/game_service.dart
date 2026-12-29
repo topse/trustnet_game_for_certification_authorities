@@ -15,6 +15,7 @@ import 'console_records.dart';
 import 'desk_view.dart';
 import 'settlement_views.dart';
 import 'signature_steps.dart';
+import 'tutorial_view.dart';
 
 /// All addresses under which the server can be reached in the network, and the
 /// one most likely to be right.
@@ -114,6 +115,37 @@ class GameService {
     final company = _companyOf(token);
     _advance();
     _game.confirmCaImport(company, fingerprint);
+    _announce();
+    return _viewOf(company);
+  }
+
+  /// Checks what a company hands in for a step of the tutorial; the [file] is
+  /// null for a step without one.
+  TutorialResult submitTutorialStep(
+    String? token,
+    TutorialStep step,
+    List<int>? file,
+  ) {
+    final company = _companyOf(token);
+    _advance();
+    final (:faults, :notes) = _game.submitTutorialStep(company, step, file);
+    _announce();
+    return TutorialResult(faults: faults, notes: notes, view: _viewOf(company));
+  }
+
+  /// A click or an answer at a workbench station.
+  CompanyView useStation(String? token, StationRequest request) {
+    final company = _companyOf(token);
+    _advance();
+    final StationRequest(:station, :stage, :action, :answer) = request;
+    switch ((action, answer)) {
+      case (final action?, null):
+        _game.actAtStation(company, station, action, stage: stage);
+      case (null, final answer?):
+        _game.answerAtStation(company, station, answer, stage: stage);
+      case _:
+        throw const Refusal(ApiErrorCode.invalidRequest);
+    }
     _announce();
     return _viewOf(company);
   }
@@ -389,6 +421,8 @@ class GameService {
       joinCode: company.joinCode,
       deviceCount: _deviceCount(company),
       operational: company.operational,
+      tutorialPassed: _game.tutorial.passedCount(company),
+      tutorialStep: _game.tutorial.nextStep(company),
       onboardingResettable: _game.onboardingResettable(company),
       counter: counter,
       gate: gate,
@@ -427,6 +461,7 @@ class GameService {
       ],
       canPublishRevocationList: _game.revocationPossible(company),
       revocationList: revocationListView(company.revocationList),
+      tutorial: tutorialView(_game, company),
       desk: deskView(_game, company),
       standings: finalStandings(_game),
     );
@@ -449,7 +484,11 @@ class GameService {
 
   List<CompanySummary> _summaries() => [
     for (final company in _game.companies)
-      CompanySummary(name: company.name, operational: company.operational),
+      CompanySummary(
+        name: company.name,
+        operational: company.operational,
+        tutorialPassed: _game.tutorial.passedCount(company),
+      ),
   ];
 
   String _newToken() =>

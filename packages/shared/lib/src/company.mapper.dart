@@ -518,6 +518,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       GameStatusMapper.ensureInitialized();
       BriefingMapper.ensureInitialized();
       PublishedRevocationListMapper.ensureInitialized();
+      TutorialViewMapper.ensureInitialized();
       DeskViewMapper.ensureInitialized();
       FinalStandingsMapper.ensureInitialized();
     }
@@ -577,6 +578,12 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       v.revocationList;
   static const Field<CompanyView, PublishedRevocationList> _f$revocationList =
       Field('revocationList', _$revocationList, opt: true);
+  static TutorialView? _$tutorial(CompanyView v) => v.tutorial;
+  static const Field<CompanyView, TutorialView> _f$tutorial = Field(
+    'tutorial',
+    _$tutorial,
+    opt: true,
+  );
   static DeskView? _$desk(CompanyView v) => v.desk;
   static const Field<CompanyView, DeskView> _f$desk = Field(
     'desk',
@@ -605,6 +612,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #unreadBriefings: _f$unreadBriefings,
     #canPublishRevocationList: _f$canPublishRevocationList,
     #revocationList: _f$revocationList,
+    #tutorial: _f$tutorial,
     #desk: _f$desk,
     #standings: _f$standings,
   };
@@ -624,6 +632,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       unreadBriefings: data.dec(_f$unreadBriefings),
       canPublishRevocationList: data.dec(_f$canPublishRevocationList),
       revocationList: data.dec(_f$revocationList),
+      tutorial: data.dec(_f$tutorial),
       desk: data.dec(_f$desk),
       standings: data.dec(_f$standings),
     );
@@ -700,6 +709,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     PublishedRevocationList
   >?
   get revocationList;
+  TutorialViewCopyWith<$R, TutorialView, TutorialView>? get tutorial;
   DeskViewCopyWith<$R, DeskView, DeskView>? get desk;
   FinalStandingsCopyWith<$R, FinalStandings, FinalStandings>? get standings;
   $R call({
@@ -716,6 +726,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     List<int>? unreadBriefings,
     bool? canPublishRevocationList,
     PublishedRevocationList? revocationList,
+    TutorialView? tutorial,
     DeskView? desk,
     FinalStandings? standings,
   });
@@ -759,6 +770,9 @@ class _CompanyViewCopyWithImpl<$R, $Out>
   get revocationList =>
       $value.revocationList?.copyWith.$chain((v) => call(revocationList: v));
   @override
+  TutorialViewCopyWith<$R, TutorialView, TutorialView>? get tutorial =>
+      $value.tutorial?.copyWith.$chain((v) => call(tutorial: v));
+  @override
   DeskViewCopyWith<$R, DeskView, DeskView>? get desk =>
       $value.desk?.copyWith.$chain((v) => call(desk: v));
   @override
@@ -779,6 +793,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     List<int>? unreadBriefings,
     bool? canPublishRevocationList,
     Object? revocationList = $none,
+    Object? tutorial = $none,
     Object? desk = $none,
     Object? standings = $none,
   }) => $apply(
@@ -797,6 +812,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (canPublishRevocationList != null)
         #canPublishRevocationList: canPublishRevocationList,
       if (revocationList != $none) #revocationList: revocationList,
+      if (tutorial != $none) #tutorial: tutorial,
       if (desk != $none) #desk: desk,
       if (standings != $none) #standings: standings,
     }),
@@ -822,6 +838,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       or: $value.canPublishRevocationList,
     ),
     revocationList: data.get(#revocationList, or: $value.revocationList),
+    tutorial: data.get(#tutorial, or: $value.tutorial),
     desk: data.get(#desk, or: $value.desk),
     standings: data.get(#standings, or: $value.standings),
   );
@@ -853,17 +870,24 @@ class CompanySummaryMapper extends ClassMapperBase<CompanySummary> {
     'operational',
     _$operational,
   );
+  static int _$tutorialPassed(CompanySummary v) => v.tutorialPassed;
+  static const Field<CompanySummary, int> _f$tutorialPassed = Field(
+    'tutorialPassed',
+    _$tutorialPassed,
+  );
 
   @override
   final MappableFields<CompanySummary> fields = const {
     #name: _f$name,
     #operational: _f$operational,
+    #tutorialPassed: _f$tutorialPassed,
   };
 
   static CompanySummary _instantiate(DecodingData data) {
     return CompanySummary(
       name: data.dec(_f$name),
       operational: data.dec(_f$operational),
+      tutorialPassed: data.dec(_f$tutorialPassed),
     );
   }
 
@@ -929,7 +953,7 @@ extension CompanySummaryValueCopy<$R, $Out>
 
 abstract class CompanySummaryCopyWith<$R, $In extends CompanySummary, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
-  $R call({String? name, bool? operational});
+  $R call({String? name, bool? operational, int? tutorialPassed});
   CompanySummaryCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   );
@@ -944,16 +968,18 @@ class _CompanySummaryCopyWithImpl<$R, $Out>
   late final ClassMapperBase<CompanySummary> $mapper =
       CompanySummaryMapper.ensureInitialized();
   @override
-  $R call({String? name, bool? operational}) => $apply(
+  $R call({String? name, bool? operational, int? tutorialPassed}) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
       if (operational != null) #operational: operational,
+      if (tutorialPassed != null) #tutorialPassed: tutorialPassed,
     }),
   );
   @override
   CompanySummary $make(CopyWithData data) => CompanySummary(
     name: data.get(#name, or: $value.name),
     operational: data.get(#operational, or: $value.operational),
+    tutorialPassed: data.get(#tutorialPassed, or: $value.tutorialPassed),
   );
 
   @override

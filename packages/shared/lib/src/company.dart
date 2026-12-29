@@ -5,6 +5,7 @@ import 'directory.dart';
 import 'game_status.dart';
 import 'onboarding.dart';
 import 'settlement.dart';
+import 'tutorial.dart';
 
 part 'company.mapper.dart';
 
@@ -56,6 +57,7 @@ class CompanyView with CompanyViewMappable {
     required this.unreadBriefings,
     required this.canPublishRevocationList,
     this.revocationList,
+    this.tutorial,
     this.desk,
     this.standings,
   });
@@ -88,6 +90,9 @@ class CompanyView with CompanyViewMappable {
   /// The company's own; null if it has published none.
   final PublishedRevocationList? revocationList;
 
+  /// Null while the tutorial is closed; see [TutorialView].
+  final TutorialView? tutorial;
+
   /// Only during a round, and only for an operational company.
   final DeskView? desk;
 
@@ -98,8 +103,15 @@ class CompanyView with CompanyViewMappable {
 /// What everyone may know about a company.
 @MappableClass()
 class CompanySummary with CompanySummaryMappable {
-  const CompanySummary({required this.name, required this.operational});
+  const CompanySummary({
+    required this.name,
+    required this.operational,
+    required this.tutorialPassed,
+  });
 
   final String name;
   final bool operational;
+
+  /// How many steps and stations are passed, of [tutorialLength].
+  final int tutorialPassed;
 }

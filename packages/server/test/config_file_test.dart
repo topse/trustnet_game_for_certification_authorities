@@ -74,6 +74,7 @@ points:
   revokedLate: 44
   stolenCertificateUsed: -15
   expired: -6
+  stationWithoutMiss: 46
 trust:
   start: 99
   recovery: 18
@@ -125,6 +126,7 @@ List<Object> _values(GameConfig c) => [
   c.points.revokedLate,
   c.points.stolenCertificateUsed,
   c.points.expired,
+  c.points.stationWithoutMiss,
   c.trust.start,
   c.trust.recovery,
   c.trust.afterOutage,
@@ -211,6 +213,7 @@ void main() {
       44,
       -15,
       -6,
+      46,
       99,
       18,
       51,

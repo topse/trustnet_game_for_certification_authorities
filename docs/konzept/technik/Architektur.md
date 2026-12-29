@@ -116,6 +116,7 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
     │   │   │   ├── scenario/       # Szenario-Generator
     │   │   │   ├── game/           # Spielzustände, Vorgänge, Vorgangserzeugung, Fristen
     │   │   │   ├── sidetasks/      # Sonderaufträge: je Art ein Modul mit Bau, Prüfung der Abgabe, Auflösung
+    │   │   │   ├── tutorial/       # Prüfpunkte des Tutorials, Durchläufe der Werkbank-Stationen
     │   │   │   └── scoring/        # Wertungsereignisse, Punkte, Netzvertrauen, Rangliste, Abrechnung
     │   │   ├── application/        # Anwendungsfälle: beitreten, Urteil abgeben, Runde starten …
     │   │   ├── infrastructure/
@@ -268,10 +269,10 @@ Hinweise zur Umsetzung:
 
 - **Signatur öffnen:** Bei RSA ist das die Rechnung `signatur.modPow(e, n)` mit den Zahlen des öffentlichen Schlüssels (`BigInt`). Hat das Ergebnis die Form einer PKCS#1-v1.5-Signatur (Auffüllung, dann die Kennung für SHA-256, dann 32 Bytes), sind diese 32 Bytes `digestFromSignature`. Sonst ist `digestFromSignature` leer, und die Werkbank zeigt den Anfang von `rawOpened` als „kein lesbares Ergebnis". Führende Nullen gehen bei `BigInt` verloren und müssen bis zur Länge des Schlüssels ergänzt werden.
 - **`matches`** muss immer dasselbe ergeben wie die gewöhnliche Signaturprüfung von `pointycastle` (`RSASigner`). Dafür gibt es einen Test (§9). Als Vergleich dient die reine Prüfung der Signatur über den Inhalt mit dem öffentlichen Schlüssel, nicht eine Methode, die zusätzlich Aussteller- und Inhabernamen vergleicht – die Werkbank prüft bewusst auch gegen Zertifikate mit unpassendem Namen.
-- **Manipulationsversuch** (Station B): Der veränderte Inhalt lässt sich bilden, indem das Zertifikat mit geänderter Basiseinschränkung und einem Wegwerfschlüssel neu gebaut und dessen `tbsCertificateBytes` verwendet wird. Gespeichert wird davon nichts.
+- **Manipulationsversuch** (Station B): Der veränderte Inhalt lässt sich bilden, indem in den `tbsCertificateBytes` nur die Basiseinschränkung ersetzt wird; alles andere bleibt Byte für Byte gleich. Gespeichert wird davon nichts.
 - **`traceChain`** rechnet keine Mängel aus. Es bekommt die Mängel von `checkCertificate` und ordnet sie den Gliedern zu.
 - **Sonderaufträge** haben alle dieselbe Form, damit neue Arten ohne Änderung am Spielablauf dazukommen: `Instance build(context, random)` (Ausprägung mit sichtbarem Teil und Lösung), `bool check(instance, answer)` (gelöst?) und `Resolution resolve(instance, answer)` (Lösung, markierte Fehler, Erklärtext). Eine Art meldet sich mit Kennung und Mindestrunde in einem Verzeichnis der Arten an; die Ziehung ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §14.2) kennt nur dieses Verzeichnis.
-- **Stand einer Station:** Der Server führt je Firma und Station, welcher Schritt erreicht ist und ob es einen Fehlgriff gab (`TutorialProgress`, ergänzt um `station`, `step`, `hadMiss`). Die richtigen Antworten der Entscheidungen bleiben auf dem Server; der Client schickt die gewählte Antwort und erhält „richtig" oder die Erklärung.
+- **Stand einer Station:** Der Server führt je Firma und Station, welcher Schritt erreicht ist (`StationRun`) und ob es je einen Fehlgriff gab (`StationProgress`). Die richtigen Antworten der Entscheidungen bleiben auf dem Server; der Client schickt die gewählte Antwort und erhält „richtig" oder die Erklärung.
 
 ### 7.2 Zertifikate lesen und bauen
 
@@ -326,8 +327,8 @@ Zertifikate, wie XCA 2.9.0 sie tatsächlich erzeugt, weichen in Einzelheiten von
 
 ## 10. Speicher und Wiederanlauf
 
-- **Stand heute:** In der SQLite-Datei (Startoption `--data-file`, Vorgabe `trustnet.sqlite`) liegen nur Root, Nachbarfirmen sowie die fremde Root und Sub-CA für Angriffe (Drift, Tabelle `authorities`, Schemaversion 1). Firmen und Spiel sind im Arbeitsspeicher und nach einem Neustart verloren; die beiden nächsten Punkte gelten ab Meilenstein M10.
-- **Start:** Der Server belegt zuerst den Port und öffnet dann die Datei. Fehlt sie, ist sie leer oder ohne Einträge (abgebrochener erster Start), werden Root, Nachbarfirmen und die fremden CAs erzeugt und in einer exklusiven Transaktion gespeichert; war ein zweiter Start schneller, gelten dessen Einträge. Keine Datei wird je gelöscht oder ersetzt: Ist sie beschädigt, unvollständig oder aus einer neueren Version, endet der Server mit einer Meldung und Rückgabewert 65, lässt sie sich nicht lesen oder schreiben, mit 74. Fehlen in einer älteren Datei nur die fremden CAs, werden sie ergänzt. Das Zertifikat einer Nachbarfirma oder der fremden Sub-CA mit weniger als einem Jahr Restlaufzeit wird beim Start mit demselben Schlüssel neu ausgestellt.
+- **Stand heute:** In der SQLite-Datei (Startoption `--data-file`, Vorgabe `trustnet.sqlite`) liegen nur Root, Nachbarfirmen, die fremde Root und Sub-CA für Angriffe sowie die Beispielkette der Werkbank-Stationen (Drift, Tabelle `authorities`, Schemaversion 1). Firmen und Spiel sind im Arbeitsspeicher und nach einem Neustart verloren; die beiden nächsten Punkte gelten ab Meilenstein M10.
+- **Start:** Der Server belegt zuerst den Port und öffnet dann die Datei. Fehlt sie, ist sie leer oder ohne Einträge (abgebrochener erster Start), werden Root, Nachbarfirmen, die fremden CAs und die Beispielkette erzeugt und in einer exklusiven Transaktion gespeichert; war ein zweiter Start schneller, gelten dessen Einträge. Keine Datei wird je gelöscht oder ersetzt: Ist sie beschädigt, unvollständig oder aus einer neueren Version, endet der Server mit einer Meldung und Rückgabewert 65, lässt sie sich nicht lesen oder schreiben, mit 74. Fehlen in einer älteren Datei nur die fremden CAs oder die Beispielkette, werden sie ergänzt. Das Zertifikat einer Nachbarfirma oder der fremden Sub-CA mit weniger als einem Jahr Restlaufzeit wird beim Start mit demselben Schlüssel neu ausgestellt, die Beispielkette als Ganzes.
 - Der gesamte Spielstand liegt in einer SQLite-Datei neben dem Programm.
 - Nach einem Absturz oder Neustart des Servers läuft das Spiel im gespeicherten Zustand weiter. Eine laufende Runde gilt nach dem Neustart als pausiert; die Lehrkraft setzt sie im Leitstand fort.
 - Root, Nachbarfirmen und fremde CAs werden beim ersten Start erzeugt und bleiben über „Neues Spiel" hinweg erhalten.

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'certificate.dart';
 import 'der.dart';
+import 'extensions.dart';
 import 'keys.dart';
 import 'signed.dart';
 
@@ -88,4 +89,23 @@ Uint8List? _digestIn(Uint8List opened) {
     if (same) return rest.sublist(start.length);
   }
   return null;
+}
+
+/// SHA-256 over what the content of [cert] would be if somebody had changed
+/// nothing but "CA: Nein" to "CA: Ja". There is no signature for it.
+Uint8List digestWithCaRight(Certificate cert) {
+  final fields = DerValue.parse(cert.signedBytes).children;
+  final extensionsTag = Tag.constructed(3);
+  final hasExtensions = fields.last.tag == extensionsTag;
+  return sha256(
+    derSequence([
+      for (final field in fields)
+        if (field.tag != extensionsTag) field.encoded,
+      derSequence(tag: extensionsTag, [
+        extensionsWithCaRight(
+          hasExtensions ? fields.last.children.single.children : const [],
+        ),
+      ]),
+    ]),
+  );
 }

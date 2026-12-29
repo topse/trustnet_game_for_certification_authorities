@@ -181,4 +181,41 @@ void main() {
       expect(steps.matches, isFalse);
     }
   });
+
+  for (final (name, constraints) in [
+    ('says "CA: Nein"', const BasicConstraints(isCa: false)),
+    ('has no such field', null),
+  ]) {
+    test('the changed content is that of a CA if the certificate $name', () {
+      Certificate built(BasicConstraints? constraints) => buildCertificate(
+        subject: DistinguishedName.of(commonName: 'www.kunde-mueller.de'),
+        publicKey: key('customer').publicKey,
+        issuer: DistinguishedName.of(commonName: 'Übungs-CA NordCert'),
+        signingKey: key('ca'),
+        notBefore: yesterday,
+        notAfter: nextYear,
+        random: seededRandom(),
+        extensions: CertificateExtensions(
+          dnsNames: const ['www.kunde-mueller.de'],
+          basicConstraints: constraints,
+          keyUsage: const {KeyUsage.digitalSignature},
+        ),
+      );
+      final ca = built(const BasicConstraints(isCa: true));
+
+      expect(
+        digestWithCaRight(built(constraints)),
+        signatureSteps(ca, ca).digestOfContent,
+      );
+    });
+  }
+
+  test('the changed content of a real XCA certificate', () {
+    // Calculated apart from this program: the content with 30 03 01 01 FF as
+    // basic constraints.
+    expect(
+      _hex(digestWithCaRight(read('xca_tls_server.crt'))),
+      '0511c0146e8ca51fd27b86e4865f7f61917071d4eb9f758689d67967efd75281',
+    );
+  });
 }

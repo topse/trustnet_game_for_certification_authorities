@@ -88,6 +88,7 @@ points:
   revokedLate: 5            # Sperrliste später, aber in derselben Runde
   stolenCertificateUsed: -10  # gestohlenes Zertifikat benutzt, je Nutzung
   expired: -5               # Frist abgelaufen
+  stationWithoutMiss: 5     # Werkbank-Station beim ersten Mal ohne Fehlgriff
 
 # Netzvertrauen
 trust:

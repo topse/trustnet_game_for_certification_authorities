@@ -270,6 +270,18 @@ void main() {
     expect(find.text('noch in der Betriebsaufnahme'), findsOneWidget);
   });
 
+  testApp('says at which step of the tutorial a company is', (app) async {
+    app.server
+      ..addCompany('NordCert', operational: true)
+      ..addCompany('HanseKey')
+      ..consoleSteps['HanseKey'] = TutorialStep.subCaRequest;
+    await signedIn(app);
+
+    expect(find.text('Schritt 0.4'), findsOneWidget);
+    expect(find.text('betriebsbereit'), findsOneWidget);
+    expect(find.text('noch in der Betriebsaufnahme'), findsNothing);
+  });
+
   testApp('a lost connection keeps the page and says so', (app) async {
     await signedIn(app);
 

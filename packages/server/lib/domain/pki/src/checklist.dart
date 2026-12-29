@@ -16,6 +16,15 @@ const maxPresented = 8;
 /// may be ahead of the server's.
 const _clockTolerance = Duration(days: 1);
 
+/// Whether something made in XCA is valid [now]. Without [until] it has no end.
+bool withinValidity(
+  DateTime now, {
+  required DateTime from,
+  required DateTime? until,
+}) =>
+    !now.add(_clockTolerance).isBefore(from) &&
+    !(until != null && now.isAfter(until));
+
 /// The company of the directory whose CA the certificate names as its issuer
 /// and has really been signed by.
 DirectoryCompany? issuingCompany(
@@ -105,8 +114,7 @@ List<Defect> checkCertificate({
       Defect.customerName,
     if (issuer?.revocationList?.isRevoked(cert.serialNumber) ?? false)
       Defect.revoked,
-    if (now.add(_clockTolerance).isBefore(cert.notBefore) ||
-        now.isAfter(cert.notAfter))
+    if (!withinValidity(now, from: cert.notBefore, until: cert.notAfter))
       Defect.time,
   ];
 }

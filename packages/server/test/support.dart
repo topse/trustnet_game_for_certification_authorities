@@ -118,6 +118,9 @@ Authorities testAuthorities(DateTime now) => createAuthorities(
   },
   foreignRootKey: fixtureKey('openssl'),
   foreignCaKey: fixtureKey('attacker'),
+  sampleRootKey: fixtureKey('customer'),
+  sampleCaKey: fixtureKey('second'),
+  sampleServerKey: fixtureKey('openssl'),
   now: now,
   random: Random(3),
 );

@@ -1,6 +1,7 @@
 import 'package:trustnet_shared/trustnet_shared.dart' show OnboardingState;
 
 import '../pki/pki.dart';
+import '../tutorial/tutorial_progress.dart';
 import 'counter.dart';
 import 'gate.dart';
 import 'namespace.dart';
@@ -30,6 +31,7 @@ class Company {
 
   final Counter counter;
   final Gate gate;
+  final TutorialProgress tutorial = TutorialProgress();
 
   Certificate? _caCertificate;
 

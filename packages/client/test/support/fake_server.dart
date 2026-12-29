@@ -337,6 +337,30 @@ class FakeServer {
   /// Tells the next signed certificate apart from the one before.
   String? fingerprintSuffix;
 
+  /// The steps each company has passed, besides the onboarding.
+  final tutorialDone = <String, List<TutorialStep>>{};
+
+  /// What is handed in for a step of the tutorial.
+  final handedIn = <TutorialSubmission>[];
+
+  /// What is wrong with the next file of the tutorial, and what is said about
+  /// it.
+  List<TutorialFault> tutorialFaults = const [];
+  List<TutorialNote> tutorialNotes = const [];
+
+  /// The runs under way and the stations got through, for every company.
+  final stationRuns = <Station, StationRun>{};
+  final completedStations = <Station>{};
+
+  /// The clicks at the stations.
+  final stationRequests = <StationRequest>[];
+
+  /// The run a click leads to; null if the test expects none.
+  StationRun Function(StationRequest request)? onStation;
+
+  /// The step of the tutorial the console shows for a company.
+  final consoleSteps = <String, TutorialStep>{};
+
   /// The files submitted, as Base64.
   final submitted = <String>[];
 
@@ -501,12 +525,37 @@ class FakeServer {
     }
   }
 
-  void addCompany(String name, {bool operational = false}) {
+  void addCompany(String name, {bool operational = false, int passed = 0}) {
     companies = [
       ...companies,
-      CompanySummary(name: name, operational: operational),
+      CompanySummary(
+        name: name,
+        operational: operational,
+        tutorialPassed: passed,
+      ),
     ];
   }
+
+  TutorialView? _tutorialView(String name) => switch (game.state) {
+    GameState.tutorial ||
+    GameState.ready ||
+    GameState.settlement => TutorialView(
+      passed: [
+        ...tutorialDone[name] ?? const <TutorialStep>[],
+        if (onboarding[name]?.state == OnboardingState.completed)
+          TutorialStep.onboarding,
+      ],
+      stations: [
+        for (final station in Station.values)
+          StationView(
+            station: station,
+            completed: completedStations.contains(station),
+            run: stationRuns[station],
+          ),
+      ],
+    ),
+    GameState.lobby || GameState.round || GameState.ended => null,
+  };
 
   /// Founds a company as another device would, and returns its join code.
   String found(String name) {
@@ -609,6 +658,7 @@ class FakeServer {
       standings: standings,
       canPublishRevocationList: canPublishRevocationList,
       revocationList: revocationLists[name],
+      tutorial: _tutorialView(name),
       desk:
           unreadBriefings.isEmpty &&
               game.state == GameState.round &&
@@ -657,6 +707,8 @@ class FakeServer {
               .where((name) => name == company.name)
               .length,
           operational: company.operational,
+          tutorialPassed: company.tutorialPassed,
+          tutorialStep: consoleSteps[company.name],
           counter:
               counterRecords[company.name] ??
               const CounterRecord(open: 0, expired: 0, issued: [], refused: []),
@@ -738,6 +790,35 @@ class FakeServer {
         }
         confirmed.add(fingerprint);
         completeOnboarding(company);
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.tutorial):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final submission = TutorialSubmissionMapper.fromJson(request.body);
+        handedIn.add(submission);
+        if (tutorialFaults.isEmpty) {
+          // Handed in again, the steps after it are open again.
+          tutorialDone[company] = [
+            for (final step in tutorialDone[company] ?? const <TutorialStep>[])
+              if (step.index < submission.step.index) step,
+            submission.step,
+          ];
+        }
+        return _ok(
+          TutorialResult(
+            faults: tutorialFaults,
+            notes: tutorialNotes,
+            view: companyView(company),
+          ).toJson(),
+        );
+      case ('POST', ApiPaths.station):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final click = StationRequestMapper.fromJson(request.body);
+        stationRequests.add(click);
+        if (click.action != StationAction.start &&
+            click.stage != stationRuns[click.station]?.stage) {
+          return _refuse(ApiErrorCode.actionNotPossible);
+        }
+        stationRuns[click.station] = onStation!(click);
         return _ok(companyView(company).toJson());
       case ('POST', ApiPaths.issueCertificate):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
@@ -927,7 +1008,11 @@ class FakeServer {
         companies = [
           for (final c in companies)
             slugOf(c.name) == slug
-                ? CompanySummary(name: c.name, operational: false)
+                ? CompanySummary(
+                    name: c.name,
+                    operational: false,
+                    tutorialPassed: c.tutorialPassed,
+                  )
                 : c,
         ];
         return _ok(consoleView.toJson());

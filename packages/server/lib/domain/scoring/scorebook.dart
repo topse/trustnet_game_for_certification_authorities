@@ -48,6 +48,13 @@ class Scorebook {
   /// The certificates whose deduction is due already.
   final Set<IssuedCertificate> _faultsDue = {};
 
+  /// What the workbench stations have brought. It belongs to no round and
+  /// counts at once.
+  final List<({Company company, int points})> _stations = [];
+
+  void stationPassed(Company company, int points) =>
+      _stations.add((company: company, points: points));
+
   void startRound(int number, {required bool repeated}) {
     trust.startRound(repeated: repeated);
     _rounds.add(PlayedRound(number: number, trustBefore: trust.now));
@@ -248,6 +255,9 @@ class Scorebook {
   ) {
     var points = 0;
     var damage = 0;
+    for (final station in _stations) {
+      if (station.company == company) points += station.points;
+    }
     for (final round in rounds) {
       for (final event in round.eventsOf(company)) {
         points += event.points;

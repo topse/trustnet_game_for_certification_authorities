@@ -4,6 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- Tutorial: Schritte 0.1 bis 0.8 mit Sofortprüfung und Werkbank-Stationen „Signieren von Hand“ und „Prüfen von Hand“ an den eigenen Zertifikaten; Fortschritt an der Projektion und im Leitstand
 - Runde 4: Sperrlisten veröffentlichen und abrufen, Eilmeldung über einen gestohlenen Schlüssel, gesperrte und gestohlene Zertifikate an der Pforte, Reklamationen mit Sperrpflicht
 - Runden 2 und 3: Anträge für TLS-Clients, Ablehnen mit Grund, „CSR einsehen“, die Angriffe Z1 bis Z4 und N1 bis N6 mit getarnten Varianten und drei Schwierigkeitsstufen
 - Wertung und Abrechnung: Punkte, Netzvertrauen mit Netzausfall, Dienstanweisungen und Einweisungsfälle, Auflösung jedes Urteils mit Kettenbild, Abrechnung in Schritten an der Projektion, Endstand; alle Zahlenwerte stehen in einer Konfigurationsdatei

@@ -22,8 +22,16 @@ class OnboardingStep extends WatchingWidget {
     required this.model,
     required this.company,
     required this.xca,
+    required this.onboarding,
+    this.languageSwitch = true,
     this.children = const [],
   });
+
+  /// Kept by the caller, so that what was entered outlasts this widget.
+  final OnboardingModel onboarding;
+
+  /// Off where the page around it already offers the choice.
+  final bool languageSwitch;
 
   final CompanyModel model;
   final CompanyView company;
@@ -32,10 +40,6 @@ class OnboardingStep extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
-    final onboarding = createOnce(
-      () => OnboardingModel(model),
-      dispose: (onboarding) => onboarding.dispose(),
-    );
     watch(onboarding);
     final language = watch(xca).language;
     final view = company.onboarding;
@@ -61,7 +65,7 @@ class OnboardingStep extends WatchingWidget {
         spacing: 16,
         children: [
           if (!possible) InlineMessage.notice(_whyNot(company.game)),
-          XcaLanguageSwitch(xca),
+          if (languageSwitch) XcaLanguageSwitch(xca),
           if (view.issued case final issued?) ...[
             _Issued(
               onboarding: onboarding,

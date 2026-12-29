@@ -1,6 +1,8 @@
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../company/desk/desk_texts.dart';
+import '../company/tutorial/tutorial_texts.dart';
+import '../widgets/company_status.dart';
 import '../server/api_client.dart';
 
 /// The German texts of the console.
@@ -102,6 +104,14 @@ abstract final class ConsoleTexts {
 
   static const company = 'Firma';
   static const companyStatus = 'Zustand';
+
+  /// Where the company stands: ready to play, or at which step of the tutorial.
+  static String stateOf(ConsoleCompany company) =>
+      switch (company.tutorialStep) {
+        final step? when !company.operational =>
+          'Schritt ${TutorialTexts.number(step)}',
+        _ => operationalStatus(company.operational),
+      };
   static const counterColumn = 'Schalter';
   static const gateColumn = 'Pforte';
   static const points = 'Punkte';

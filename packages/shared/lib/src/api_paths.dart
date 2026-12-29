@@ -52,6 +52,12 @@ abstract final class ApiPaths {
   /// POST [CloseBriefingRequest], company: [CompanyView].
   static const closeBriefing = '/api/company/briefing-case/close';
 
+  /// POST a [TutorialSubmission]; answers with a [TutorialResult].
+  static const tutorial = '/api/company/tutorial';
+
+  /// POST a [StationRequest]; answers with the [CompanyView].
+  static const station = '/api/company/station';
+
   /// GET, company: [SettlementsView]. Refused as not possible during a round.
   static const settlements = '/api/company/settlements';
 

@@ -115,15 +115,10 @@ abstract final class CompanyTexts {
       'Lobby',
       'Deine Firma ist angemeldet. Warte, bis es losgeht.',
     ),
-    GameState.tutorial => (
-      'Tutorial',
-      'Das Tutorial ist freigegeben. Seine Schritte gibt es in dieser Version '
-          'noch nicht.',
-    ),
+    GameState.tutorial => ('Tutorial', 'Das Tutorial ist freigegeben.'),
     GameState.ready => (
       'Bereit',
-      'Warte, bis die Spielleitung die Runde startet. Die Werkbank gibt es in '
-          'dieser Version noch nicht.',
+      'Warte, bis die Spielleitung die Runde startet.',
     ),
     GameState.round => (
       'Firmenpult',

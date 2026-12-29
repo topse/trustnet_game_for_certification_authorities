@@ -31,7 +31,7 @@ flowchart LR
 
 ### Schritt 0.2 – Schlüsselpaar erzeugen · ⏱ 5 min
 1. Reiter **Private Schlüssel** → **Neuer Schlüssel**.
-2. Interner Name z. B. `Root-Schluessel`, Keytyp **RSA**, Größe **2048** → **Erstellen**.
+2. Interner Name z. B. `Root-Schluessel`, Schlüsseltyp **RSA**, Schlüssellänge **2048** → **Erstellen**.
 
 ➡️ **✅ P1:** öffentlichen Schlüssel exportieren (Rechtsklick → *Export* → **PEM öffentlich (\*.pem)**) und einreichen.
 *Warnung im Client:* Der **private** Schlüssel verlässt die Stelle nie; private Schlüssel werden bei der Einreichung abgewiesen.
@@ -49,13 +49,13 @@ flowchart LR
 ### Schritt 0.4 – Antrag (CSR) für die Sub-CA · ⏱ 10 min
 1. Reiter **Zertifikatsanträge** → **Neuer Zertifikatsantrag**.
 2. Reiter **Herkunft:** Vorlage **„[default] CA"** → **Alles übernehmen**.
-3. Reiter **Inhaber:** Interner Name `SubCA-Antrag`, CN `Übungs-CA <euer Firmenname>`; **Erstelle einen neuen Schlüssel** (`SubCA-Schluessel`) → **Erstellen**.
+3. Reiter **Inhaber:** Interner Name `Sub-CA` (so heißt später auch das Zertifikat: XCA übernimmt den Namen des Antrags), CN `Übungs-CA <euer Firmenname>`; **Erstelle einen neuen Schlüssel** (`SubCA-Schluessel`) → **Erstellen**.
 4. **OK**.
 
 ➡️ **✅ P3:** CSR exportieren (Rechtsklick → *Export* → **PEM (\*.csr)**) und einreichen.
 
 ### Schritt 0.5 – CSR mit der Root signieren (Kette) · ⏱ 12 min
-1. Reiter **Zertifikatsanträge:** Rechtsklick auf `SubCA-Antrag` → **Unterschreiben**.
+1. Reiter **Zertifikatsanträge:** Rechtsklick auf `Sub-CA` → **Unterschreiben**.
 2. Reiter **Herkunft:** in **Unterschreiben** „Verwende dieses Zertifikat zum Unterschreiben" → **`Uebungs-Root`** wählen; Vorlage **„[default] CA"** → **Erweiterungen übernehmen**.
 3. **OK**.
 
@@ -87,7 +87,7 @@ flowchart LR
 4. **Erweiterungen:** Zeitspanne prüfen. **OK**.
 
 ➡️ **✅ P5:** Server-Zertifikat als **PEM (\*.crt)** exportieren und einreichen. Geprüft: KeyUsage/EKU korrekt, Kette bis Root gültig.
-*In-App-Zusatz (stärkere Teams):* unter „Erweiterungen" einen **SAN** mit demselben FQDN ergänzen.
+*In-App-Zusatz (stärkere Teams):* unter „Erweiterungen" im Feld **X509v3 Subject Alternative Name** hinter `DNS:copycn` einen zweiten Namen ergänzen, z. B. `, DNS:kunde-mueller.de`. Den CN trägt die Vorlage von selbst ein; gelobt wird deshalb nur ein weiterer Name.
 
 ### Werkbank-Station B – Prüfen von Hand · ⏱ 6 min
 
@@ -115,6 +115,7 @@ flowchart LR
 3. Reiter **Sperrlisten:** Rechtsklick auf die CRL → **Export** → Format **DER** (oder PEM) → **OK**.
 
 ➡️ **✅ P6:** CRL einreichen. Geprüft: Seriennummer des gesperrten Zertifikats in gültiger, von der ausstellenden CA signierter CRL.
+*In-App-Zusatz (stärkere Teams):* ein zweites Server-Zertifikat ausstellen, nicht sperren und beide exportieren. „Woran erkennt jemand, der nur die Dateien bekommt, welches gesperrt ist?“ (Lösung: an den Zertifikaten gar nicht, nur an der Sperrliste.)
 
 ### Schritt 0.8 – Betriebsaufnahme: eure Firma tritt dem TrustNet bei · ⏱ 10 min
 
@@ -145,11 +146,11 @@ Die Prüfungen benutzen denselben Verifikationskern wie das Spiel ([`../technik/
 
 | Prüfpunkt | Artefakt | Prüfung |
 |---|---|---|
-| P1 | öffentlicher Schlüssel (PEM öffentlich) | wohlgeformt; **privater** Schlüssel wird abgewiesen |
+| P1 | öffentlicher Schlüssel (PEM öffentlich) | wohlgeformt, RSA; **privater** Schlüssel wird abgewiesen |
 | P2 | Root-Zertifikat | selbstsigniert, `CA:TRUE`, `keyCertSign`, Signatur gültig |
 | P3 | CSR | wohlgeformter PKCS#10-Request, Request-Signatur gültig |
-| P4 | Sub-CA-Zertifikat | Kette Sub-CA → Root verifizierbar, `CA:TRUE`, Pfadlänge plausibel |
-| P5 | Server-Zertifikat | KeyUsage/EKU für TLS-Server, Kette bis Root gültig, (Zusatz: SAN) |
+| P4 | Sub-CA-Zertifikat | derselbe Schlüssel wie im Antrag aus P3, Kette Sub-CA → Root verifizierbar, `CA:TRUE`, Pfadlänge plausibel |
+| P5 | Server-Zertifikat | KeyUsage/EKU für TLS-Server, Kette bis Root gültig, (Zusatz: zweiter Name im SAN) |
 | P6 | CRL | Seriennummer enthalten, durch ausstellende CA signiert und gültig |
 | W-A | – (Werkbank-Station A) | alle Schritte WA1–WA5 erledigt; die richtigen Antworten stehen in der Tabelle der Station und bleiben auf dem Server |
 | W-B | – (Werkbank-Station B) | alle Schritte WB1–WB6 erledigt |
@@ -160,6 +161,7 @@ Die Prüfungen benutzen denselben Verifikationskern wie das Spiel ([`../technik/
 - **Fehlende eigene Zertifikate:** Hat die Firma P2 und P4 (Station A) oder P2, P4 und P5 (Station B) nicht bestanden, benutzt die Station die Beispielkette des Koordinators ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §13.4). Die Einleitung lautet dann: „Dir fehlt noch ein eigenes Zertifikat aus den Schritten davor. Die Station benutzt deshalb eine Beispielkette." In den Texten steht dann „Beispiel-Root", „Beispiel-CA" und „`www.beispiel.test`" statt der eigenen Namen, und beim Schloss-Symbol in WA4 „liegt nur beim Aussteller".
 - **Reihenfolge der Antworten:** je Durchlauf zufällig, damit niemand die Position abliest.
 - **Fehlgriff:** jede falsche Antwort in einer Entscheidung, auch in WB1 und WB4. Handgriffe können nicht falsch sein.
+- **Ein Schlüssel für zwei Zertifikate:** Haben zwei der eigenen Zertifikate denselben Schlüssel, würde eine falsche Antwort die Signatur öffnen. Auch dann benutzt die Station die Beispielkette und sagt das.
 - **Kein Signaturverfahren für Einzelschritte** ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §13.2, letzter Absatz): Dann benutzt die Station ebenfalls die Beispielkette.
 - **Vorführen:** Die Lehrkraft kann eine Station am Beamer mit der Beispielkette vormachen, indem sie in einem Browserfenster eine eigene Firma gründet.
 
@@ -179,12 +181,12 @@ Die Prüfungen benutzen denselben Verifikationskern wie das Spiel ([`../technik/
 
 ### Differenzierung (als In-App-Elemente umsetzen)
 - **Schwächer:** Hilfe-Hinweise je Schritt einblendbar; 0.4/0.5 optional als geführte Demo vorab.
-- **Stärker:** SAN-Ergänzung (0.6), zweites nicht gesperrtes Zertifikat zum Vergleich des Sperrstatus, optional zweistufige Kette mit zweiter Sub-CA.
+- **Stärker:** zweiter Name im SAN (0.6), zweites nicht gesperrtes Zertifikat zum Vergleich (0.7).
 
 ### Anbindung ans Spiel
 Die Schritte 0.1–0.7 bauen eine **Übungskette** (Übungs-Root → Übungs-Sub-CA → Server-Zertifikat). Sie dient nur dem Verständnis und wird im Spiel nicht benutzt. Im Spiel arbeitet die Firma mit der **Firmen-CA aus Schritt 0.8**, die von der TrustNet Root des Spiels signiert ist.
 
-Schritt 0.8 ist immer offen, auch wenn frühere Schritte noch fehlen ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §1). Die Schritte 0.1–0.7 schalten einander der Reihe nach frei. Die Werkbank-Stationen A und B sind immer offen und schalten nichts frei; im Ablauf stehen sie nach 0.5 und nach 0.6, weil sie dort an die eben erzeugten Zertifikate anknüpfen.
+Schritt 0.8 ist immer offen, auch wenn frühere Schritte noch fehlen ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §1). Die Schritte 0.1–0.7 schalten einander der Reihe nach frei. Schritt 0.1 hat keinen Prüfpunkt; die Firma bestätigt ihn mit „Erledigt“. Ein bestandener Schritt lässt sich neu einreichen, zum Beispiel nach Verlust der XCA-Datenbank; nimmt das Spiel eine andere Datei an, sind die Schritte danach (außer 0.8) wieder offen. Die Werkbank-Stationen A und B sind immer offen und schalten nichts frei; im Ablauf stehen sie nach 0.5 und nach 0.6, weil sie dort an die eben erzeugten Zertifikate anknüpfen.
 
 Die Stationen bereiten Runde 1 unmittelbar vor: Dort prüfen die Lernenden an der Pforte jede Signatur mit denselben Handgriffen ([`../spiel/Spielregeln.md`](../spiel/Spielregeln.md) §13.3), und die Angriffe K1 (selbstsigniert) und K3 (gefälschter Aussteller) sind genau die Fälle aus WB5 und WB1.
 

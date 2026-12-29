@@ -90,10 +90,7 @@ class _Screen extends StatelessWidget {
     GameState.lobby => _Lobby(view: view),
     GameState.ready => _Ready(view: view),
     GameState.round => _Round(feed: feed, view: view),
-    GameState.tutorial => const _Notice(
-      title: ProjectionTexts.tutorialTitle,
-      text: ProjectionTexts.tutorialText,
-    ),
+    GameState.tutorial => _Tutorial(view: view),
     GameState.settlement => switch (view.settlement) {
       final settlement? => ProjectedSettlementView(
         key: ValueKey(view.game.round?.number),
@@ -149,9 +146,37 @@ class _Lobby extends StatelessWidget {
               child: _QrCode(address: view.gameAddress),
             ),
             Expanded(
-              child: _Companies(companies: view.companies, showStatus: false),
+              child: _Companies(
+                companies: view.companies,
+                entry: (company) => _Line(company.name),
+              ),
             ),
           ],
+        ),
+      ),
+    ],
+  );
+}
+
+/// How far each company has got: steps and stations passed, without times.
+class _Tutorial extends StatelessWidget {
+  const _Tutorial({required this.view});
+
+  final ProjectionView view;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Companies(
+        title: ProjectionTexts.tutorialTitle,
+        companies: view.companies,
+        entry: (company) => SegmentBar(
+          label: company.name,
+          value: company.tutorialPassed,
+          max: tutorialLength,
+          compact: true,
+          progress: true,
         ),
       ),
     ],
@@ -183,16 +208,21 @@ class _QrCode extends StatelessWidget {
 
 /// Up to 16 companies, in two columns from the ninth on.
 class _Companies extends StatelessWidget {
-  const _Companies({required this.companies, required this.showStatus});
+  const _Companies({
+    required this.companies,
+    required this.entry,
+    this.title = ProjectionTexts.companies,
+  });
 
   static const _perColumn = 8;
 
   final List<CompanySummary> companies;
-  final bool showStatus;
+  final Widget Function(CompanySummary company) entry;
+  final String title;
 
   @override
   Widget build(BuildContext context) => AppWindow(
-    title: ProjectionTexts.companies,
+    title: title,
     child: companies.isEmpty
         ? const Text(ProjectionTexts.noCompanies)
         : CopyableArea(
@@ -200,15 +230,9 @@ class _Companies extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 16,
               children: [
-                _Column(
-                  companies: companies.take(_perColumn),
-                  showStatus: showStatus,
-                ),
+                _Column(companies.take(_perColumn).map(entry)),
                 if (companies.length > _perColumn)
-                  _Column(
-                    companies: companies.skip(_perColumn),
-                    showStatus: showStatus,
-                  ),
+                  _Column(companies.skip(_perColumn).map(entry)),
               ],
             ),
           ),
@@ -216,21 +240,15 @@ class _Companies extends StatelessWidget {
 }
 
 class _Column extends StatelessWidget {
-  const _Column({required this.companies, required this.showStatus});
+  const _Column(this.entries);
 
-  final Iterable<CompanySummary> companies;
-  final bool showStatus;
+  final Iterable<Widget> entries;
 
   @override
   Widget build(BuildContext context) => Expanded(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final company in companies) ...[
-          _Line(company.name, bold: showStatus),
-          if (showStatus) _Line(operationalStatus(company.operational)),
-        ],
-      ],
+      children: [...entries],
     ),
   );
 }
@@ -269,7 +287,16 @@ class _Ready extends StatelessWidget {
           textAlign: TextAlign.center,
           style: AppText.of(context).heading.copyWith(color: Palette.edgeLight),
         ),
-        _Companies(companies: view.companies, showStatus: true),
+        _Companies(
+          companies: view.companies,
+          entry: (company) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Line(company.name, bold: true),
+              _Line(operationalStatus(company.operational)),
+            ],
+          ),
+        ),
       ],
     );
   }

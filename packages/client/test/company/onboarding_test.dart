@@ -34,6 +34,8 @@ void main() {
   }) async {
     setWindow(app.tester, const Size(1000, 2400));
     app.server.game = status(state);
+    // Step 0.8 is then the first one open in the tutorial.
+    app.server.tutorialDone[name] = TutorialStep.values.sublist(0, 7);
     await app.open('/');
     await app.enter('Firmenname', name);
     await app.submit();

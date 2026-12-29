@@ -122,7 +122,7 @@ void main() {
     expect(view.onboarding.submissionPossible, isFalse);
     expect(view.onboarding.issued, isNull);
     expect((await server.projection()).companies, const [
-      CompanySummary(name: 'NordCert', operational: true),
+      CompanySummary(name: 'NordCert', operational: true, tutorialPassed: 1),
     ]);
   });
 

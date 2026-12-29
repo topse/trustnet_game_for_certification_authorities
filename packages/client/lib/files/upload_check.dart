@@ -43,6 +43,18 @@ bool isDerCsr(List<int> bytes) {
   return _Element.at(bytes, info.content)?.tag == _integer;
 }
 
+/// A public key as XCA exports it: SEQUENCE { SEQUENCE algorithm, BIT STRING }
+/// and nothing after it. An encrypted private key ends with an OCTET STRING.
+bool isDerPublicKey(List<int> bytes) {
+  final key = _Element.at(bytes, 0);
+  if (key == null || key.tag != _sequence) return false;
+  if (key.end != bytes.length) return false;
+  final algorithm = _Element.at(bytes, key.content);
+  if (algorithm == null || algorithm.tag != _sequence) return false;
+  final value = _Element.at(bytes, algorithm.end);
+  return value?.tag == _bitString && value?.end == bytes.length;
+}
+
 /// Anything signed, as a certificate is: SEQUENCE { SEQUENCE, SEQUENCE
 /// algorithm, BIT STRING signature } and nothing after it. No form of private
 /// key looks like that.

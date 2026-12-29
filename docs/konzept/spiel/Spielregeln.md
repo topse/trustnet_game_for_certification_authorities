@@ -39,7 +39,7 @@ stateDiagram-v2
 
 **Die Betriebsaufnahme hängt nicht an den übrigen Tutorialschritten.** Die Schritte 0.1 bis 0.7 des Tutorials schalten einander der Reihe nach frei. Schritt 0.8 (Betriebsaufnahme) ist dagegen immer offen, auch wenn frühere Schritte fehlen. Eine Firma ohne Betriebsaufnahme sieht den Betriebsaufnahme-Schritt in **jedem** Zustand ab „Tutorial" (auch in „Bereit" und in der Abrechnung) und kann ihn dort erledigen; ein neues Gerät sieht in jedem Zustand zuerst den Beitritt. So kann eine Firma, die im Tutorial zurückliegt, trotzdem am Spiel teilnehmen.
 
-**Die Werkbank-Stationen A und B** (§13.4) sind ebenfalls immer offen und keine Voraussetzung für einen anderen Schritt. Sie bleiben auch nach dem Tutorial erreichbar: im Zustand „Bereit" und in der Abrechnung, nicht während einer laufenden Runde.
+**Die Werkbank-Stationen A und B** (§13.4) sind ebenfalls immer offen und keine Voraussetzung für einen anderen Schritt. Sie bleiben auch nach dem Tutorial erreichbar: im Zustand „Bereit" und in der Abrechnung, nicht während einer laufenden Runde. Dasselbe gilt für das Einreichen der Schritte 0.1 bis 0.7: So lässt sich Schritt 0.7 vor Runde 4 nachholen.
 
 **Spät beitretende Firmen** sind erlaubt. Sie beginnen mit 0 Punkten.
 
@@ -338,7 +338,7 @@ Jeder Vorgang hat bis zu drei Hinweisstufen (Texte im [`Katalog.md`](Katalog.md)
 
 ### 6.5 Werkbank-Stationen
 
-Durchläuft eine Firma eine Werkbank-Station des Tutorials (§13.4), ohne bei einer Entscheidung danebenzugreifen, erhält sie die Punkte „Werkbank-Station ohne Fehlgriff" (Game Design §8.2). Das gilt je Station einmal je Firma und nur für den **ersten** Durchlauf; wer eine Station wiederholt, erhält nichts mehr. Die Punkte werden sofort gebucht und sind sofort sichtbar, weil das Tutorial außerhalb der Runden liegt. Die Punkte gibt es auch, wenn die Firma die Station erst später zum ersten Mal durchläuft (§1).
+Durchläuft eine Firma eine Werkbank-Station des Tutorials (§13.4), ohne bei einer Entscheidung danebenzugreifen, erhält sie die Punkte „Werkbank-Station ohne Fehlgriff" (Game Design §8.2). Das gilt je Station einmal je Firma und nur für den **ersten** Durchlauf; wer eine Station wiederholt, erhält nichts mehr. Bricht eine Firma ab und beginnt von vorn, zählt der erste beendete Durchlauf; ein Fehlgriff aus einem abgebrochenen Durchlauf zählt mit. Die Punkte werden sofort gebucht und sind sofort sichtbar, weil das Tutorial außerhalb der Runden liegt. Die Punkte gibt es auch, wenn die Firma die Station erst später zum ersten Mal durchläuft (§1).
 
 Für die Handgriffe an der Werkbank während einer Runde (§13.3) gibt es keine Punkte.
 
@@ -559,6 +559,7 @@ Es gibt zwei Stationen: **A „Signieren von Hand"** und **B „Prüfen von Hand
 - **Daten:** Station A benutzt das Sub-CA-Zertifikat, das die Firma im Tutorialschritt 0.5 eingereicht hat (Prüfpunkt P4), zusammen mit ihrem Übungs-Root (P2). Station B benutzt das Server-Zertifikat aus Schritt 0.6 (P5) mit Sub-CA und Übungs-Root. Fehlt der Firma eines davon, benutzt die Station die **Beispielkette** des Koordinators: `Beispiel-Root` → `Beispiel-CA` → `www.beispiel.test`. Der Koordinator erzeugt sie beim ersten Serverstart nach den Regeln aus §2; sie steht nicht im Verzeichnis und kommt im Spiel nicht vor.
 - **Ablauf:** Eine Station besteht aus Schritten. Ein Schritt ist entweder ein Handgriff (§13.2) oder eine **Entscheidung** mit mehreren Antworten. Bei einer falschen Antwort zeigt die Station sofort die zugehörige Erklärung; der Lernende wählt erneut. Die Station ist bestanden, wenn alle Schritte erledigt sind.
 - **Offen:** Die Stationen sind immer offen (§1) und beliebig oft wiederholbar.
+- **Gemeinsamer Stand:** Alle Geräte einer Firma sehen denselben Durchlauf. Er benutzt bis zum Ende die Zertifikate, mit denen er begonnen hat.
 - **Wertung:** §6.5.
 - **Manipulationsversuch** (Station B): Die Werkbank ändert auf Knopfdruck ein Feld im Inhalt (Basiseinschränkung „CA: Nein" wird zu „CA: Ja"). Der Lernende berechnet die Prüfsumme neu und sieht, dass sie nicht mehr zur Signatur passt. Der Server bildet dazu den veränderten Inhalt und dessen Prüfsumme; das veränderte Zertifikat wird nirgends gespeichert.
 

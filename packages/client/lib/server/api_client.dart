@@ -144,6 +144,23 @@ class TrustNetApi {
     token: token,
   );
 
+  Future<TutorialResult> tutorial(
+    String token,
+    TutorialSubmission submission,
+  ) => _post(
+    ApiPaths.tutorial,
+    submission.toJson(),
+    TutorialResultMapper.fromJson,
+    token: token,
+  );
+
+  Future<CompanyView> station(String token, StationRequest request) => _post(
+    ApiPaths.station,
+    request.toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
   Future<SettlementsView> settlements(String token) =>
       _get(ApiPaths.settlements, SettlementsViewMapper.fromJson, token: token);
 

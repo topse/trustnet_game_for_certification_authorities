@@ -249,6 +249,7 @@ PointValues _readPoints(_Section points) {
       defaults.stolenCertificateUsed,
     ),
     expired: loss('expired', defaults.expired),
+    stationWithoutMiss: gain('stationWithoutMiss', defaults.stationWithoutMiss),
   );
   points.rejectUnknownKeys();
   return values;

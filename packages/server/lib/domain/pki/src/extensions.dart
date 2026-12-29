@@ -207,6 +207,23 @@ class CertificateExtensions {
   }
 }
 
+/// The SEQUENCE OF Extension with the [extensions] of a certificate, only that
+/// their basic constraints say "CA: Ja".
+Uint8List extensionsWithCaRight(List<DerValue> extensions) {
+  final caRight = const CertificateExtensions(
+    basicConstraints: BasicConstraints(isCa: true),
+  ).toDer()!;
+  bool isConstraints(DerValue extension) =>
+      extension.reader.next().oid == _basicConstraints;
+  return derSequence([
+    if (!extensions.any(isConstraints)) DerValue.parse(caRight).content,
+    for (final extension in extensions)
+      isConstraints(extension)
+          ? DerValue.parse(caRight).content
+          : extension.encoded,
+  ]);
+}
+
 /// A DNS name is an IA5String; other characters are a programming error.
 Uint8List writeDnsName(String name) => derValue(_dnsTag, ascii.encode(name));
 

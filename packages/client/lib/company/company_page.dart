@@ -29,6 +29,10 @@ import 'revocation_model.dart';
 import 'revocation_page.dart';
 import 'settlement_view.dart';
 import 'settlements_model.dart';
+import 'tutorial/tutorial_list.dart';
+import 'tutorial/tutorial_model.dart';
+import 'tutorial/tutorial_page.dart';
+import 'tutorial/tutorial_texts.dart';
 import 'xca_language.dart';
 
 /// The pupils' view under `/`.
@@ -61,6 +65,11 @@ class CompanyPage extends WatchingWidget {
       dispose: (publication) => publication.dispose(),
     );
     void publish() => openRevocationPage(context, publication, xca);
+    final tutorial = createOnce(
+      () => TutorialModel(model),
+      dispose: (tutorial) => tutorial.dispose(),
+    );
+    void openTutorial() => openTutorialPage(context, tutorial, xca);
     final data = model.feed.data;
     final company = data?.company;
     final openCase = desk.openCase;
@@ -77,7 +86,51 @@ class CompanyPage extends WatchingWidget {
         model: model,
         company: company,
         onPublish: publish,
+        onTutorial: openTutorial,
       );
+    }
+    if (company != null &&
+        !model.welcome &&
+        company.game.state == GameState.tutorial) {
+      if (company.tutorial case final view?) {
+        return TopAlignedPage(
+          header: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              if (model.feed.connectionLost) const ConnectionLost(),
+              _Header(
+                model: model,
+                company: company,
+                onPublish: publish,
+                onTutorial: openTutorial,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 16,
+            children: [
+              if (model.codeShown) ...[
+                _JoinCode(company: company),
+                _LeaveCompany(model: model),
+              ],
+              if (model.operationalNotice) _OperationalNotice(model: model),
+              TutorialList(
+                model: tutorial,
+                company: company,
+                tutorial: view,
+                xca: xca,
+                children: [
+                  if (data!.options.xcaAvailable) const _DownloadXca(),
+                ],
+              ),
+            ],
+          ),
+        );
+      }
     }
     // The desk starts at the top, so that nothing moves as cases come and go.
     if (company != null &&
@@ -101,7 +154,12 @@ class CompanyPage extends WatchingWidget {
             spacing: 12,
             children: [
               if (model.feed.connectionLost) const ConnectionLost(),
-              _Header(model: model, company: company, onPublish: publish),
+              _Header(
+                model: model,
+                company: company,
+                onPublish: publish,
+                onTutorial: openTutorial,
+              ),
               if (desk.alert case final notice?)
                 NoticeAlert(desk: desk, notice: notice),
               if (openCase != null &&
@@ -145,6 +203,8 @@ class CompanyPage extends WatchingWidget {
                 desk: desk,
                 settlements: settlements,
                 onPublish: publish,
+                tutorial: tutorial,
+                onTutorial: openTutorial,
               )
           else
             _Joining(model: model, options: data.options),
@@ -264,10 +324,14 @@ class _Game extends StatelessWidget {
     required this.desk,
     required this.settlements,
     required this.onPublish,
+    required this.tutorial,
+    required this.onTutorial,
   });
 
   final DeskModel desk;
   final VoidCallback onPublish;
+  final TutorialModel tutorial;
+  final VoidCallback onTutorial;
 
   final CompanyModel model;
   final CompanyView company;
@@ -305,7 +369,12 @@ class _Game extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        _Header(model: model, company: company, onPublish: onPublish),
+        _Header(
+          model: model,
+          company: company,
+          onPublish: onPublish,
+          onTutorial: onTutorial,
+        ),
         if (model.codeShown) ...[
           _JoinCode(company: company),
           _LeaveCompany(model: model),
@@ -341,6 +410,7 @@ class _Game extends StatelessWidget {
             model: model,
             company: company,
             xca: xca,
+            onboarding: tutorial.onboarding,
             children: [
               if (downloadXca) const Wrap(children: [_DownloadXca()]),
             ],
@@ -375,11 +445,13 @@ class _BriefingScreen extends StatelessWidget {
     required this.model,
     required this.company,
     required this.onPublish,
+    required this.onTutorial,
   });
 
   final CompanyModel model;
   final CompanyView company;
   final VoidCallback onPublish;
+  final VoidCallback onTutorial;
 
   @override
   Widget build(BuildContext context) => TopAlignedPage(
@@ -389,7 +461,12 @@ class _BriefingScreen extends StatelessWidget {
       spacing: 12,
       children: [
         if (model.feed.connectionLost) const ConnectionLost(),
-        _Header(model: model, company: company, onPublish: onPublish),
+        _Header(
+          model: model,
+          company: company,
+          onPublish: onPublish,
+          onTutorial: onTutorial,
+        ),
       ],
     ),
     child: Column(
@@ -701,11 +778,13 @@ class _Header extends WatchingWidget {
     required this.model,
     required this.company,
     required this.onPublish,
+    required this.onTutorial,
   });
 
   final CompanyModel model;
   final CompanyView company;
   final VoidCallback onPublish;
+  final VoidCallback onTutorial;
 
   @override
   Widget build(BuildContext context) {
@@ -745,6 +824,13 @@ class _Header extends WatchingWidget {
                   builder: (context) => BriefingsPage(company: model),
                 ),
               ),
+            ),
+          if (company.tutorial != null &&
+              company.game.state != GameState.tutorial)
+            AppButton.secondary(
+              label: TutorialTexts.open,
+              icon: Icons.school,
+              onPressed: onTutorial,
             ),
           if (company.canPublishRevocationList)
             AppButton.secondary(

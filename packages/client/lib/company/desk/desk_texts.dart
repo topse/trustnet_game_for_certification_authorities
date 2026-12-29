@@ -324,6 +324,14 @@ abstract final class DeskTexts {
   static const content = 'Inhalt';
   static const signature = 'Signatur';
   static const allFields = 'Alle Felder';
+
+  /// While the content on the workbench is tampered with.
+  static const allGenuineFields = 'Alle Felder des echten Zertifikats';
+  static const changed = 'verändert';
+  static const fromRequest = 'aus dem Antrag übernommen';
+  static const fromIssuer = 'vom Aussteller hinzugefügt';
+  static const publicKeyId = 'Öffentlicher Schlüssel (Kennung)';
+  static const validity = 'Gültig von / bis';
   static const subject = 'Inhaber';
   static const issuerField = 'Aussteller';
   static const serialNumber = 'Seriennummer';

@@ -36,6 +36,9 @@ void main() {
       'other_root',
       'openssl',
       'attacker',
+      'customer',
+      'ca',
+      'root',
     ][keysMade++],
   );
 
@@ -68,6 +71,9 @@ void main() {
       ...authorities.neighbours.values,
       authorities.foreignRoot,
       authorities.foreignCa,
+      authorities.sampleChain.root,
+      authorities.sampleChain.ca,
+      authorities.sampleChain.server,
     ]) ...[authority.certificate.encoded, authority.key.encoded],
   ];
 
@@ -75,7 +81,7 @@ void main() {
     final first = await open();
     final second = await open();
 
-    expect(keysMade, 6);
+    expect(keysMade, 9);
     expect(contents(second), contents(first));
     expect(first.neighbours.keys, ['alpentrust', 'hansesign', 'rheincert']);
     expect(
@@ -134,6 +140,36 @@ void main() {
     expect(contents(await open()), contents(migrated));
   });
 
+  test('the sample chain leads from Beispiel-Root to the server', () async {
+    final (:root, :ca, :server) = (await open()).sampleChain;
+
+    expect(
+      [
+        for (final link in [root, ca, server])
+          ('${link.certificate.issuer}', '${link.certificate.subject}'),
+      ],
+      [
+        ('CN=Beispiel-Root', 'CN=Beispiel-Root'),
+        ('CN=Beispiel-Root', 'CN=Beispiel-CA'),
+        ('CN=Beispiel-CA', 'CN=www.beispiel.test'),
+      ],
+    );
+    expect(verifySignature(ca.certificate, root.key.publicKey), isTrue);
+    expect(verifySignature(server.certificate, ca.key.publicKey), isTrue);
+  });
+
+  test('a file without a sample chain keeps its own and gets one', () async {
+    final first = await open();
+    await tamper("DELETE FROM authorities WHERE id LIKE 'sample%'");
+    keysMade = 6;
+
+    final migrated = await open();
+
+    expect(keysMade, 9);
+    expect(contents(migrated).take(12), contents(first).take(12));
+    expect(contents(await open()), contents(migrated));
+  });
+
   test('an expiring neighbour certificate is replaced for good', () async {
     final first = await open();
     final later = DateTime.utc(2028, 6);
@@ -146,8 +182,12 @@ void main() {
     expect(after.certificate.notAfter, DateTime.utc(2030, 6));
     expect(after.certificate.publicKey, before.certificate.publicKey);
     expect(renewed.foreignCa.certificate.notAfter, DateTime.utc(2030, 6));
+    expect(
+      renewed.sampleChain.server.certificate.notAfter,
+      DateTime.utc(2030, 6),
+    );
     expect(contents(again), contents(renewed));
-    expect(keysMade, 6);
+    expect(keysMade, 9);
   });
 
   for (final (name, content) in [
@@ -169,7 +209,7 @@ void main() {
 
     await open();
 
-    expect(keysMade, 6);
+    expect(keysMade, 9);
   });
 
   test('a first start that was interrupted is completed', () async {
@@ -179,7 +219,7 @@ void main() {
 
     final completed = await open();
 
-    expect(keysMade, 6);
+    expect(keysMade, 9);
     expect(contents(await open()), contents(completed));
   });
 
@@ -191,7 +231,7 @@ void main() {
 
     await open();
 
-    expect(keysMade, 6);
+    expect(keysMade, 9);
   });
 
   test('two starts at once agree on one Root', () async {
@@ -213,8 +253,28 @@ void main() {
     }
 
     final [first, second] = await Future.wait([
-      start(['root', 'other_ca', 'second', 'other_root', 'openssl', 'ca']),
-      start(['ca', 'attacker', 'customer', 'openssl', 'root', 'second']),
+      start([
+        'root',
+        'other_ca',
+        'second',
+        'other_root',
+        'openssl',
+        'ca',
+        'attacker',
+        'customer',
+        'second',
+      ]),
+      start([
+        'ca',
+        'attacker',
+        'customer',
+        'openssl',
+        'root',
+        'second',
+        'other_ca',
+        'other_root',
+        'customer',
+      ]),
     ]);
 
     expect(contents(second), contents(first));
@@ -240,6 +300,10 @@ void main() {
       "DELETE FROM authorities WHERE id = 'foreign_ca'",
     ),
     (
+      'a part of the sample chain is missing',
+      "DELETE FROM authorities WHERE id = 'sample_ca'",
+    ),
+    (
       'a certificate is unreadable',
       "UPDATE authorities SET certificate = x'00'",
     ),
@@ -258,7 +322,7 @@ void main() {
       await tamper(statement);
 
       await expectLater(open(), unusable(damaged: true));
-      expect(keysMade, 6);
+      expect(keysMade, 9);
     });
   }
 

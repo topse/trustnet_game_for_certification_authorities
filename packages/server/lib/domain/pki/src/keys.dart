@@ -74,6 +74,8 @@ class PublicKey {
   Uint8List get keyIdentifier =>
       sha1(DerValue.parse(info).children[1].bitStringBytes);
 
+  String toPem() => encodePem('PUBLIC KEY', info);
+
   @override
   bool operator ==(Object other) =>
       other is PublicKey &&
@@ -84,6 +86,11 @@ class PublicKey {
   @override
   int get hashCode => isRsa ? Object.hash(modulus, exponent) : info.length;
 }
+
+/// Reads a PEM or DER file holding exactly one public key.
+PublicKey readPublicKey(List<int> input) => PublicKey.fromDer(
+  DerValue.parse(singleObject(input, const {'PUBLIC KEY'})),
+);
 
 /// An RSA private key.
 class PrivateKey {

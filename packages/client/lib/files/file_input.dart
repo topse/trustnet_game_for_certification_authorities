@@ -18,7 +18,11 @@ class FileInput extends StatefulWidget {
     required this.busy,
     required this.error,
     required this.onFile,
+    this.chooseFocus,
   });
+
+  /// On the button that opens the file dialog.
+  final FocusNode? chooseFocus;
 
   /// The text field's content; the caller keeps it.
   final TextEditingController pasted;
@@ -98,6 +102,7 @@ class _FileInputState extends State<FileInput> {
           children: [
             AppButton(
               label: FileTexts.choose,
+              focusNode: widget.chooseFocus,
               onPressed: widget.busy ? null : _choose,
             ),
           ],

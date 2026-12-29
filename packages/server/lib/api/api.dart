@@ -56,6 +56,23 @@ Handler trustnetHandler({
         service.confirmCaImport(_token(request), body.fingerprint).toJson(),
       );
     })
+    ..post(ApiPaths.tutorial, (Request request) async {
+      final (:step, :file) = await _read(request, (json) {
+        final body = TutorialSubmissionMapper.fromJson(json);
+        final content = body.content;
+        return (
+          step: body.step,
+          file: content == null ? null : base64.decode(content),
+        );
+      });
+      return _json(
+        service.submitTutorialStep(_token(request), step, file).toJson(),
+      );
+    })
+    ..post(ApiPaths.station, (Request request) async {
+      final body = await _read(request, StationRequestMapper.fromJson);
+      return _json(service.useStation(_token(request), body).toJson());
+    })
     ..post(ApiPaths.issueCertificate, (Request request) async {
       final (:caseId, :file) = await _read(request, (json) {
         final body = IssueCertificateRequestMapper.fromJson(json);

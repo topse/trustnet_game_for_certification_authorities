@@ -183,13 +183,14 @@ OwnCertificates _ownCertificates(PlayedRound round, Company company) {
   return OwnCertificates(trusted: trusted, rejected: rejected);
 }
 
-List<RankedCompany> rankingView(Scorebook scores) {
+/// The [standings] next to the ranks after the round before the last one.
+List<RankedCompany> rankingView(Scorebook scores, List<Standing> standings) {
   final before = {
     for (final standing in scores.previousRanking)
       standing.company: standing.rank,
   };
   return [
-    for (final standing in scores.ranking())
+    for (final standing in standings)
       RankedCompany(
         rank: standing.rank,
         name: standing.company.name,
@@ -206,7 +207,7 @@ FinalStandings? finalStandings(Game game) =>
     : FinalStandings(
         result: game.scores.classResult,
         trust: rounded(game.scores.trust.now),
-        ranking: rankingView(game.scores),
+        ranking: rankingView(game.scores, game.scores.ranking()),
       );
 
 /// What the projection shows of the settlement. Anyone can read it, so nothing
@@ -248,7 +249,11 @@ ProjectedSettlement? projectedSettlement(Game game) {
             },
           )
         : null,
-    ranking: step == SettlementStep.ranking ? rankingView(game.scores) : null,
+    // As the round left it, like the settlement of each company: stations may
+    // bring points meanwhile.
+    ranking: step == SettlementStep.ranking
+        ? rankingView(game.scores, round.ranking)
+        : null,
     outlook: step == SettlementStep.outlook ? briefings[round.number] : null,
   );
 }

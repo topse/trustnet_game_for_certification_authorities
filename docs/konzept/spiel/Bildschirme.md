@@ -396,7 +396,7 @@ Text steht nur in diesen Paarungen: Tinte auf Fläche oder Papier; Kante hell au
 | **Stempel** | schräg gesetzter Rahmen mit Wort in Großbuchstaben: „AUSGESTELLT", „ABGELEHNT", „VERTRAUT", „ABGEWIESEN" – nach dem Urteil auf der Karte des Vorgangs und in der Abrechnung; dort zusätzlich „RICHTIG" in Grün oder „FALSCH" in Rot | Urteile |
 | **Fernschreiben** | schmaler Papierstreifen mit Festbreitenschrift, Kopfzeile „+++ EILMELDUNG +++" | Eilmeldung, Benachrichtigungen |
 | **Dienstanweisung** | Papierbogen mit Kopf „DIENSTANWEISUNG NR. <n>" und Linie darunter | Rundenbeginn |
-| **Segmentbalken** | Balken aus 20 Kästchen; gefüllt in Grün, ab 40 % abwärts in Bernstein, ab 20 % in Rot, mit Zahl daneben | Netzvertrauen, Tutorial-Fortschritt |
+| **Segmentbalken** | Balken aus 20 Kästchen; gefüllt in Grün, ab 40 % abwärts in Bernstein, ab 20 % in Rot, mit Zahl daneben; bei Fortschritt immer Grün | Netzvertrauen, Fortschritt im Tutorial und in einer Werkbank-Station |
 | **Zähler** | Restzeit und Fristen als `MM:SS` in Festbreitenschrift | Kopfzeile, Karten, Projektion |
 | **Bildschirm** | dunkles Feld mit Leuchtgrün | Werte der Werkbank; Projektion während der Runde |
 | **Bestenliste** | Tabelle mit Rang, Firma, Punkten, Pfeil für die Veränderung | Rangliste |

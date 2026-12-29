@@ -142,7 +142,13 @@ void main() {
       ProjectionViewMapper.fromJson(body),
       ProjectionView(
         gameAddress: addresses.first,
-        companies: const [CompanySummary(name: 'NordCert', operational: false)],
+        companies: const [
+          CompanySummary(
+            name: 'NordCert',
+            operational: false,
+            tutorialPassed: 0,
+          ),
+        ],
         game: const GameStatus(state: GameState.lobby),
         trust: 100,
         handledCases: 0,

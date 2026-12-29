@@ -4,6 +4,7 @@ import 'desk.dart';
 import 'duration_mapper.dart';
 import 'game_status.dart';
 import 'projection.dart';
+import 'tutorial.dart';
 
 part 'console.mapper.dart';
 
@@ -194,6 +195,8 @@ class ConsoleCompany with ConsoleCompanyMappable {
     required this.joinCode,
     required this.deviceCount,
     required this.operational,
+    required this.tutorialPassed,
+    required this.tutorialStep,
     required this.onboardingResettable,
     required this.counter,
     required this.gate,
@@ -213,6 +216,12 @@ class ConsoleCompany with ConsoleCompanyMappable {
   /// How many devices are signed in.
   final int deviceCount;
   final bool operational;
+
+  /// How many steps and stations are passed, of [tutorialLength].
+  final int tutorialPassed;
+
+  /// The first step not passed yet; null once all are.
+  final TutorialStep? tutorialStep;
 
   /// Whether the company has a CA certificate it could replace, and no round is
   /// running.

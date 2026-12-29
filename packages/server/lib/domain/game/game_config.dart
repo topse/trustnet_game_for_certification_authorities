@@ -151,6 +151,7 @@ class PointValues {
     this.revokedLate = 5,
     this.stolenCertificateUsed = -10,
     this.expired = -5,
+    this.stationWithoutMiss = 5,
   });
 
   final int issuedCorrectly;
@@ -176,6 +177,9 @@ class PointValues {
   /// revoked.
   final int stolenCertificateUsed;
   final int expired;
+
+  /// Getting through a workbench station without ever giving a wrong answer.
+  final int stationWithoutMiss;
 }
 
 /// The network's trust and what it loses (Game_Design §8.1, Spielregeln §9).

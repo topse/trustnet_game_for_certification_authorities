@@ -5,7 +5,9 @@ void main() {
   test('a view during a round survives the way to the client', () {
     const view = ProjectionView(
       gameAddress: 'http://192.168.1.20:4211',
-      companies: [CompanySummary(name: 'NordCert', operational: false)],
+      companies: [
+        CompanySummary(name: 'NordCert', operational: false, tutorialPassed: 3),
+      ],
       game: GameStatus(
         state: GameState.round,
         round: RoundStatus(

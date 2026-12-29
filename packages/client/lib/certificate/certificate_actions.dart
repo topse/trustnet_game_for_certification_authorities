@@ -63,12 +63,14 @@ Future<void> showCertificate(
   CertificateDetails certificate,
   CompanyModel company, {
   Set<CertificateField> highlighted = const {},
+  bool Function(CompanyModel company)? gone,
 }) => showDialog<void>(
   context: context,
   builder: (context) => _CertificateDialog(
     certificate: certificate,
     company: company,
     highlighted: highlighted,
+    gone: gone,
   ),
 );
 
@@ -77,8 +79,11 @@ class _CertificateDialog extends WatchingWidget {
     required this.certificate,
     required this.company,
     required this.highlighted,
+    required this.gone,
   });
 
+  /// The window also goes when what it was opened from does.
+  final bool Function(CompanyModel company)? gone;
   final Set<CertificateField> highlighted;
 
   final CertificateDetails certificate;
@@ -86,7 +91,10 @@ class _CertificateDialog extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
-    closeRouteWhen(company, (company) => !company.joined);
+    closeRouteWhen(
+      company,
+      (company) => !company.joined || (gone?.call(company) ?? false),
+    );
     return AppDialog(
       title: CertificateTexts.title,
       maxWidth: 640,

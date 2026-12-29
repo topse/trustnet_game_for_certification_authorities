@@ -47,6 +47,8 @@ void main() {
             joinCode: company.view.joinCode,
             deviceCount: 1,
             operational: false,
+            tutorialPassed: 0,
+            tutorialStep: TutorialStep.database,
             onboardingResettable: false,
             counter: const CounterRecord(
               open: 0,

@@ -736,6 +736,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = ConsoleCompanyMapper._());
       MapperContainer.globals.useAll([DurationMapper()]);
+      TutorialStepMapper.ensureInitialized();
       CounterRecordMapper.ensureInitialized();
       GateRecordMapper.ensureInitialized();
       DeskTallyMapper.ensureInitialized();
@@ -765,6 +766,16 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
   static const Field<ConsoleCompany, bool> _f$operational = Field(
     'operational',
     _$operational,
+  );
+  static int _$tutorialPassed(ConsoleCompany v) => v.tutorialPassed;
+  static const Field<ConsoleCompany, int> _f$tutorialPassed = Field(
+    'tutorialPassed',
+    _$tutorialPassed,
+  );
+  static TutorialStep? _$tutorialStep(ConsoleCompany v) => v.tutorialStep;
+  static const Field<ConsoleCompany, TutorialStep> _f$tutorialStep = Field(
+    'tutorialStep',
+    _$tutorialStep,
   );
   static bool _$onboardingResettable(ConsoleCompany v) =>
       v.onboardingResettable;
@@ -812,6 +823,8 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     #joinCode: _f$joinCode,
     #deviceCount: _f$deviceCount,
     #operational: _f$operational,
+    #tutorialPassed: _f$tutorialPassed,
+    #tutorialStep: _f$tutorialStep,
     #onboardingResettable: _f$onboardingResettable,
     #counter: _f$counter,
     #gate: _f$gate,
@@ -829,6 +842,8 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       joinCode: data.dec(_f$joinCode),
       deviceCount: data.dec(_f$deviceCount),
       operational: data.dec(_f$operational),
+      tutorialPassed: data.dec(_f$tutorialPassed),
+      tutorialStep: data.dec(_f$tutorialStep),
       onboardingResettable: data.dec(_f$onboardingResettable),
       counter: data.dec(_f$counter),
       gate: data.dec(_f$gate),
@@ -913,6 +928,8 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     String? joinCode,
     int? deviceCount,
     bool? operational,
+    int? tutorialPassed,
+    TutorialStep? tutorialStep,
     bool? onboardingResettable,
     CounterRecord? counter,
     GateRecord? gate,
@@ -957,6 +974,8 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     String? joinCode,
     int? deviceCount,
     bool? operational,
+    int? tutorialPassed,
+    Object? tutorialStep = $none,
     bool? onboardingResettable,
     CounterRecord? counter,
     GateRecord? gate,
@@ -972,6 +991,8 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       if (joinCode != null) #joinCode: joinCode,
       if (deviceCount != null) #deviceCount: deviceCount,
       if (operational != null) #operational: operational,
+      if (tutorialPassed != null) #tutorialPassed: tutorialPassed,
+      if (tutorialStep != $none) #tutorialStep: tutorialStep,
       if (onboardingResettable != null)
         #onboardingResettable: onboardingResettable,
       if (counter != null) #counter: counter,
@@ -990,6 +1011,8 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     joinCode: data.get(#joinCode, or: $value.joinCode),
     deviceCount: data.get(#deviceCount, or: $value.deviceCount),
     operational: data.get(#operational, or: $value.operational),
+    tutorialPassed: data.get(#tutorialPassed, or: $value.tutorialPassed),
+    tutorialStep: data.get(#tutorialStep, or: $value.tutorialStep),
     onboardingResettable: data.get(
       #onboardingResettable,
       or: $value.onboardingResettable,

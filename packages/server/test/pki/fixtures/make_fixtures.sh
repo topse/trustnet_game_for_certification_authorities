@@ -66,6 +66,10 @@ openssl x509 -req -in "$tmp/leaf.csr" -CA ca.pem -CAkey key_ca.pem -sha256 -days
 openssl x509 -in leaf_sha256.pem -noout -text > "$tmp/text"
 cat "$tmp/text" leaf_sha256.pem > leaf_with_text.pem
 
+# The Root once more, signed by itself with another method.
+openssl req -x509 -new -config "$tmp/ext.cnf" -extensions root -key key_root.pem -sha512 \
+  -not_before 20261229000000Z -not_after 20361226000000Z -subj "/CN=TrustNet Root/O=TrustNet" -out root_sha512.pem
+
 # A validity beyond 2049 is written as GeneralizedTime.
 openssl req -x509 -new -config "$tmp/ext.cnf" -extensions root -key key_root.pem -sha256 \
   -not_before 20260101000000Z -not_after 20600101000000Z -subj "/CN=Long Lived" -out generalized_time.pem

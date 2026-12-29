@@ -55,6 +55,50 @@ void main() {
     }
   });
 
+  testApp('in the tutorial shows how far each company is', (app) async {
+    final semantics = app.tester.ensureSemantics();
+    app.server
+      ..game = status(GameState.tutorial)
+      ..addCompany('NordCert', passed: 1)
+      ..addCompany('HanseKey', passed: 10);
+    await open(app);
+
+    expect(find.byType(SegmentBar), findsNWidgets(2));
+    expect(find.bySemanticsLabel('NordCert: 1 von 10'), findsOneWidget);
+    expect(find.bySemanticsLabel('HanseKey: 10 von 10'), findsOneWidget);
+    expect(find.text('10/10'), findsOneWidget);
+    // Little progress is no alarm.
+    for (final bar in app.tester.widgetList<SegmentBar>(
+      find.byType(SegmentBar),
+    )) {
+      expect(bar.fill, Palette.green);
+    }
+    semantics.dispose();
+  });
+
+  testApp('15 companies\' progress is readable at 1280x720', (app) async {
+    const size = Size(1280, 720);
+    final names = [for (var i = 10; i < 25; i++) 'Zertifikate Müller AG $i'];
+    for (final name in names) {
+      app.server.addCompany(name, passed: 10);
+    }
+    app.server.game = status(GameState.tutorial);
+    await open(app, size);
+
+    final screen = Offset.zero & size;
+    for (final text in [
+      ...names.map(find.text),
+      find.text('10/10').last,
+      find.byType(SegmentBar).last,
+    ]) {
+      final rect = app.tester.getRect(text);
+      expect(screen.contains(rect.topLeft), isTrue, reason: '$text');
+      expect(screen.contains(rect.bottomRight), isTrue, reason: '$text');
+      expect(rect.height, greaterThanOrEqualTo(28), reason: 'readable');
+    }
+    expect(find.byType(Scrollable), findsNothing);
+  });
+
   testApp('before a round shows who is ready', (app) async {
     app.server
       ..game = status(GameState.ready)

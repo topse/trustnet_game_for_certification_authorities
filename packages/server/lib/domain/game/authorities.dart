@@ -17,6 +17,13 @@ const _foreignNamespace = 'trustnet.game';
 /// Who signs: a certificate and the key belonging to it.
 typedef Authority = ({Certificate certificate, PrivateKey key});
 
+/// The chain the workbench stations use if a company lacks one of its own
+/// (Spielregeln §13.4), with the keys. It is in no directory and in no case.
+typedef SampleChain = ({Authority root, Authority ca, Authority server});
+
+const _sampleNamespace = 'beispiel.test';
+const _sampleHost = 'www.$_sampleNamespace';
+
 /// The authorities that exist from the first start of the server on and outlast
 /// every game.
 class Authorities {
@@ -25,6 +32,7 @@ class Authorities {
     required this.neighbours,
     required this.foreignRoot,
     required this.foreignCa,
+    required this.sampleChain,
   });
 
   final Authority root;
@@ -35,15 +43,20 @@ class Authorities {
   /// A second Root that nobody trusts, and the CA below it (Katalog K2).
   final Authority foreignRoot;
   final Authority foreignCa;
+
+  final SampleChain sampleChain;
 }
 
 /// Makes the Root, the neighbour companies (one key for each of
-/// [neighbourCompanies]) and the foreign CAs.
+/// [neighbourCompanies]), the foreign CAs and the sample chain.
 Authorities createAuthorities({
   required PrivateKey rootKey,
   required Map<String, PrivateKey> neighbourKeys,
   required PrivateKey foreignRootKey,
   required PrivateKey foreignCaKey,
+  required PrivateKey sampleRootKey,
+  required PrivateKey sampleCaKey,
+  required PrivateKey sampleServerKey,
   required DateTime now,
   required Random random,
 }) {
@@ -77,6 +90,54 @@ Authorities createAuthorities({
           key: neighbourKeys[slug]!,
         ),
     },
+    sampleChain: createSampleChain(
+      rootKey: sampleRootKey,
+      caKey: sampleCaKey,
+      serverKey: sampleServerKey,
+      now: now,
+      random: random,
+    ),
+  );
+}
+
+/// Makes the sample chain, the server certificate like one from XCA.
+SampleChain createSampleChain({
+  required PrivateKey rootKey,
+  required PrivateKey caKey,
+  required PrivateKey serverKey,
+  required DateTime now,
+  required Random random,
+}) {
+  final root = _createRoot(
+    DistinguishedName.of(commonName: 'Beispiel-Root'),
+    rootKey,
+    now: now,
+    random: random,
+  );
+  final ca = _issueCa(
+    subject: DistinguishedName.of(commonName: 'Beispiel-CA'),
+    publicKey: caKey.publicKey,
+    root: root,
+    namespace: _sampleNamespace,
+    now: now,
+    random: random,
+  );
+  return (
+    root: root,
+    ca: (certificate: ca, key: caKey),
+    server: (
+      certificate: buildXcaServerCertificate(
+        subject: DistinguishedName.of(commonName: _sampleHost),
+        publicKey: serverKey.publicKey,
+        issuer: ca.subject,
+        signingKey: caKey,
+        dnsNames: const [_sampleHost],
+        notBefore: ca.notBefore,
+        notAfter: ca.notAfter,
+        random: random,
+      ),
+      key: serverKey,
+    ),
   );
 }
 
@@ -157,8 +218,9 @@ Authority disguisedForeignCa(
   );
 }
 
-/// Issues the certificates of neighbour companies and of the foreign CA anew, with the same keys, if
-/// they expire in less than a year. Returns [authorities] itself otherwise.
+/// Issues the certificates of neighbour companies, of the foreign CA and of the
+/// sample chain anew, with the same keys, if they expire in less than a year.
+/// Returns [authorities] itself otherwise.
 Authorities renewExpiring(
   Authorities authorities, {
   required DateTime now,
@@ -168,7 +230,11 @@ Authorities renewExpiring(
   bool expiring(Authority authority) =>
       authority.certificate.notAfter.isBefore(limit);
   final foreignExpiring = expiring(authorities.foreignCa);
-  if (!foreignExpiring && !authorities.neighbours.values.any(expiring)) {
+  final sample = authorities.sampleChain;
+  final sampleExpiring = expiring(sample.ca);
+  if (!foreignExpiring &&
+      !sampleExpiring &&
+      !authorities.neighbours.values.any(expiring)) {
     return authorities;
   }
   return Authorities(
@@ -185,6 +251,15 @@ Authorities renewExpiring(
             key: authorities.foreignCa.key,
           )
         : authorities.foreignCa,
+    sampleChain: sampleExpiring
+        ? createSampleChain(
+            rootKey: sample.root.key,
+            caKey: sample.ca.key,
+            serverKey: sample.server.key,
+            now: now,
+            random: random,
+          )
+        : sample,
     neighbours: {
       for (final (:name, :slug) in neighbourCompanies)
         slug: switch (authorities.neighbours[slug]!) {
