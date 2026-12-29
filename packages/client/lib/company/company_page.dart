@@ -8,6 +8,9 @@ import 'package:watch_it/watch_it.dart';
 import '../directory/directory_page.dart';
 import '../directory/directory_texts.dart';
 import '../services.dart';
+import '../sidetask/side_task_model.dart';
+import '../sidetask/side_task_texts.dart';
+import '../sidetask/side_task_window.dart';
 import '../theme/theme.dart';
 import '../widgets/centered_page.dart';
 import '../widgets/confirmation.dart';
@@ -51,6 +54,11 @@ class CompanyPage extends WatchingWidget {
       dispose: (desk) => desk.dispose(),
     );
     watch(desk);
+    final sideTask = createOnce(
+      () => SideTaskModel(desk),
+      dispose: (sideTask) => sideTask.dispose(),
+    );
+    watch(sideTask);
     final xca = createOnce(
       XcaLanguageModel.new,
       dispose: (xca) => xca.dispose(),
@@ -139,14 +147,17 @@ class CompanyPage extends WatchingWidget {
       return CallbackShortcuts(
         // Around the whole page, so that Escape also works from the header.
         bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): desk.close,
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            sideTask.close();
+            desk.close();
+          },
         },
         child: TopAlignedPage(
           // Each view keeps its own scroll position.
           scrollKey: PageStorageKey(switch (openCase) {
             // The resolution starts at its top, not where the case was left.
             DeskJudged(:final id) => 'judged $id',
-            final open => open?.id ?? 'desk',
+            final open => open?.id ?? (sideTask.opened ? 'side task' : 'desk'),
           }),
           header: Column(
             mainAxisSize: MainAxisSize.min,
@@ -168,10 +179,11 @@ class CompanyPage extends WatchingWidget {
                 CaseDeadline(desk: desk, item: openCase),
             ],
           ),
-          overlay: _Notices(desk: desk),
+          overlay: _Notices(desk: desk, sideTask: sideTask),
           child: _Desk(
             model: model,
             desk: desk,
+            sideTask: sideTask,
             company: company,
             xca: xca,
             onPublish: publish,
@@ -201,6 +213,7 @@ class CompanyPage extends WatchingWidget {
                 options: data.options,
                 xca: xca,
                 desk: desk,
+                sideTask: sideTask,
                 settlements: settlements,
                 onPublish: publish,
                 tutorial: tutorial,
@@ -216,9 +229,10 @@ class CompanyPage extends WatchingWidget {
 
 /// What happens at the desk, said wherever the page is scrolled to.
 class _Notices extends StatelessWidget {
-  const _Notices({required this.desk});
+  const _Notices({required this.desk, required this.sideTask});
 
   final DeskModel desk;
+  final SideTaskModel sideTask;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -244,6 +258,8 @@ class _Notices extends StatelessWidget {
           // Not announced here.
           DeskJudged() || DeskNotice() => item.subject,
         }),
+      if (sideTask.task case final task? when sideTask.arrived)
+        Telex(key: ValueKey(task.id), SideTaskTexts.newTask(task.title)),
     ],
   );
 }
@@ -254,6 +270,7 @@ class _Desk extends StatelessWidget {
   const _Desk({
     required this.model,
     required this.desk,
+    required this.sideTask,
     required this.company,
     required this.xca,
     required this.onPublish,
@@ -261,6 +278,7 @@ class _Desk extends StatelessWidget {
 
   final CompanyModel model;
   final DeskModel desk;
+  final SideTaskModel sideTask;
   final CompanyView company;
   final XcaLanguageModel xca;
   final VoidCallback onPublish;
@@ -308,7 +326,8 @@ class _Desk extends StatelessWidget {
           desk: desk,
           judged: data,
         ),
-        null => DeskWindow(desk: desk),
+        null when sideTask.opened => SideTaskWindow(model: sideTask),
+        null => DeskWindow(desk: desk, sideTask: sideTask),
       },
     ],
   );
@@ -322,6 +341,7 @@ class _Game extends StatelessWidget {
     required this.options,
     required this.xca,
     required this.desk,
+    required this.sideTask,
     required this.settlements,
     required this.onPublish,
     required this.tutorial,
@@ -329,6 +349,7 @@ class _Game extends StatelessWidget {
   });
 
   final DeskModel desk;
+  final SideTaskModel sideTask;
   final VoidCallback onPublish;
   final TutorialModel tutorial;
   final VoidCallback onTutorial;
@@ -390,6 +411,8 @@ class _Game extends StatelessWidget {
               gameOver: state == GameState.ended,
             ),
           ),
+        if (sideTask.roundClosed)
+          const InlineMessage.notice(SideTaskTexts.goneRoundOver),
         if (settlement)
           SettlementScreen(
             model: settlements,
@@ -790,7 +813,7 @@ class _Header extends WatchingWidget {
   Widget build(BuildContext context) {
     final remaining = watch(model.feed.countdown).value;
     final round = company.game.round;
-    return Bevel(
+    final bar = Bevel(
       padding: const EdgeInsets.all(8),
       child: Wrap(
         spacing: 16,
@@ -848,6 +871,19 @@ class _Header extends WatchingWidget {
           ],
         ],
       ),
+    );
+    if (!company.held || company.game.state != GameState.round) return bar;
+    // Wherever the company is in the round.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        bar,
+        InlineMessage.notice(
+          DeskTexts.heldCompany(canPublish: company.canPublishRevocationList),
+        ),
+      ],
     );
   }
 }

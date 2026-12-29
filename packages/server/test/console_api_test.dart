@@ -37,7 +37,11 @@ void main() {
       session.view,
       ConsoleView(
         game: GameStatus(state: GameState.lobby),
-        possibleActions: [GameAction.openTutorial, GameAction.skipTutorial],
+        possibleActions: [
+          GameAction.openTutorial,
+          GameAction.skipTutorial,
+          GameAction.newGame,
+        ],
         gameAddresses: addresses,
         selectedAddress: 'http://192.168.1.20:4211',
         companies: [
@@ -67,12 +71,19 @@ void main() {
             points: 0,
             sinceLastVerdict: null,
             notice: null,
+            held: false,
+            hints: 0,
+            sideTask: null,
           ),
         ],
         trust: 100,
         runningDamage: 0,
-        difficulty: Difficulty.normal,
-        difficultyChangeable: true,
+        settings: const GameSettings(
+          difficulty: Difficulty.normal,
+          roundMinutes: 12,
+          sideTasks: SideTaskMode.single,
+        ),
+        settingsChangeable: true,
       ),
     );
     expect(
@@ -102,6 +113,17 @@ void main() {
         ('POST', ApiPaths.consoleAttack, {'id': 'K1'}),
         ('POST', ApiPaths.consoleAddress, {'address': addresses.last}),
         ('POST', ApiPaths.consoleRefreshAddresses, null),
+        ('POST', ApiPaths.consoleHold, {'slug': 'nordcert', 'held': true}),
+        ('GET', ApiPaths.consoleHistory, null),
+        (
+          'POST',
+          ApiPaths.consoleSettings,
+          const GameSettings(
+            difficulty: Difficulty.hard,
+            roundMinutes: 20,
+            sideTasks: SideTaskMode.off,
+          ).toMap(),
+        ),
       ]) {
         await refused(
           method,
@@ -139,6 +161,33 @@ void main() {
     expect((await server.projection()).game, running);
   });
 
+  test('a held company knows it, and the console too', () async {
+    final company = await server.found('NordCert');
+    final console = (await server.login()).token;
+    Future<ConsoleView> hold(String slug, {required bool held}) async =>
+        ConsoleViewMapper.fromJson(
+          await server.post(
+            ApiPaths.consoleHold,
+            HoldCompanyRequest(slug: slug, held: held).toMap(),
+            token: console,
+          ),
+        );
+
+    final slug = company.view.slug;
+    expect((await hold(slug, held: true)).companies.single.held, isTrue);
+    expect((await server.company(company.token)).held, isTrue);
+    expect((await hold(slug, held: false)).companies.single.held, isFalse);
+    expect((await server.company(company.token)).held, isFalse);
+    await refused(
+      'POST',
+      ApiPaths.consoleHold,
+      {'slug': 'unbekannt', 'held': true},
+      400,
+      ApiErrorCode.unknownCompany,
+      token: console,
+    );
+  });
+
   test('a round whose time is up is over for every view', () async {
     final console = await server.login();
     await server.act(console.token, GameAction.skipTutorial);
@@ -168,7 +217,7 @@ void main() {
     await refused(
       'POST',
       ApiPaths.consoleAction,
-      {'action': 'newGame'},
+      {'action': 'winGame'},
       400,
       ApiErrorCode.invalidRequest,
       token: console.token,

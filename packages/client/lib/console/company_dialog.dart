@@ -71,6 +71,16 @@ class CompanyDialog extends WatchingWidget {
             ConsoleTexts.companyState(operationalStatus(company.operational)),
           ),
           AppButton.secondary(
+            label: company.held
+                ? ConsoleTexts.release
+                : ConsoleTexts.holdCompany,
+            icon: company.held ? Icons.play_arrow : Icons.pause,
+            onPressed: model.busy
+                ? null
+                : () => model.holdCompany(slug, held: !company.held),
+          ),
+          Text(company.held ? ConsoleTexts.isHeld : ConsoleTexts.holdHint),
+          AppButton.secondary(
             label: ConsoleTexts.showJoinCode,
             onPressed: () => codeShown.value = true,
           ),
@@ -108,6 +118,7 @@ class CompanyDialog extends WatchingWidget {
               model: model,
               view: model.feed.data!.view!,
               notice: notice,
+              held: company.held,
             ),
             Text(ConsoleTexts.noticeUses(notice.uses)),
           ] else

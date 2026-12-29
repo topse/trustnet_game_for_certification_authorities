@@ -77,7 +77,27 @@ Future<Authorities> openAuthorities(
   required Clock clock,
   required Random random,
   required Future<PrivateKey> Function() newKey,
-}) async {
+}) => withDataFile(path, (database, path) async {
+  try {
+    return await _readOrCreate(
+      database,
+      path,
+      clock: clock,
+      random: random,
+      newKey: newKey,
+    );
+  } finally {
+    // Rolls back whatever was not committed.
+    await database.close();
+  }
+});
+
+/// Opens the data file at [path] for [use], which has to close it. Whatever is
+/// wrong with it is an [AuthorityStoreException].
+Future<T> withDataFile<T>(
+  String path,
+  Future<T> Function(AuthorityDatabase database, String path) use,
+) async {
   final file = File(path).absolute;
   try {
     _requireDatabaseOrNothing(file);
@@ -87,18 +107,7 @@ Future<Authorities> openAuthorities(
       onUnusable: (detail) =>
           throw AuthorityStoreException.damaged(file.path, detail),
     );
-    try {
-      return await _readOrCreate(
-        database,
-        file.path,
-        clock: clock,
-        random: random,
-        newKey: newKey,
-      );
-    } finally {
-      // Rolls back whatever was not committed.
-      await database.close();
-    }
+    return await use(database, file.path);
   } on DriftRemoteException catch (error) {
     Object cause = error;
     while (cause is DriftRemoteException) {

@@ -166,6 +166,7 @@ Alle bisher eingeführten Dienstanweisungen zum Nachlesen, die neueste zuoberst.
 - **Liste aller eigenen Urteile der Runde**, in zeitlicher Reihenfolge. Je Zeile: Arbeitsplatz, Kurzbeschreibung, eigenes Urteil, richtiges Urteil, Punkte, gegebenenfalls verursachter Schaden. Falsche Urteile sind hervorgehoben und stehen aufgeklappt.
 - Aufgeklappt: der Erklärtext ([`Katalog.md`](Katalog.md)), bei Pforten-Fällen das Kettenbild (§2.17) und das Zertifikat mit hervorgehobenem Feld.
 - Eigene Zertifikate, die andere Firmen geprüft haben: wie oft vertraut, wie oft abgewiesen.
+- Gekaufte Hinweise der Runde als eigene Zeile: Zahl und Punkte.
 - Der Sonderauftrag der Runde als eigene Zeile: Art, „gelöst", „nicht gelöst" oder „nicht bearbeitet", Punkte; aufklappbar mit Lösung und Erklärtext.
 - Zugang zur Werkbank (beide Stationen zum Wiederholen, §2.16).
 - Hinweis am Ende: „Die nächste Runde startet die Spielleitung." Nach der letzten Runde steht dort, dass es die letzte war.
@@ -239,19 +240,19 @@ Gemeinsamer Rahmen für alle Arten:
 - Kopf: Name der Art, Restfrist, Aufgabentext.
 - Arbeitsfläche der Art (Tabelle unten).
 - Schaltflächen **„Abgeben"** (erst aktiv, wenn alles ausgefüllt ist; mit dem Vermerk „nur eine Abgabe") und **„Liegen lassen"**.
-- Nach der Abgabe: „Gelöst – +10 Punkte" oder „Nicht gelöst", darunter die richtige Lösung in derselben Arbeitsfläche (falsche Stellen markiert), der Erklärtext und „Schließen".
+- Nach der Abgabe: „Gelöst – +10 Punkte" oder „Nicht gelöst", darunter die richtige Lösung in derselben Arbeitsfläche (falsche Stellen markiert), der Erklärtext und „Schließen". Die Karte am Firmenpult bleibt mit dem Ergebnis bis zum Rundenende stehen; jedes Gerät schließt sie für sich.
 - Der Stand der Arbeitsfläche gilt für die Firma: Was ein Gerät einträgt, sieht das andere.
 - Im Duell ([`Spielregeln.md`](Spielregeln.md) §14.6) steht im Kopf zusätzlich „Duell gegen <Firma>" und deren Stand: „arbeitet noch" oder „hat abgegeben". Die Karte am Firmenpult trägt den Zusatz „Duell gegen <Firma>". Nach der Abgabe steht über der Auflösung das Ergebnis des Duells.
 
 | Art | Arbeitsfläche |
 |---|---|
-| Kette legen | links das Kundenzertifikat, daneben zwei leere Felder „ausgestellt von" und „Vertrauensanker"; darunter fünf Karten. Eine Karte kommt durch Ziehen oder durch Anklicken von Karte und Feld ins Feld. Je Karte „Einsehen" und „Signatur prüfen". |
-| Schlüsselwahl | fünf Zeilen mit je einer Tätigkeit und einer Auswahl aus fünf Schlüsseln |
+| Kette legen | oben das Kundenzertifikat, darunter zwei leere Felder „ausgestellt von" und „Vertrauensanker"; darunter fünf Karten. Eine Karte kommt durch Ziehen oder durch Anklicken von Karte und Feld ins Feld. Je Karte „Einsehen" und „Signatur prüfen". |
+| Schlüsselwahl | fünf Zeilen mit je einer Tätigkeit und einem Auswahlmenü mit fünf Schlüsseln |
 | Zertifikat zusammensetzen | acht Kärtchen und drei Fächer; Zuordnen durch Ziehen oder Anklicken |
 | Original finden | die Werkbank (§2.16) mit drei Inhalten nebeneinander, je einer Schaltfläche „Prüfsumme berechnen" und einer Auswahl „Dieser Inhalt wurde signiert" |
 | Vorlage bauen | der Auftrag und sieben Schalter in drei Gruppen (CA, Schlüsselverwendung, erweiterte Schlüsselverwendung) |
 | Namen-Blitz | acht Zeilen: Name im Zertifikat, Ziel, „passt" / „passt nicht" |
-| Sperr-Zeitstrahl | ein Zeitstrahl mit den drei Ereignissen und vier nummerierten Verbindungsversuchen; darunter je Versuch die drei Antworten |
+| Sperr-Zeitstrahl | ein Zeitstrahl mit den drei Ereignissen und vier nummerierten Verbindungsversuchen; darunter je Versuch ein Auswahlmenü mit den drei Antworten |
 | Schadensradius | der Baum als Zeichnung; jedes Zertifikat lässt sich an- und abwählen |
 | Einbruchsversuch | zwei Abschnitte nacheinander, jeder mit eigener Frist. **Angriff wählen:** Liste der Angriffe mit Kurzname und einem Satz, darunter drei Positionen, Schaltfläche „Angriff starten". **Abwehren:** drei Verbindungsanfragen nebeneinander oder als Reiter, jede mit Ziel, vorgelegter Kette und den Werkzeugen wie in §2.9 (Signatur prüfen als Kurzprüfung); Auswahl „Diese Anfrage ist gefälscht" und Abweisungsgrund; „Abgeben". Im Kopf steht während des Abwehrens der Stand der Gegenseite. Die Auflösung zeigt zwei Felder nebeneinander: „Dein Angriff" (Kurzname, „durchgekommen" oder „abgewehrt") und „Deine Abwehr" (Stempel „ABGEWEHRT" oder „EINGEDRUNGEN", Kettenbild, Erklärtext). |
 
@@ -297,13 +298,13 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 | Tutorial | Spielphase vorbereiten |
 | Bereit | Runde <n> starten |
 | Runde | Pausieren / Fortsetzen · +2 Minuten · Runde beenden |
-| Abrechnung | Projektion: nächster Schritt · Angriff der Runde wählen · Nächste Runde (mit Auswahl der Rundennummer, ab M9) · Runde wiederholen · Spiel beenden |
+| Abrechnung | Projektion: nächster Schritt · Angriff der Runde wählen · Nächste Runde · Runde wiederholen · Spiel beenden; darunter jede der vier Runden zum direkten Starten |
 
 „Runde beenden", „Runde wiederholen" und „Spiel beenden" verlangen eine Bestätigung. Nach einem Schritt sind die Schaltflächen eine halbe Sekunde gesperrt, damit ein Doppelklick nicht zwei Schritte auslöst.
 
 **Projektion:** Die Schaltfläche „Projektion öffnen" öffnet die Projektion in einem eigenen Browserfenster, das die Lehrkraft auf den Beamer zieht. Daneben steht die Adresse des Spiels; hat der Rechner mehrere Netzwerkadressen, wählt die Lehrkraft hier, welche die Projektion als Adresse und QR-Code zeigt. **„Adressen neu suchen"** liest die Adressen erneut ein, etwa wenn das Netzwerk erst nach dem Serverstart verbunden wurde; wird nur `localhost` gefunden, sagt der Leitstand, dass es kein Netzwerk gibt und die Lernenden nicht beitreten können.
 
-**Einstellungen** (zwischen den Runden änderbar): Schwierigkeit (leicht, normal, schwer) · Rundendauer · Sonderaufträge aus / einzeln / Duell. Während der Runde zeigt der Leitstand die gezogene Art.
+**Einstellungen** (zwischen den Runden änderbar): Schwierigkeit (leicht, normal, schwer) · Rundendauer · Sonderaufträge aus / einzeln / Duell. „Neues Spiel" behält sie bei. Während der Runde zeigt der Leitstand die gezogene Art.
 
 **Übersicht je Firma** (Tabelle, aktualisiert sich laufend):
 
@@ -318,7 +319,7 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 | Punkte | Stand einschließlich der laufenden Runde |
 | Zuletzt aktiv | Zeit seit dem letzten Urteil |
 
-**Verlauf** (eigene Ansicht, jederzeit): je Firma und Runde die Zahl richtiger und falscher Urteile, getrennt nach Schalter und Pforte, Anteil richtiger Gründe, Hinweise, Reklamationen, Zeit bis zur Sperrliste. Schaltfläche „Als Datei speichern" (CSV). Das ist die Grundlage für den Bewertungsbogen ([`../unterricht/Lehrer-Ablaufplan.md`](../unterricht/Lehrer-Ablaufplan.md) §5). Urteile werden der Firma zugeordnet, nicht einzelnen Personen.
+**Verlauf** (eigene Ansicht, jederzeit): je Firma und Runde die Zahl richtiger und falscher Urteile, getrennt nach Schalter und Pforte, Anteil richtiger Gründe, Hinweise, Reklamationen, Zeit bis zur Sperrliste, Sonderauftrag und Punkte. Eine wiederholte Runde steht als eigene Zeile („2. Durchlauf"). Schaltfläche „Als Datei speichern" (CSV). Das ist die Grundlage für den Bewertungsbogen ([`../unterricht/Lehrer-Ablaufplan.md`](../unterricht/Lehrer-Ablaufplan.md) §5). Urteile werden der Firma zugeordnet, nicht einzelnen Personen.
 
 **Ansicht einer Firma:** Zu den Anträgen kommen die Verbindungsanfragen und Urteile der Pforte mit Ziel, Herkunft und Richtigkeit von Urteil und Grund, zu den ausgestellten Zertifikaten der Stand der Reklamation. Ein Klick auf die Firma zeigt ihre ausgestellten Zertifikate, die neuesten zuerst, mit Runde, Kunde, Name und den Mängeln im Klartext; bei einem Mangel, dessen Regel noch nicht eingeführt ist, steht „zählt erst ab Runde <n>".
 

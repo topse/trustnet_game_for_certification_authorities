@@ -171,13 +171,68 @@ class TrustNetApi {
     token: token,
   );
 
-  Future<ConsoleView> selectDifficulty(String token, Difficulty difficulty) =>
+  Future<ConsoleView> changeSettings(String token, GameSettings settings) =>
       _post(
-        ApiPaths.consoleDifficulty,
-        SelectDifficultyRequest(difficulty).toJson(),
+        ApiPaths.consoleSettings,
+        settings.toJson(),
         ConsoleViewMapper.fromJson,
         token: token,
       );
+
+  Future<ConsoleView> holdCompany(String token, HoldCompanyRequest request) =>
+      _post(
+        ApiPaths.consoleHold,
+        request.toJson(),
+        ConsoleViewMapper.fromJson,
+        token: token,
+      );
+
+  Future<HistoryView> history(String token) =>
+      _get(ApiPaths.consoleHistory, HistoryViewMapper.fromJson, token: token);
+
+  Future<CompanyView> buyHint(String token, BuyHintRequest hint) => _post(
+    ApiPaths.buyHint,
+    hint.toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<CompanyView> chooseSideTask(
+    String token,
+    SideTaskChoiceRequest choice,
+  ) => _post(
+    ApiPaths.sideTaskChoice,
+    choice.toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<CompanyView> submitSideTask(
+    String token,
+    SubmitSideTaskRequest submission,
+  ) => _post(
+    ApiPaths.submitSideTask,
+    submission.toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<CompanyView> dismissSideTask(String token, String id) => _post(
+    ApiPaths.dismissSideTask,
+    DismissSideTaskRequest(id).toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<SideTaskCheckResult> checkSideTaskSignature(
+    String token,
+    SideTaskCheckRequest check,
+  ) => _post(
+    ApiPaths.sideTaskCheck,
+    check.toJson(),
+    SideTaskCheckResultMapper.fromJson,
+    token: token,
+  );
 
   Future<DirectoryView> directory(String token) =>
       _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);
@@ -198,9 +253,10 @@ class TrustNetApi {
     String token,
     GameAction action, {
     SettlementStep? shownStep,
+    int? round,
   }) => _post(
     ApiPaths.consoleAction,
-    GameActionRequest(action, shownStep: shownStep).toJson(),
+    GameActionRequest(action, shownStep: shownStep, round: round).toJson(),
     ConsoleViewMapper.fromJson,
     token: token,
   );

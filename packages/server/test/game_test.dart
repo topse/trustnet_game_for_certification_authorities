@@ -18,6 +18,8 @@ void main() {
       random: Random(1),
       authorities: testAuthorities(now),
       keys: TestKeys(),
+      sideTaskTypes: const [],
+      sideTaskDraws: TestDraws(),
     );
   });
 
@@ -194,26 +196,31 @@ void main() {
     expect(game.status.round!.remaining, const Duration(minutes: 12));
   });
 
-  test('the four rounds have their topics and none follows the fourth', () {
-    applyAll(toRound);
-    final topics = [game.status.round!.topic];
-    for (var number = 2; number <= 4; number++) {
-      applyAll([GameAction.endRound, GameAction.startNextRound]);
-      expect(game.status.round!.number, number);
-      topics.add(game.status.round!.topic);
-    }
-    game.apply(GameAction.endRound);
+  test(
+    'the four rounds have their topics and none is proposed after the fourth',
+    () {
+      applyAll(toRound);
+      final topics = [game.status.round!.topic];
+      for (var number = 2; number <= 4; number++) {
+        applyAll([GameAction.endRound, GameAction.startNextRound]);
+        expect(game.status.round!.number, number);
+        topics.add(game.status.round!.topic);
+      }
+      game.apply(GameAction.endRound);
 
-    expect(topics, [
-      'Kette und Vertrauensanker',
-      'Verwendungszweck und CA-Recht',
-      'Namen',
-      'Sperrung',
-    ]);
-    expect(game.possibleActions, [
-      GameAction.showNextStep,
-      GameAction.repeatRound,
-      GameAction.endGame,
-    ]);
-  });
+      expect(topics, [
+        'Kette und Vertrauensanker',
+        'Verwendungszweck und CA-Recht',
+        'Namen',
+        'Sperrung',
+      ]);
+      expect(game.proposedRound, isNull);
+      expect(game.possibleActions, [
+        GameAction.showNextStep,
+        GameAction.startNextRound,
+        GameAction.repeatRound,
+        GameAction.endGame,
+      ]);
+    },
+  );
 }

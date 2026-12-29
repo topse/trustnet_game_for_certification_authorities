@@ -3,6 +3,7 @@ import 'package:dart_mappable/dart_mappable.dart';
 import 'certificate.dart';
 import 'duration_mapper.dart';
 import 'settlement.dart';
+import 'side_task.dart';
 
 part 'desk.mapper.dart';
 
@@ -23,6 +24,7 @@ class DeskView with DeskViewMappable {
     required this.refusalReasons,
     required this.rejectionReasons,
     required this.checksByHand,
+    this.sideTask,
   });
 
   /// The places of the counter; their number and order stay the same.
@@ -48,6 +50,35 @@ class DeskView with DeskViewMappable {
   /// Whether a signature is checked step by step at the workbench; otherwise
   /// the result appears at once (Spielregeln §13.3).
   final bool checksByHand;
+
+  /// The one of this round while it is open and, once handed in, until the round
+  /// ends. Null before it comes and when it was dismissed or time is up.
+  final SideTaskView? sideTask;
+}
+
+/// The hints on a case (Spielregeln §6.4).
+@MappableClass()
+class Hints with HintsMappable {
+  const Hints({required this.texts, required this.nextPrice});
+
+  /// The levels bought so far, the first first; in German, from the server's
+  /// catalog.
+  final List<String> texts;
+
+  /// What the next level costs, as a positive number; null after the last one.
+  final int? nextPrice;
+}
+
+/// Buys the next level of the hints on a case or an urgent notice.
+@MappableClass()
+class BuyHintRequest with BuyHintRequestMappable {
+  const BuyHintRequest({required this.caseId, required this.level});
+
+  final String caseId;
+
+  /// From 1. Refused as not possible unless it is the next one, so that two
+  /// devices don't buy two.
+  final int level;
 }
 
 /// One place at the counter. Without [request] the next one is on its way.
@@ -72,6 +103,7 @@ class RequestCase with RequestCaseMappable {
     required this.request,
     required this.briefing,
     required this.remaining,
+    this.hints,
   });
 
   /// Random; nothing can be read from it.
@@ -86,6 +118,9 @@ class RequestCase with RequestCaseMappable {
   /// Time left until the deadline when the server answered. It stands still
   /// while the round is paused. Null for a briefing case, which has none.
   final Duration? remaining;
+
+  /// Null for a briefing case.
+  final Hints? hints;
 }
 
 /// What a customer has handed in.
@@ -187,6 +222,7 @@ class UrgentNotice with UrgentNoticeMappable {
     required this.sinceReceived,
     required this.revokedAfter,
     required this.revoked,
+    this.hints,
   });
 
   /// Random; nothing can be read from it.
@@ -207,6 +243,9 @@ class UrgentNotice with UrgentNoticeMappable {
   /// Whether the number is on the published list now. A later list may lack it
   /// again although [revokedAfter] stays.
   final bool revoked;
+
+  /// Null once the notice is done.
+  final Hints? hints;
 }
 
 /// Why a request is refused at the counter (Spielregeln §5.3).
@@ -296,6 +335,7 @@ class ConnectionCase with ConnectionCaseMappable {
     required this.checks,
     required this.briefing,
     required this.remaining,
+    this.hints,
   });
 
   /// Random; nothing can be read from it.
@@ -313,6 +353,7 @@ class ConnectionCase with ConnectionCaseMappable {
   /// As for [RequestCase].
   final bool briefing;
   final Duration? remaining;
+  final Hints? hints;
 }
 
 @MappableEnum()

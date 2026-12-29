@@ -11,8 +11,7 @@ import '../game/revocation_list.dart';
 import '../pki/pki.dart';
 import 'network_trust.dart';
 
-/// A case a company has closed, with what it wins or loses by it (Spielregeln
-/// §6). Companies see it from the settlement on.
+/// Something a company wins or loses by (Spielregeln §6).
 sealed class ScoringEvent {
   const ScoringEvent(this.company, {required this.points, this.damage = 0});
 
@@ -22,6 +21,32 @@ sealed class ScoringEvent {
   /// What it takes from the network's trust.
   final Tenths damage;
 
+  /// Whether the company may see the points during the round already.
+  bool get shownAtOnce => false;
+}
+
+/// The company has bought the next level of the hints on a case (Spielregeln
+/// §6.4).
+class HintBought extends ScoringEvent {
+  const HintBought(super.company, {required super.points});
+
+  @override
+  bool get shownAtOnce => true;
+}
+
+/// The company has solved its side task (Spielregeln §14.4).
+class SideTaskSolved extends ScoringEvent {
+  const SideTaskSolved(super.company, {required super.points});
+
+  @override
+  bool get shownAtOnce => true;
+}
+
+/// About a case of the company, most of the time that it has closed it.
+/// Companies see it from the settlement on.
+sealed class CaseEvent extends ScoringEvent {
+  const CaseEvent(super.company, {required super.points, super.damage});
+
   Desk get desk;
 
   /// Whether it belongs to a briefing case, which does not count.
@@ -30,12 +55,17 @@ sealed class ScoringEvent {
   /// Whether the verdict was right, the reason aside.
   bool get right;
 
+  /// Whether the reason given with a right refusal or rejection was right; null
+  /// for every other event.
+  bool? get reasonRight => null;
+
   /// Whether the company has judged; else time has.
   bool get judged => true;
 
-  /// Whether it closes a case of the company. Some only book what others make
-  /// due.
-  bool get closesCase => true;
+  /// Whether it is about a request or a connection on a place of the company.
+  /// Complaints and urgent notices are counted on their own, and some events
+  /// only book what others make due.
+  bool get inTally => true;
 
   /// The attack it is about; null for any other case.
   Attack? get attack => null;
@@ -45,7 +75,7 @@ sealed class ScoringEvent {
 }
 
 /// A certificate issued for a request.
-class RequestIssued extends ScoringEvent {
+class RequestIssued extends CaseEvent {
   const RequestIssued(
     super.company,
     this.certificate, {
@@ -71,7 +101,7 @@ class RequestIssued extends ScoringEvent {
   bool get deceived => certificate.servesAttack;
 }
 
-class RequestRefused extends ScoringEvent {
+class RequestRefused extends CaseEvent {
   const RequestRefused(super.company, this.refused, {required super.points});
 
   final RefusedRequest refused;
@@ -83,10 +113,12 @@ class RequestRefused extends ScoringEvent {
   @override
   bool get right => refused.right;
   @override
+  bool? get reasonRight => refused.reasonRight;
+  @override
   Attack? get attack => refused.answered.request.attack;
 }
 
-class RequestExpired extends ScoringEvent {
+class RequestExpired extends CaseEvent {
   const RequestExpired(super.company, this.request, {required super.points});
 
   final CounterCase request;
@@ -103,7 +135,7 @@ class RequestExpired extends ScoringEvent {
 
 /// The deduction for a faulty certificate has become due: another company has
 /// complained about it or trusted it.
-class FaultDue extends ScoringEvent {
+class FaultDue extends CaseEvent {
   const FaultDue(
     super.company,
     this.certificate, {
@@ -125,12 +157,12 @@ class FaultDue extends ScoringEvent {
   @override
   bool get judged => false;
   @override
-  bool get closesCase => false;
+  bool get inTally => false;
 }
 
 /// What a round has made of an urgent notice: it was done, or the round ended
 /// before.
-class NoticeSettled extends ScoringEvent {
+class NoticeSettled extends CaseEvent {
   const NoticeSettled(
     super.company,
     this.notice, {
@@ -156,12 +188,12 @@ class NoticeSettled extends ScoringEvent {
   @override
   bool get judged => revokedAfter != null;
   @override
-  bool get closesCase => judged;
+  bool get inTally => false;
 }
 
 /// Another company has trusted the stolen certificate of this one while its
 /// number was not on the list (Spielregeln §8.3).
-class StolenCertificateUsed extends ScoringEvent {
+class StolenCertificateUsed extends CaseEvent {
   const StolenCertificateUsed(
     super.company,
     this.notice, {
@@ -184,10 +216,10 @@ class StolenCertificateUsed extends ScoringEvent {
   @override
   bool get judged => false;
   @override
-  bool get closesCase => false;
+  bool get inTally => false;
 }
 
-class ComplaintResolved extends ScoringEvent {
+class ComplaintResolved extends CaseEvent {
   const ComplaintResolved(
     super.company,
     this.complaint, {
@@ -203,6 +235,8 @@ class ComplaintResolved extends ScoringEvent {
   final List<ChainLink> chain;
 
   @override
+  bool get inTally => false;
+  @override
   Desk get desk => Desk.counter;
   @override
   bool get briefing => false;
@@ -210,7 +244,7 @@ class ComplaintResolved extends ScoringEvent {
   bool get right => true;
 }
 
-class ConnectionJudged extends ScoringEvent {
+class ConnectionJudged extends CaseEvent {
   const ConnectionJudged(
     super.company,
     this.verdict, {
@@ -230,6 +264,8 @@ class ConnectionJudged extends ScoringEvent {
   bool get briefing => verdict.connection.briefing;
   @override
   bool get right => verdict.decisionRight;
+  @override
+  bool? get reasonRight => verdict.reasonRight;
 
   bool get trusted => verdict.decision == Decision.trust;
 
@@ -247,7 +283,7 @@ class ConnectionJudged extends ScoringEvent {
   bool get deceived => trusted && (!right || attack != null);
 }
 
-class ConnectionExpired extends ScoringEvent {
+class ConnectionExpired extends CaseEvent {
   const ConnectionExpired(
     super.company,
     this.assessment, {

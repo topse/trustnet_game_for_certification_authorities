@@ -281,17 +281,21 @@ void main() {
     expect(contents(await open()), contents(first));
   });
 
-  test('the database of another program is left alone', () async {
-    await open();
-    await tamper('DROP TABLE authorities');
-    await tamper('CREATE TABLE other (x)');
-    await tamper('PRAGMA user_version = 0');
-    final content = File(path).readAsBytesSync();
+  for (final version in [0, 1]) {
+    test('the database of another program with version $version is left '
+        'alone', () async {
+      await open();
+      await tamper('DROP TABLE authorities');
+      await tamper('DROP TABLE side_task_draws');
+      await tamper('CREATE TABLE other (x)');
+      await tamper('PRAGMA user_version = $version');
+      final content = File(path).readAsBytesSync();
 
-    await expectLater(open(), unusable(damaged: true));
+      await expectLater(open(), unusable(damaged: true));
 
-    expect(File(path).readAsBytesSync(), content);
-  });
+      expect(File(path).readAsBytesSync(), content);
+    });
+  }
 
   for (final (name, statement) in [
     ('an entry is missing', "DELETE FROM authorities WHERE id = 'hansesign'"),

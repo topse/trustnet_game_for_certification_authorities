@@ -113,6 +113,32 @@ Handler trustnetHandler({
       final body = await _read(request, SignatureCheckRequestMapper.fromJson);
       return _json(service.checkSignature(_token(request), body).toJson());
     })
+    ..post(ApiPaths.buyHint, (Request request) async {
+      final body = await _read(request, BuyHintRequestMapper.fromJson);
+      return _json(
+        service.buyHint(_token(request), body.caseId, body.level).toJson(),
+      );
+    })
+    ..post(ApiPaths.sideTaskChoice, (Request request) async {
+      final body = await _read(request, SideTaskChoiceRequestMapper.fromJson);
+      return _json(service.chooseInSideTask(_token(request), body).toJson());
+    })
+    ..post(ApiPaths.submitSideTask, (Request request) async {
+      final body = await _read(request, SubmitSideTaskRequestMapper.fromJson);
+      return _json(
+        service.submitSideTask(_token(request), body.id, body.answer).toJson(),
+      );
+    })
+    ..post(ApiPaths.dismissSideTask, (Request request) async {
+      final body = await _read(request, DismissSideTaskRequestMapper.fromJson);
+      return _json(service.dismissSideTask(_token(request), body.id).toJson());
+    })
+    ..post(ApiPaths.sideTaskCheck, (Request request) async {
+      final body = await _read(request, SideTaskCheckRequestMapper.fromJson);
+      return _json(
+        service.checkSideTaskSignature(_token(request), body).toJson(),
+      );
+    })
     ..post(ApiPaths.confirmBriefings, (Request request) async {
       final body = await _read(request, ConfirmBriefingsRequestMapper.fromJson);
       return _json(
@@ -150,7 +176,12 @@ Handler trustnetHandler({
       final body = await _read(request, GameActionRequestMapper.fromJson);
       return _json(
         service
-            .act(_token(request), body.action, shownStep: body.shownStep)
+            .act(
+              _token(request),
+              body.action,
+              shownStep: body.shownStep,
+              round: body.round,
+            )
             .toJson(),
       );
     })
@@ -158,11 +189,9 @@ Handler trustnetHandler({
       final body = await _read(request, SelectAttackRequestMapper.fromJson);
       return _json(service.selectAttack(_token(request), body.id).toJson());
     })
-    ..post(ApiPaths.consoleDifficulty, (Request request) async {
-      final body = await _read(request, SelectDifficultyRequestMapper.fromJson);
-      return _json(
-        service.selectDifficulty(_token(request), body.difficulty).toJson(),
-      );
+    ..post(ApiPaths.consoleSettings, (Request request) async {
+      final body = await _read(request, GameSettingsMapper.fromJson);
+      return _json(service.changeSettings(_token(request), body).toJson());
     })
     ..post(ApiPaths.consoleAddress, (Request request) async {
       final body = await _read(request, SelectAddressRequestMapper.fromJson);
@@ -180,6 +209,18 @@ Handler trustnetHandler({
         service.resetOnboarding(_token(request), body.slug).toJson(),
       );
     })
+    ..post(ApiPaths.consoleHold, (Request request) async {
+      final body = await _read(request, HoldCompanyRequestMapper.fromJson);
+      return _json(
+        service
+            .holdCompany(_token(request), body.slug, held: body.held)
+            .toJson(),
+      );
+    })
+    ..get(
+      ApiPaths.consoleHistory,
+      (Request request) => _json(service.history(_token(request)).toJson()),
+    )
     ..get(ApiPaths.live, liveChannel(service))
     // Without these, unknown paths of the interface would reach the client.
     ..all('/api', _notFound)

@@ -70,7 +70,7 @@
 | **Kurzprüfung** | Betriebsart von „Signatur prüfen" ab Runde 2: ein Klick, Einzelschritte aufklappbar | `quick` |
 | **Werkbank-Station** | Tutorialschritt an der Werkbank; A „Signieren von Hand", B „Prüfen von Hand" | `Station.sign` / `Station.verify` |
 | **Entscheidung** | Schritt einer Station mit mehreren Antworten und einer Erklärung je falscher Antwort | `StationChoice` |
-| **Fehlgriff** | falsche Antwort bei einer Entscheidung | `hadMiss` |
+| **Fehlgriff** | falsche Antwort bei einer Entscheidung | `missed` |
 | **Manipulationsversuch** | Schritt in Station B: ein Feld im Inhalt wird geändert, die Signatur passt nicht mehr | `tamper` |
 | **Beispielkette** | Kette des Koordinators für die Stationen, wenn einer Firma eigene Zertifikate fehlen | `sampleChain` |
 | **Sonderauftrag** | freiwilliges Minispiel mit eindeutiger Lösung, eines je Runde; kein Vorgang | `SideTask` |
@@ -85,6 +85,7 @@
 | **Mindestrunde** | die Runde, ab der eine Art von Sonderauftrag gezogen werden kann | `minRound` |
 | **Kurzname** | Name eines Angriffs für Projektion und Auswahl, zum Beispiel „Fremde Root" | `shortName` |
 | **Verlauf** | Ansicht im Leitstand mit den Ergebnissen jeder Firma über alle Runden | `history` |
+| **angehaltene Firma** | Firma, deren Fristen die Spielleitung stehen lässt, um ihr zu helfen | `held` |
 | **Kettenbild** | Zeichnung der Kette vom vorgelegten Zertifikat bis zum Vertrauensanker mit dem Ergebnis je Signatur; nur in Auflösungen | `traceChain` → `ChainLink` |
 
 ## Urteile und Wertung

@@ -22,7 +22,7 @@ export 'counter_verdict.dart';
 typedef Slot = Place<CounterCase, ClosedCase, CounterVerdict>;
 
 /// The counter of one company: its customers, the open cases and what became of
-/// the others. All times are game time.
+/// the others. All times are by the company's clock.
 class Counter {
   Counter({
     required List<Customer> customers,
@@ -182,9 +182,6 @@ class Counter {
     complaint.rejected.complaint = ComplaintState.open;
     _complaints.add(complaint);
   }
-
-  Complaint? complaintWithId(String id) =>
-      _complaints.where((complaint) => complaint.id == id).firstOrNull;
 
   /// The flawless [replacement] closes the [complaint].
   void resolve(Complaint complaint, IssuedCertificate replacement) {

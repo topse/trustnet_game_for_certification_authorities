@@ -17,6 +17,7 @@ import '../company_texts.dart';
 import '../xca_language.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
+import 'hint_section.dart';
 import 'reason_choice.dart';
 
 /// A customer's request with the way to issue its certificate
@@ -57,6 +58,8 @@ class CaseView extends WatchingWidget {
           tab: DeskTexts.folder(request.request.customer.name),
           company: desk.company,
         ),
+        if (request.hints case final hints?)
+          HintSection(desk: desk, id: request.id, hints: hints),
         _IssueWindow(
           desk: desk,
           id: request.id,
@@ -432,6 +435,7 @@ class _IssueWindow extends WatchingWidget {
         spacing: 12,
         children: [
           if (desk.paused) const InlineMessage.notice(DeskTexts.paused),
+          if (desk.held) const InlineMessage.notice(DeskTexts.heldBlocked),
           if (refusal != null) const Heading(DeskTexts.issue),
           Wrap(
             children: [
@@ -463,7 +467,7 @@ class _IssueWindow extends WatchingWidget {
             key: ValueKey(id),
             pasted: desk.pasted(id),
             textLabel: DeskTexts.pasteLabel,
-            busy: desk.company.busy || desk.paused || desk.openCaseGone,
+            busy: desk.company.busy || desk.blocked || desk.openCaseGone,
             error: error,
             onFile: desk.submit,
           ),
@@ -513,7 +517,7 @@ class _RefusalState extends State<_Refusal> {
   Widget build(BuildContext context) {
     final desk = widget.desk;
     final id = widget.id;
-    final blocked = desk.paused || desk.openCaseGone || desk.company.busy;
+    final blocked = desk.blocked || desk.openCaseGone || desk.company.busy;
     final rejecting = desk.rejecting(id);
     final failure = desk.refusalFailed(id) ? desk.failure(id) : null;
     return Column(
@@ -566,6 +570,7 @@ String? _fileError(DeskModel desk, String id, {required bool gone}) {
   };
   return switch (desk.hold(id)) {
     Hold.paused => DeskTexts.heldPaused,
+    Hold.held => DeskTexts.heldHeld,
     Hold.busy => DeskTexts.heldBusy,
     Hold.gone => DeskTexts.heldGone,
     // Once the case is gone, the message above says the rest.

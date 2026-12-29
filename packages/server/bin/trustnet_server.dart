@@ -9,12 +9,14 @@ import 'package:trustnet_server/api/client_files.dart';
 import 'package:trustnet_server/application/game_service.dart';
 import 'package:trustnet_server/domain/game/authorities.dart';
 import 'package:trustnet_server/domain/game/game_config.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_types.dart';
 import 'package:trustnet_server/infrastructure/browser.dart';
 import 'package:trustnet_server/infrastructure/config_file.dart';
 import 'package:trustnet_server/infrastructure/key_generation.dart';
 import 'package:trustnet_server/infrastructure/key_pool.dart';
 import 'package:trustnet_server/infrastructure/network_addresses.dart';
 import 'package:trustnet_server/infrastructure/persistence/authority_store.dart';
+import 'package:trustnet_server/infrastructure/persistence/side_task_draw_store.dart';
 
 /// TrustNet's own fixed port (Architektur.md §1).
 const _defaultPort = '4211';
@@ -133,12 +135,21 @@ Future<void> main(List<String> arguments) async {
     stdout.writeln('Erster Start: Root und Nachbarfirmen werden erzeugt …');
   }
   final Authorities authorities;
+  final SideTaskDrawStore sideTaskDraws;
   try {
     authorities = await openAuthorities(
       dataFile,
       clock: const Clock(),
       random: random,
       newKey: generateKeyInIsolate,
+    );
+    sideTaskDraws = await openSideTaskDraws(
+      dataFile,
+      onFailure: (error, stackTrace) => Logger('persistence').warning(
+        'Wie oft ein Sonderauftrag schon vorkam, ließ sich nicht speichern.',
+        error,
+        stackTrace,
+      ),
     );
   } on AuthorityStoreException catch (error) {
     await server.close(force: true);
@@ -157,6 +168,8 @@ Future<void> main(List<String> arguments) async {
     findAddresses: findAddresses,
     authorities: authorities,
     keys: keys,
+    sideTaskTypes: sideTaskTypes,
+    sideTaskDraws: sideTaskDraws,
     config: config,
   );
 
@@ -202,6 +215,7 @@ Beenden mit Strg+C.''');
   await server.close(force: true);
   await service.close();
   await keys.close();
+  await sideTaskDraws.close();
 }
 
 /// Easy to read off the screen and to type: two syllable pairs and a number.

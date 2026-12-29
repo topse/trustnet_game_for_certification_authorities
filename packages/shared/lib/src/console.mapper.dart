@@ -53,6 +53,8 @@ class GameActionMapper extends EnumMapper<GameAction> {
         return GameAction.repeatRound;
       case r'endGame':
         return GameAction.endGame;
+      case r'newGame':
+        return GameAction.newGame;
       default:
         throw MapperException.unknownEnumValue(value);
     }
@@ -87,6 +89,8 @@ class GameActionMapper extends EnumMapper<GameAction> {
         return r'repeatRound';
       case GameAction.endGame:
         return r'endGame';
+      case GameAction.newGame:
+        return r'newGame';
     }
   }
 }
@@ -466,7 +470,7 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       GameStatusMapper.ensureInitialized();
       GameActionMapper.ensureInitialized();
       ConsoleCompanyMapper.ensureInitialized();
-      DifficultyMapper.ensureInitialized();
+      GameSettingsMapper.ensureInitialized();
       ConsoleSettlementMapper.ensureInitialized();
     }
     return _instance!;
@@ -504,15 +508,21 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     'runningDamage',
     _$runningDamage,
   );
-  static Difficulty _$difficulty(ConsoleView v) => v.difficulty;
-  static const Field<ConsoleView, Difficulty> _f$difficulty = Field(
-    'difficulty',
-    _$difficulty,
+  static GameSettings _$settings(ConsoleView v) => v.settings;
+  static const Field<ConsoleView, GameSettings> _f$settings = Field(
+    'settings',
+    _$settings,
   );
-  static bool _$difficultyChangeable(ConsoleView v) => v.difficultyChangeable;
-  static const Field<ConsoleView, bool> _f$difficultyChangeable = Field(
-    'difficultyChangeable',
-    _$difficultyChangeable,
+  static bool _$settingsChangeable(ConsoleView v) => v.settingsChangeable;
+  static const Field<ConsoleView, bool> _f$settingsChangeable = Field(
+    'settingsChangeable',
+    _$settingsChangeable,
+  );
+  static String? _$sideTask(ConsoleView v) => v.sideTask;
+  static const Field<ConsoleView, String> _f$sideTask = Field(
+    'sideTask',
+    _$sideTask,
+    opt: true,
   );
   static ConsoleSettlement? _$settlement(ConsoleView v) => v.settlement;
   static const Field<ConsoleView, ConsoleSettlement> _f$settlement = Field(
@@ -530,8 +540,9 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     #companies: _f$companies,
     #trust: _f$trust,
     #runningDamage: _f$runningDamage,
-    #difficulty: _f$difficulty,
-    #difficultyChangeable: _f$difficultyChangeable,
+    #settings: _f$settings,
+    #settingsChangeable: _f$settingsChangeable,
+    #sideTask: _f$sideTask,
     #settlement: _f$settlement,
   };
 
@@ -544,8 +555,9 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       companies: data.dec(_f$companies),
       trust: data.dec(_f$trust),
       runningDamage: data.dec(_f$runningDamage),
-      difficulty: data.dec(_f$difficulty),
-      difficultyChangeable: data.dec(_f$difficultyChangeable),
+      settings: data.dec(_f$settings),
+      settingsChangeable: data.dec(_f$settingsChangeable),
+      sideTask: data.dec(_f$sideTask),
       settlement: data.dec(_f$settlement),
     );
   }
@@ -621,6 +633,7 @@ abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
     ConsoleCompanyCopyWith<$R, ConsoleCompany, ConsoleCompany>
   >
   get companies;
+  GameSettingsCopyWith<$R, GameSettings, GameSettings> get settings;
   ConsoleSettlementCopyWith<$R, ConsoleSettlement, ConsoleSettlement>?
   get settlement;
   $R call({
@@ -631,8 +644,9 @@ abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
     List<ConsoleCompany>? companies,
     int? trust,
     int? runningDamage,
-    Difficulty? difficulty,
-    bool? difficultyChangeable,
+    GameSettings? settings,
+    bool? settingsChangeable,
+    String? sideTask,
     ConsoleSettlement? settlement,
   });
   ConsoleViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
@@ -675,6 +689,9 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     (v) => call(companies: v),
   );
   @override
+  GameSettingsCopyWith<$R, GameSettings, GameSettings> get settings =>
+      $value.settings.copyWith.$chain((v) => call(settings: v));
+  @override
   ConsoleSettlementCopyWith<$R, ConsoleSettlement, ConsoleSettlement>?
   get settlement =>
       $value.settlement?.copyWith.$chain((v) => call(settlement: v));
@@ -687,8 +704,9 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     List<ConsoleCompany>? companies,
     int? trust,
     int? runningDamage,
-    Difficulty? difficulty,
-    bool? difficultyChangeable,
+    GameSettings? settings,
+    bool? settingsChangeable,
+    Object? sideTask = $none,
     Object? settlement = $none,
   }) => $apply(
     FieldCopyWithData({
@@ -699,9 +717,9 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
       if (companies != null) #companies: companies,
       if (trust != null) #trust: trust,
       if (runningDamage != null) #runningDamage: runningDamage,
-      if (difficulty != null) #difficulty: difficulty,
-      if (difficultyChangeable != null)
-        #difficultyChangeable: difficultyChangeable,
+      if (settings != null) #settings: settings,
+      if (settingsChangeable != null) #settingsChangeable: settingsChangeable,
+      if (sideTask != $none) #sideTask: sideTask,
       if (settlement != $none) #settlement: settlement,
     }),
   );
@@ -714,11 +732,12 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     companies: data.get(#companies, or: $value.companies),
     trust: data.get(#trust, or: $value.trust),
     runningDamage: data.get(#runningDamage, or: $value.runningDamage),
-    difficulty: data.get(#difficulty, or: $value.difficulty),
-    difficultyChangeable: data.get(
-      #difficultyChangeable,
-      or: $value.difficultyChangeable,
+    settings: data.get(#settings, or: $value.settings),
+    settingsChangeable: data.get(
+      #settingsChangeable,
+      or: $value.settingsChangeable,
     ),
+    sideTask: data.get(#sideTask, or: $value.sideTask),
     settlement: data.get(#settlement, or: $value.settlement),
   );
 
@@ -741,6 +760,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       GateRecordMapper.ensureInitialized();
       DeskTallyMapper.ensureInitialized();
       NoticeRecordMapper.ensureInitialized();
+      SideTaskStateMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -815,6 +835,15 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     'notice',
     _$notice,
   );
+  static bool _$held(ConsoleCompany v) => v.held;
+  static const Field<ConsoleCompany, bool> _f$held = Field('held', _$held);
+  static int _$hints(ConsoleCompany v) => v.hints;
+  static const Field<ConsoleCompany, int> _f$hints = Field('hints', _$hints);
+  static SideTaskState? _$sideTask(ConsoleCompany v) => v.sideTask;
+  static const Field<ConsoleCompany, SideTaskState> _f$sideTask = Field(
+    'sideTask',
+    _$sideTask,
+  );
 
   @override
   final MappableFields<ConsoleCompany> fields = const {
@@ -833,6 +862,9 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     #points: _f$points,
     #sinceLastVerdict: _f$sinceLastVerdict,
     #notice: _f$notice,
+    #held: _f$held,
+    #hints: _f$hints,
+    #sideTask: _f$sideTask,
   };
 
   static ConsoleCompany _instantiate(DecodingData data) {
@@ -852,6 +884,9 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       points: data.dec(_f$points),
       sinceLastVerdict: data.dec(_f$sinceLastVerdict),
       notice: data.dec(_f$notice),
+      held: data.dec(_f$held),
+      hints: data.dec(_f$hints),
+      sideTask: data.dec(_f$sideTask),
     );
   }
 
@@ -938,6 +973,9 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     int? points,
     Duration? sinceLastVerdict,
     NoticeRecord? notice,
+    bool? held,
+    int? hints,
+    SideTaskState? sideTask,
   });
   ConsoleCompanyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -984,6 +1022,9 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     int? points,
     Object? sinceLastVerdict = $none,
     Object? notice = $none,
+    bool? held,
+    int? hints,
+    Object? sideTask = $none,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -1002,6 +1043,9 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       if (points != null) #points: points,
       if (sinceLastVerdict != $none) #sinceLastVerdict: sinceLastVerdict,
       if (notice != $none) #notice: notice,
+      if (held != null) #held: held,
+      if (hints != null) #hints: hints,
+      if (sideTask != $none) #sideTask: sideTask,
     }),
   );
   @override
@@ -1024,6 +1068,9 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     points: data.get(#points, or: $value.points),
     sinceLastVerdict: data.get(#sinceLastVerdict, or: $value.sinceLastVerdict),
     notice: data.get(#notice, or: $value.notice),
+    held: data.get(#held, or: $value.held),
+    hints: data.get(#hints, or: $value.hints),
+    sideTask: data.get(#sideTask, or: $value.sideTask),
   );
 
   @override
@@ -2361,6 +2408,152 @@ class _NoticeRecordCopyWithImpl<$R, $Out>
   ) => _NoticeRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
+class GameSettingsMapper extends ClassMapperBase<GameSettings> {
+  GameSettingsMapper._();
+
+  static GameSettingsMapper? _instance;
+  static GameSettingsMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = GameSettingsMapper._());
+      DifficultyMapper.ensureInitialized();
+      SideTaskModeMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'GameSettings';
+
+  static Difficulty _$difficulty(GameSettings v) => v.difficulty;
+  static const Field<GameSettings, Difficulty> _f$difficulty = Field(
+    'difficulty',
+    _$difficulty,
+  );
+  static int _$roundMinutes(GameSettings v) => v.roundMinutes;
+  static const Field<GameSettings, int> _f$roundMinutes = Field(
+    'roundMinutes',
+    _$roundMinutes,
+  );
+  static SideTaskMode _$sideTasks(GameSettings v) => v.sideTasks;
+  static const Field<GameSettings, SideTaskMode> _f$sideTasks = Field(
+    'sideTasks',
+    _$sideTasks,
+  );
+
+  @override
+  final MappableFields<GameSettings> fields = const {
+    #difficulty: _f$difficulty,
+    #roundMinutes: _f$roundMinutes,
+    #sideTasks: _f$sideTasks,
+  };
+
+  static GameSettings _instantiate(DecodingData data) {
+    return GameSettings(
+      difficulty: data.dec(_f$difficulty),
+      roundMinutes: data.dec(_f$roundMinutes),
+      sideTasks: data.dec(_f$sideTasks),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static GameSettings fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<GameSettings>(map);
+  }
+
+  static GameSettings fromJson(String json) {
+    return ensureInitialized().decodeJson<GameSettings>(json);
+  }
+}
+
+mixin GameSettingsMappable {
+  String toJson() {
+    return GameSettingsMapper.ensureInitialized().encodeJson<GameSettings>(
+      this as GameSettings,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return GameSettingsMapper.ensureInitialized().encodeMap<GameSettings>(
+      this as GameSettings,
+    );
+  }
+
+  GameSettingsCopyWith<GameSettings, GameSettings, GameSettings> get copyWith =>
+      _GameSettingsCopyWithImpl<GameSettings, GameSettings>(
+        this as GameSettings,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return GameSettingsMapper.ensureInitialized().stringifyValue(
+      this as GameSettings,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return GameSettingsMapper.ensureInitialized().equalsValue(
+      this as GameSettings,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return GameSettingsMapper.ensureInitialized().hashValue(
+      this as GameSettings,
+    );
+  }
+}
+
+extension GameSettingsValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, GameSettings, $Out> {
+  GameSettingsCopyWith<$R, GameSettings, $Out> get $asGameSettings =>
+      $base.as((v, t, t2) => _GameSettingsCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class GameSettingsCopyWith<$R, $In extends GameSettings, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({Difficulty? difficulty, int? roundMinutes, SideTaskMode? sideTasks});
+  GameSettingsCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _GameSettingsCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, GameSettings, $Out>
+    implements GameSettingsCopyWith<$R, GameSettings, $Out> {
+  _GameSettingsCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<GameSettings> $mapper =
+      GameSettingsMapper.ensureInitialized();
+  @override
+  $R call({
+    Difficulty? difficulty,
+    int? roundMinutes,
+    SideTaskMode? sideTasks,
+  }) => $apply(
+    FieldCopyWithData({
+      if (difficulty != null) #difficulty: difficulty,
+      if (roundMinutes != null) #roundMinutes: roundMinutes,
+      if (sideTasks != null) #sideTasks: sideTasks,
+    }),
+  );
+  @override
+  GameSettings $make(CopyWithData data) => GameSettings(
+    difficulty: data.get(#difficulty, or: $value.difficulty),
+    roundMinutes: data.get(#roundMinutes, or: $value.roundMinutes),
+    sideTasks: data.get(#sideTasks, or: $value.sideTasks),
+  );
+
+  @override
+  GameSettingsCopyWith<$R2, GameSettings, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _GameSettingsCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
 class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {
   ConsoleSettlementMapper._();
 
@@ -2370,6 +2563,7 @@ class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {
       MapperContainer.globals.use(_instance = ConsoleSettlementMapper._());
       SettlementStepMapper.ensureInitialized();
       AttackChoiceMapper.ensureInitialized();
+      RoundChoiceMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -2402,6 +2596,14 @@ class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {
     'selectedAttack',
     _$selectedAttack,
   );
+  static List<RoundChoice> _$nextRounds(ConsoleSettlement v) => v.nextRounds;
+  static const Field<ConsoleSettlement, List<RoundChoice>> _f$nextRounds =
+      Field('nextRounds', _$nextRounds);
+  static int? _$proposedRound(ConsoleSettlement v) => v.proposedRound;
+  static const Field<ConsoleSettlement, int> _f$proposedRound = Field(
+    'proposedRound',
+    _$proposedRound,
+  );
 
   @override
   final MappableFields<ConsoleSettlement> fields = const {
@@ -2410,6 +2612,8 @@ class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {
     #trustAfterOutage: _f$trustAfterOutage,
     #attacks: _f$attacks,
     #selectedAttack: _f$selectedAttack,
+    #nextRounds: _f$nextRounds,
+    #proposedRound: _f$proposedRound,
   };
 
   static ConsoleSettlement _instantiate(DecodingData data) {
@@ -2419,6 +2623,8 @@ class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {
       trustAfterOutage: data.dec(_f$trustAfterOutage),
       attacks: data.dec(_f$attacks),
       selectedAttack: data.dec(_f$selectedAttack),
+      nextRounds: data.dec(_f$nextRounds),
+      proposedRound: data.dec(_f$proposedRound),
     );
   }
 
@@ -2499,12 +2705,20 @@ abstract class ConsoleSettlementCopyWith<
     AttackChoiceCopyWith<$R, AttackChoice, AttackChoice>
   >
   get attacks;
+  ListCopyWith<
+    $R,
+    RoundChoice,
+    RoundChoiceCopyWith<$R, RoundChoice, RoundChoice>
+  >
+  get nextRounds;
   $R call({
     SettlementStep? step,
     bool? outage,
     int? trustAfterOutage,
     List<AttackChoice>? attacks,
     String? selectedAttack,
+    List<RoundChoice>? nextRounds,
+    int? proposedRound,
   });
   ConsoleSettlementCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -2531,12 +2745,25 @@ class _ConsoleSettlementCopyWithImpl<$R, $Out>
     (v) => call(attacks: v),
   );
   @override
+  ListCopyWith<
+    $R,
+    RoundChoice,
+    RoundChoiceCopyWith<$R, RoundChoice, RoundChoice>
+  >
+  get nextRounds => ListCopyWith(
+    $value.nextRounds,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(nextRounds: v),
+  );
+  @override
   $R call({
     SettlementStep? step,
     bool? outage,
     int? trustAfterOutage,
     List<AttackChoice>? attacks,
     Object? selectedAttack = $none,
+    List<RoundChoice>? nextRounds,
+    Object? proposedRound = $none,
   }) => $apply(
     FieldCopyWithData({
       if (step != null) #step: step,
@@ -2544,6 +2771,8 @@ class _ConsoleSettlementCopyWithImpl<$R, $Out>
       if (trustAfterOutage != null) #trustAfterOutage: trustAfterOutage,
       if (attacks != null) #attacks: attacks,
       if (selectedAttack != $none) #selectedAttack: selectedAttack,
+      if (nextRounds != null) #nextRounds: nextRounds,
+      if (proposedRound != $none) #proposedRound: proposedRound,
     }),
   );
   @override
@@ -2553,6 +2782,8 @@ class _ConsoleSettlementCopyWithImpl<$R, $Out>
     trustAfterOutage: data.get(#trustAfterOutage, or: $value.trustAfterOutage),
     attacks: data.get(#attacks, or: $value.attacks),
     selectedAttack: data.get(#selectedAttack, or: $value.selectedAttack),
+    nextRounds: data.get(#nextRounds, or: $value.nextRounds),
+    proposedRound: data.get(#proposedRound, or: $value.proposedRound),
   );
 
   @override
@@ -2701,6 +2932,135 @@ class _AttackChoiceCopyWithImpl<$R, $Out>
   ) => _AttackChoiceCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
+class RoundChoiceMapper extends ClassMapperBase<RoundChoice> {
+  RoundChoiceMapper._();
+
+  static RoundChoiceMapper? _instance;
+  static RoundChoiceMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = RoundChoiceMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'RoundChoice';
+
+  static int _$number(RoundChoice v) => v.number;
+  static const Field<RoundChoice, int> _f$number = Field('number', _$number);
+  static String _$topic(RoundChoice v) => v.topic;
+  static const Field<RoundChoice, String> _f$topic = Field('topic', _$topic);
+  static bool _$played(RoundChoice v) => v.played;
+  static const Field<RoundChoice, bool> _f$played = Field('played', _$played);
+
+  @override
+  final MappableFields<RoundChoice> fields = const {
+    #number: _f$number,
+    #topic: _f$topic,
+    #played: _f$played,
+  };
+
+  static RoundChoice _instantiate(DecodingData data) {
+    return RoundChoice(
+      number: data.dec(_f$number),
+      topic: data.dec(_f$topic),
+      played: data.dec(_f$played),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static RoundChoice fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<RoundChoice>(map);
+  }
+
+  static RoundChoice fromJson(String json) {
+    return ensureInitialized().decodeJson<RoundChoice>(json);
+  }
+}
+
+mixin RoundChoiceMappable {
+  String toJson() {
+    return RoundChoiceMapper.ensureInitialized().encodeJson<RoundChoice>(
+      this as RoundChoice,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return RoundChoiceMapper.ensureInitialized().encodeMap<RoundChoice>(
+      this as RoundChoice,
+    );
+  }
+
+  RoundChoiceCopyWith<RoundChoice, RoundChoice, RoundChoice> get copyWith =>
+      _RoundChoiceCopyWithImpl<RoundChoice, RoundChoice>(
+        this as RoundChoice,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return RoundChoiceMapper.ensureInitialized().stringifyValue(
+      this as RoundChoice,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return RoundChoiceMapper.ensureInitialized().equalsValue(
+      this as RoundChoice,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return RoundChoiceMapper.ensureInitialized().hashValue(this as RoundChoice);
+  }
+}
+
+extension RoundChoiceValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, RoundChoice, $Out> {
+  RoundChoiceCopyWith<$R, RoundChoice, $Out> get $asRoundChoice =>
+      $base.as((v, t, t2) => _RoundChoiceCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class RoundChoiceCopyWith<$R, $In extends RoundChoice, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({int? number, String? topic, bool? played});
+  RoundChoiceCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _RoundChoiceCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, RoundChoice, $Out>
+    implements RoundChoiceCopyWith<$R, RoundChoice, $Out> {
+  _RoundChoiceCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<RoundChoice> $mapper =
+      RoundChoiceMapper.ensureInitialized();
+  @override
+  $R call({int? number, String? topic, bool? played}) => $apply(
+    FieldCopyWithData({
+      if (number != null) #number: number,
+      if (topic != null) #topic: topic,
+      if (played != null) #played: played,
+    }),
+  );
+  @override
+  RoundChoice $make(CopyWithData data) => RoundChoice(
+    number: data.get(#number, or: $value.number),
+    topic: data.get(#topic, or: $value.topic),
+    played: data.get(#played, or: $value.played),
+  );
+
+  @override
+  RoundChoiceCopyWith<$R2, RoundChoice, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _RoundChoiceCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
 class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
   GameActionRequestMapper._();
 
@@ -2728,17 +3088,25 @@ class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
     _$shownStep,
     opt: true,
   );
+  static int? _$round(GameActionRequest v) => v.round;
+  static const Field<GameActionRequest, int> _f$round = Field(
+    'round',
+    _$round,
+    opt: true,
+  );
 
   @override
   final MappableFields<GameActionRequest> fields = const {
     #action: _f$action,
     #shownStep: _f$shownStep,
+    #round: _f$round,
   };
 
   static GameActionRequest _instantiate(DecodingData data) {
     return GameActionRequest(
       data.dec(_f$action),
       shownStep: data.dec(_f$shownStep),
+      round: data.dec(_f$round),
     );
   }
 
@@ -2813,7 +3181,7 @@ abstract class GameActionRequestCopyWith<
   $Out
 >
     implements ClassCopyWith<$R, $In, $Out> {
-  $R call({GameAction? action, SettlementStep? shownStep});
+  $R call({GameAction? action, SettlementStep? shownStep, int? round});
   GameActionRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   );
@@ -2828,16 +3196,22 @@ class _GameActionRequestCopyWithImpl<$R, $Out>
   late final ClassMapperBase<GameActionRequest> $mapper =
       GameActionRequestMapper.ensureInitialized();
   @override
-  $R call({GameAction? action, Object? shownStep = $none}) => $apply(
+  $R call({
+    GameAction? action,
+    Object? shownStep = $none,
+    Object? round = $none,
+  }) => $apply(
     FieldCopyWithData({
       if (action != null) #action: action,
       if (shownStep != $none) #shownStep: shownStep,
+      if (round != $none) #round: round,
     }),
   );
   @override
   GameActionRequest $make(CopyWithData data) => GameActionRequest(
     data.get(#action, or: $value.action),
     shownStep: data.get(#shownStep, or: $value.shownStep),
+    round: data.get(#round, or: $value.round),
   );
 
   @override
@@ -2972,138 +3346,6 @@ class _SelectAddressRequestCopyWithImpl<$R, $Out>
       _SelectAddressRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
-class SelectDifficultyRequestMapper
-    extends ClassMapperBase<SelectDifficultyRequest> {
-  SelectDifficultyRequestMapper._();
-
-  static SelectDifficultyRequestMapper? _instance;
-  static SelectDifficultyRequestMapper ensureInitialized() {
-    if (_instance == null) {
-      MapperContainer.globals.use(
-        _instance = SelectDifficultyRequestMapper._(),
-      );
-      DifficultyMapper.ensureInitialized();
-    }
-    return _instance!;
-  }
-
-  @override
-  final String id = 'SelectDifficultyRequest';
-
-  static Difficulty _$difficulty(SelectDifficultyRequest v) => v.difficulty;
-  static const Field<SelectDifficultyRequest, Difficulty> _f$difficulty = Field(
-    'difficulty',
-    _$difficulty,
-  );
-
-  @override
-  final MappableFields<SelectDifficultyRequest> fields = const {
-    #difficulty: _f$difficulty,
-  };
-
-  static SelectDifficultyRequest _instantiate(DecodingData data) {
-    return SelectDifficultyRequest(data.dec(_f$difficulty));
-  }
-
-  @override
-  final Function instantiate = _instantiate;
-
-  static SelectDifficultyRequest fromMap(Map<String, dynamic> map) {
-    return ensureInitialized().decodeMap<SelectDifficultyRequest>(map);
-  }
-
-  static SelectDifficultyRequest fromJson(String json) {
-    return ensureInitialized().decodeJson<SelectDifficultyRequest>(json);
-  }
-}
-
-mixin SelectDifficultyRequestMappable {
-  String toJson() {
-    return SelectDifficultyRequestMapper.ensureInitialized()
-        .encodeJson<SelectDifficultyRequest>(this as SelectDifficultyRequest);
-  }
-
-  Map<String, dynamic> toMap() {
-    return SelectDifficultyRequestMapper.ensureInitialized()
-        .encodeMap<SelectDifficultyRequest>(this as SelectDifficultyRequest);
-  }
-
-  SelectDifficultyRequestCopyWith<
-    SelectDifficultyRequest,
-    SelectDifficultyRequest,
-    SelectDifficultyRequest
-  >
-  get copyWith =>
-      _SelectDifficultyRequestCopyWithImpl<
-        SelectDifficultyRequest,
-        SelectDifficultyRequest
-      >(this as SelectDifficultyRequest, $identity, $identity);
-  @override
-  String toString() {
-    return SelectDifficultyRequestMapper.ensureInitialized().stringifyValue(
-      this as SelectDifficultyRequest,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return SelectDifficultyRequestMapper.ensureInitialized().equalsValue(
-      this as SelectDifficultyRequest,
-      other,
-    );
-  }
-
-  @override
-  int get hashCode {
-    return SelectDifficultyRequestMapper.ensureInitialized().hashValue(
-      this as SelectDifficultyRequest,
-    );
-  }
-}
-
-extension SelectDifficultyRequestValueCopy<$R, $Out>
-    on ObjectCopyWith<$R, SelectDifficultyRequest, $Out> {
-  SelectDifficultyRequestCopyWith<$R, SelectDifficultyRequest, $Out>
-  get $asSelectDifficultyRequest => $base.as(
-    (v, t, t2) => _SelectDifficultyRequestCopyWithImpl<$R, $Out>(v, t, t2),
-  );
-}
-
-abstract class SelectDifficultyRequestCopyWith<
-  $R,
-  $In extends SelectDifficultyRequest,
-  $Out
->
-    implements ClassCopyWith<$R, $In, $Out> {
-  $R call({Difficulty? difficulty});
-  SelectDifficultyRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
-    Then<$Out2, $R2> t,
-  );
-}
-
-class _SelectDifficultyRequestCopyWithImpl<$R, $Out>
-    extends ClassCopyWithBase<$R, SelectDifficultyRequest, $Out>
-    implements
-        SelectDifficultyRequestCopyWith<$R, SelectDifficultyRequest, $Out> {
-  _SelectDifficultyRequestCopyWithImpl(super.value, super.then, super.then2);
-
-  @override
-  late final ClassMapperBase<SelectDifficultyRequest> $mapper =
-      SelectDifficultyRequestMapper.ensureInitialized();
-  @override
-  $R call({Difficulty? difficulty}) => $apply(
-    FieldCopyWithData({if (difficulty != null) #difficulty: difficulty}),
-  );
-  @override
-  SelectDifficultyRequest $make(CopyWithData data) =>
-      SelectDifficultyRequest(data.get(#difficulty, or: $value.difficulty));
-
-  @override
-  SelectDifficultyRequestCopyWith<$R2, SelectDifficultyRequest, $Out2>
-  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
-      _SelectDifficultyRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
-}
-
 class SelectAttackRequestMapper extends ClassMapperBase<SelectAttackRequest> {
   SelectAttackRequestMapper._();
 
@@ -3222,6 +3464,142 @@ class _SelectAttackRequestCopyWithImpl<$R, $Out>
   SelectAttackRequestCopyWith<$R2, SelectAttackRequest, $Out2>
   $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
       _SelectAttackRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class HoldCompanyRequestMapper extends ClassMapperBase<HoldCompanyRequest> {
+  HoldCompanyRequestMapper._();
+
+  static HoldCompanyRequestMapper? _instance;
+  static HoldCompanyRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = HoldCompanyRequestMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'HoldCompanyRequest';
+
+  static String _$slug(HoldCompanyRequest v) => v.slug;
+  static const Field<HoldCompanyRequest, String> _f$slug = Field(
+    'slug',
+    _$slug,
+  );
+  static bool _$held(HoldCompanyRequest v) => v.held;
+  static const Field<HoldCompanyRequest, bool> _f$held = Field('held', _$held);
+
+  @override
+  final MappableFields<HoldCompanyRequest> fields = const {
+    #slug: _f$slug,
+    #held: _f$held,
+  };
+
+  static HoldCompanyRequest _instantiate(DecodingData data) {
+    return HoldCompanyRequest(slug: data.dec(_f$slug), held: data.dec(_f$held));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static HoldCompanyRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<HoldCompanyRequest>(map);
+  }
+
+  static HoldCompanyRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<HoldCompanyRequest>(json);
+  }
+}
+
+mixin HoldCompanyRequestMappable {
+  String toJson() {
+    return HoldCompanyRequestMapper.ensureInitialized()
+        .encodeJson<HoldCompanyRequest>(this as HoldCompanyRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return HoldCompanyRequestMapper.ensureInitialized()
+        .encodeMap<HoldCompanyRequest>(this as HoldCompanyRequest);
+  }
+
+  HoldCompanyRequestCopyWith<
+    HoldCompanyRequest,
+    HoldCompanyRequest,
+    HoldCompanyRequest
+  >
+  get copyWith =>
+      _HoldCompanyRequestCopyWithImpl<HoldCompanyRequest, HoldCompanyRequest>(
+        this as HoldCompanyRequest,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return HoldCompanyRequestMapper.ensureInitialized().stringifyValue(
+      this as HoldCompanyRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return HoldCompanyRequestMapper.ensureInitialized().equalsValue(
+      this as HoldCompanyRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return HoldCompanyRequestMapper.ensureInitialized().hashValue(
+      this as HoldCompanyRequest,
+    );
+  }
+}
+
+extension HoldCompanyRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, HoldCompanyRequest, $Out> {
+  HoldCompanyRequestCopyWith<$R, HoldCompanyRequest, $Out>
+  get $asHoldCompanyRequest => $base.as(
+    (v, t, t2) => _HoldCompanyRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class HoldCompanyRequestCopyWith<
+  $R,
+  $In extends HoldCompanyRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? slug, bool? held});
+  HoldCompanyRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _HoldCompanyRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, HoldCompanyRequest, $Out>
+    implements HoldCompanyRequestCopyWith<$R, HoldCompanyRequest, $Out> {
+  _HoldCompanyRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<HoldCompanyRequest> $mapper =
+      HoldCompanyRequestMapper.ensureInitialized();
+  @override
+  $R call({String? slug, bool? held}) => $apply(
+    FieldCopyWithData({
+      if (slug != null) #slug: slug,
+      if (held != null) #held: held,
+    }),
+  );
+  @override
+  HoldCompanyRequest $make(CopyWithData data) => HoldCompanyRequest(
+    slug: data.get(#slug, or: $value.slug),
+    held: data.get(#held, or: $value.held),
+  );
+
+  @override
+  HoldCompanyRequestCopyWith<$R2, HoldCompanyRequest, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _HoldCompanyRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class ResetOnboardingRequestMapper

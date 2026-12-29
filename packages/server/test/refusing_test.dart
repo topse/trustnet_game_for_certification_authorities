@@ -312,7 +312,9 @@ void main() {
         open(attacksAtCounter, round: round - 1);
         table.game
           ..apply(GameAction.endRound)
-          ..selectDifficulty(Difficulty.hard)
+          ..changeSettings(
+            table.game.settings.copyWith(difficulty: Difficulty.hard),
+          )
           ..apply(GameAction.startNextRound)
           ..confirmBriefings(nord, round)
           ..advance();
@@ -345,8 +347,8 @@ void main() {
 
         expect(brought, 0);
         expect(table.game.scores.runningDamage, 0);
-        final events = table.game.scores.running!.eventsOf(nord);
-        expect(events.map((ScoringEvent e) => e.right), [right, right]);
+        final events = table.game.scores.running!.casesOf(nord);
+        expect(events.map((CaseEvent e) => e.right), [right, right]);
         // It keeps its place until the company has read why.
         table.wait(const Duration(minutes: 1));
         expect(table.requests(nord), isEmpty);

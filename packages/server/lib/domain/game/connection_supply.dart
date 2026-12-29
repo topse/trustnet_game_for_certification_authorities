@@ -51,19 +51,19 @@ class ConnectionSupply {
   void uploaded(Company company, IssuedCertificate certificate) =>
       _uploads.add((company, certificate));
 
-  /// Fills the free places at the gate of the [company]; says whether there is
-  /// a new connection.
+  /// Fills the free places at the gate of the [company] at that [gameTime]; says
+  /// whether there is a new connection.
   bool fill(
     Company company,
-    Duration now, {
+    Duration gameTime, {
     required int round,
     required Difficulty difficulty,
   }) => company.gate.fill(
-    now,
+    company.clock.at(gameTime),
     round: round,
     difficulty: difficulty,
     student: () => _presentable(company),
-    stolen: () => switch (notices.toPresentTo(company, now: now)) {
+    stolen: () => switch (notices.toPresentTo(company, now: gameTime)) {
       null => null,
       final notice => StolenSource(notice),
     },
@@ -79,7 +79,9 @@ class ConnectionSupply {
         source,
         built,
         round: round,
-        deadline: briefing ? null : now + config.connectionDeadline,
+        deadline: briefing
+            ? null
+            : company.clock.at(gameTime) + config.connectionDeadline,
       );
     },
   );

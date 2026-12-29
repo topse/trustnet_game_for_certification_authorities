@@ -15,6 +15,7 @@ class ProjectionView with ProjectionViewMappable {
     required this.game,
     required this.trust,
     required this.handledCases,
+    this.sideTask,
     this.settlement,
     this.standings,
   });
@@ -32,11 +33,25 @@ class ProjectionView with ProjectionViewMappable {
   /// How many cases all companies together have judged in the running round.
   final int handledCases;
 
+  /// That of the running round; null if it has none.
+  final ProjectedSideTask? sideTask;
+
   /// Only in [GameState.settlement].
   final ProjectedSettlement? settlement;
 
   /// Only in [GameState.ended].
   final FinalStandings? standings;
+}
+
+@MappableClass()
+class ProjectedSideTask with ProjectedSideTaskMappable {
+  const ProjectedSideTask({required this.title, required this.solved});
+
+  /// The name of the kind drawn; in German.
+  final String title;
+
+  /// How many companies have solved it so far.
+  final int solved;
 }
 
 /// The steps the facilitator switches through (Bildschirme §3).

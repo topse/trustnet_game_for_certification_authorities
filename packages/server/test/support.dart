@@ -10,6 +10,7 @@ import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/application/game_service.dart';
 import 'package:trustnet_server/domain/game/game.dart' hide ConnectionCase;
 import 'package:trustnet_server/domain/pki/pki.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 
 const password = 'kennwort';
@@ -108,6 +109,48 @@ class TestKeys implements KeySource {
   }
 }
 
+/// Counts the draws of side tasks in memory.
+class TestDraws implements SideTaskDraws {
+  TestDraws([Map<SideTaskKind, int> counts = const {}]) : _counts = {...counts};
+
+  final Map<SideTaskKind, int> _counts;
+
+  @override
+  int countOf(SideTaskKind kind) => _counts[kind] ?? 0;
+
+  @override
+  void add(SideTaskKind kind) => _counts[kind] = countOf(kind) + 1;
+}
+
+/// A sort of side task with three rows and four options. The last row takes any
+/// answer; the solution of the others follows from the random numbers.
+class TestTask implements SideTaskType {
+  const TestTask(this.kind, {this.minRound = 1});
+
+  @override
+  final SideTaskKind kind;
+  @override
+  final int minRound;
+  @override
+  String get title => 'Probe ${kind.name}';
+
+  @override
+  SideTaskInstance build(SideTaskContext context) => SideTaskInstance(
+    task: 'Ordne zu.',
+    board: PlainBoard(
+      ChoiceBoard(
+        rows: ['eins ${context.company.name}', 'zwei', 'drei'],
+        options: const ['A', 'B', 'C', 'D'],
+      ),
+    ),
+    choices: 4,
+    start: const [null, null, null],
+    solution: [context.random.nextInt(4), context.random.nextInt(4), null],
+    notes: const ['weil', null, null],
+    explanation: 'Das ist die GEHEIME Erklärung.',
+  );
+}
+
 /// Root and neighbour companies as a first start at [now] would make them.
 Authorities testAuthorities(DateTime now) => createAuthorities(
   rootKey: fixtureKey('root'),
@@ -131,6 +174,8 @@ class TestServer {
     Clock? clock,
     String downloadsDir = 'gibtsnicht',
     GameConfig config = const GameConfig(),
+    List<SideTaskType> sideTaskTypes = const [],
+    SideTaskDraws? sideTaskDraws,
   }) {
     service = GameService(
       config: config,
@@ -138,6 +183,8 @@ class TestServer {
       random: Random(7),
       authorities: testAuthorities(now),
       keys: keys,
+      sideTaskTypes: sideTaskTypes,
+      sideTaskDraws: sideTaskDraws ?? TestDraws(),
       password: password,
       addresses: (all: addresses, preselected: addresses.first),
       findAddresses: () async => inNetwork,
@@ -359,16 +406,32 @@ class TestServer {
     String token,
     GameAction action, {
     SettlementStep? shownStep,
+    int? round,
   }) async => ConsoleViewMapper.fromJson(
     await _ok(
       await send(
         'POST',
         ApiPaths.consoleAction,
-        body: GameActionRequest(action, shownStep: shownStep).toJson(),
+        body: GameActionRequest(
+          action,
+          shownStep: shownStep,
+          round: round,
+        ).toJson(),
         token: token,
       ),
     ),
   );
+
+  /// The next rounds will be this hard.
+  Future<ConsoleView> select(String token, Difficulty difficulty) async => set(
+    token,
+    (await console(token)).settings.copyWith(difficulty: difficulty),
+  );
+
+  Future<ConsoleView> set(String token, GameSettings settings) async =>
+      ConsoleViewMapper.fromJson(
+        await post(ApiPaths.consoleSettings, settings.toMap(), token: token),
+      );
 
   Future<ConsoleView> showNextStep(String token) async => act(
     token,

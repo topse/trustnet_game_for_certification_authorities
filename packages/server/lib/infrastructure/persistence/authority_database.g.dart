@@ -110,7 +110,7 @@ class $AuthorityTableTable extends AuthorityTable
 }
 
 class AuthorityRow extends DataClass implements Insertable<AuthorityRow> {
-  /// `root` or the slug of a neighbour company.
+  /// `root`, the slug of a neighbour company, `foreign_root` or `foreign_ca`.
   final String id;
 
   /// PKCS#8, unencrypted (Architektur.md §5).
@@ -282,15 +282,229 @@ class AuthorityTableCompanion extends UpdateCompanion<AuthorityRow> {
   }
 }
 
+class $SideTaskDrawTableTable extends SideTaskDrawTable
+    with TableInfo<$SideTaskDrawTableTable, SideTaskDrawRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SideTaskDrawTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _countMeta = const VerificationMeta('count');
+  @override
+  late final GeneratedColumn<int> count = GeneratedColumn<int>(
+    'count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, count];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'side_task_draws';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SideTaskDrawRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('count')) {
+      context.handle(
+        _countMeta,
+        count.isAcceptableOrUnknown(data['count']!, _countMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_countMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind};
+  @override
+  SideTaskDrawRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SideTaskDrawRow(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      count: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}count'],
+      )!,
+    );
+  }
+
+  @override
+  $SideTaskDrawTableTable createAlias(String alias) {
+    return $SideTaskDrawTableTable(attachedDatabase, alias);
+  }
+}
+
+class SideTaskDrawRow extends DataClass implements Insertable<SideTaskDrawRow> {
+  /// The name of the `SideTaskKind`.
+  final String kind;
+  final int count;
+  const SideTaskDrawRow({required this.kind, required this.count});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['count'] = Variable<int>(count);
+    return map;
+  }
+
+  SideTaskDrawTableCompanion toCompanion(bool nullToAbsent) {
+    return SideTaskDrawTableCompanion(kind: Value(kind), count: Value(count));
+  }
+
+  factory SideTaskDrawRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SideTaskDrawRow(
+      kind: serializer.fromJson<String>(json['kind']),
+      count: serializer.fromJson<int>(json['count']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'count': serializer.toJson<int>(count),
+    };
+  }
+
+  SideTaskDrawRow copyWith({String? kind, int? count}) =>
+      SideTaskDrawRow(kind: kind ?? this.kind, count: count ?? this.count);
+  SideTaskDrawRow copyWithCompanion(SideTaskDrawTableCompanion data) {
+    return SideTaskDrawRow(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      count: data.count.present ? data.count.value : this.count,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SideTaskDrawRow(')
+          ..write('kind: $kind, ')
+          ..write('count: $count')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, count);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SideTaskDrawRow &&
+          other.kind == this.kind &&
+          other.count == this.count);
+}
+
+class SideTaskDrawTableCompanion extends UpdateCompanion<SideTaskDrawRow> {
+  final Value<String> kind;
+  final Value<int> count;
+  final Value<int> rowid;
+  const SideTaskDrawTableCompanion({
+    this.kind = const Value.absent(),
+    this.count = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SideTaskDrawTableCompanion.insert({
+    required String kind,
+    required int count,
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       count = Value(count);
+  static Insertable<SideTaskDrawRow> custom({
+    Expression<String>? kind,
+    Expression<int>? count,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (count != null) 'count': count,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SideTaskDrawTableCompanion copyWith({
+    Value<String>? kind,
+    Value<int>? count,
+    Value<int>? rowid,
+  }) {
+    return SideTaskDrawTableCompanion(
+      kind: kind ?? this.kind,
+      count: count ?? this.count,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (count.present) {
+      map['count'] = Variable<int>(count.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SideTaskDrawTableCompanion(')
+          ..write('kind: $kind, ')
+          ..write('count: $count, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AuthorityDatabase extends GeneratedDatabase {
   _$AuthorityDatabase(QueryExecutor e) : super(e);
   $AuthorityDatabaseManager get managers => $AuthorityDatabaseManager(this);
   late final $AuthorityTableTable authorityTable = $AuthorityTableTable(this);
+  late final $SideTaskDrawTableTable sideTaskDrawTable =
+      $SideTaskDrawTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [authorityTable];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    authorityTable,
+    sideTaskDrawTable,
+  ];
 }
 
 typedef $$AuthorityTableTableCreateCompanionBuilder =
@@ -474,10 +688,177 @@ typedef $$AuthorityTableTableProcessedTableManager =
       AuthorityRow,
       PrefetchHooks Function()
     >;
+typedef $$SideTaskDrawTableTableCreateCompanionBuilder =
+    SideTaskDrawTableCompanion Function({
+      required String kind,
+      required int count,
+      Value<int> rowid,
+    });
+typedef $$SideTaskDrawTableTableUpdateCompanionBuilder =
+    SideTaskDrawTableCompanion Function({
+      Value<String> kind,
+      Value<int> count,
+      Value<int> rowid,
+    });
+
+class $$SideTaskDrawTableTableFilterComposer
+    extends Composer<_$AuthorityDatabase, $SideTaskDrawTableTable> {
+  $$SideTaskDrawTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get count => $composableBuilder(
+    column: $table.count,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SideTaskDrawTableTableOrderingComposer
+    extends Composer<_$AuthorityDatabase, $SideTaskDrawTableTable> {
+  $$SideTaskDrawTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get count => $composableBuilder(
+    column: $table.count,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SideTaskDrawTableTableAnnotationComposer
+    extends Composer<_$AuthorityDatabase, $SideTaskDrawTableTable> {
+  $$SideTaskDrawTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get count =>
+      $composableBuilder(column: $table.count, builder: (column) => column);
+}
+
+class $$SideTaskDrawTableTableTableManager
+    extends
+        RootTableManager<
+          _$AuthorityDatabase,
+          $SideTaskDrawTableTable,
+          SideTaskDrawRow,
+          $$SideTaskDrawTableTableFilterComposer,
+          $$SideTaskDrawTableTableOrderingComposer,
+          $$SideTaskDrawTableTableAnnotationComposer,
+          $$SideTaskDrawTableTableCreateCompanionBuilder,
+          $$SideTaskDrawTableTableUpdateCompanionBuilder,
+          (
+            SideTaskDrawRow,
+            BaseReferences<
+              _$AuthorityDatabase,
+              $SideTaskDrawTableTable,
+              SideTaskDrawRow
+            >,
+          ),
+          SideTaskDrawRow,
+          PrefetchHooks Function()
+        > {
+  $$SideTaskDrawTableTableTableManager(
+    _$AuthorityDatabase db,
+    $SideTaskDrawTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SideTaskDrawTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SideTaskDrawTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SideTaskDrawTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<int> count = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SideTaskDrawTableCompanion(
+                kind: kind,
+                count: count,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required int count,
+                Value<int> rowid = const Value.absent(),
+              }) => SideTaskDrawTableCompanion.insert(
+                kind: kind,
+                count: count,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SideTaskDrawTableTable, SideTaskDrawRow>(table),
+                  BaseReferences<
+                    _$AuthorityDatabase,
+                    $SideTaskDrawTableTable,
+                    SideTaskDrawRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SideTaskDrawTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AuthorityDatabase,
+      $SideTaskDrawTableTable,
+      SideTaskDrawRow,
+      $$SideTaskDrawTableTableFilterComposer,
+      $$SideTaskDrawTableTableOrderingComposer,
+      $$SideTaskDrawTableTableAnnotationComposer,
+      $$SideTaskDrawTableTableCreateCompanionBuilder,
+      $$SideTaskDrawTableTableUpdateCompanionBuilder,
+      (
+        SideTaskDrawRow,
+        BaseReferences<
+          _$AuthorityDatabase,
+          $SideTaskDrawTableTable,
+          SideTaskDrawRow
+        >,
+      ),
+      SideTaskDrawRow,
+      PrefetchHooks Function()
+    >;
 
 class $AuthorityDatabaseManager {
   final _$AuthorityDatabase _db;
   $AuthorityDatabaseManager(this._db);
   $$AuthorityTableTableTableManager get authorityTable =>
       $$AuthorityTableTableTableManager(_db, _db.authorityTable);
+  $$SideTaskDrawTableTableTableManager get sideTaskDrawTable =>
+      $$SideTaskDrawTableTableTableManager(_db, _db.sideTaskDrawTable);
 }

@@ -7,6 +7,7 @@ import '../pki/pki.dart';
 import '../scenario/customer.dart';
 import 'authorities.dart';
 import 'company.dart';
+import 'company_clock.dart';
 import 'company_name.dart';
 import 'counter.dart';
 import 'directory.dart';
@@ -15,12 +16,14 @@ import 'gate.dart';
 import 'key_source.dart';
 import 'namespace.dart';
 import 'neighbour_lists.dart';
+import 'play_clock.dart';
 import 'refusal.dart';
 
 /// The pupils' companies of one game and the public directory.
 class CompanyRegister {
   CompanyRegister({
     required Clock clock,
+    required this._playClock,
     required this.config,
     required this.random,
     required this.keys,
@@ -31,6 +34,7 @@ class CompanyRegister {
          authorities: authorities,
        );
 
+  final PlayClock _playClock;
   final GameConfig config;
   final Random random;
   final KeySource keys;
@@ -59,6 +63,7 @@ class CompanyRegister {
         keys: keys,
       ),
       gate: Gate(config: config, random: random, keys: keys),
+      clock: CompanyClock(_playClock),
     );
     _companies.add(company);
     return company;

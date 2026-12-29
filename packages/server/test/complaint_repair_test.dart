@@ -3,6 +3,7 @@ import 'package:trustnet_server/domain/game/game.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide ConnectionCase;
 
+import 'support.dart';
 import 'table.dart';
 
 /// A complaint demands from round 4 on that the old certificate is revoked too
@@ -205,6 +206,62 @@ void main() {
     expect(replaced(), isTrue);
     table.publish(nord, [old.certificate]);
     expect(complaints(), isEmpty);
+  });
+
+  test('waiting only for the list it rests in an earlier round', () {
+    open();
+    replace();
+    final before = points();
+    table.game
+      ..apply(GameAction.endRound)
+      ..apply(GameAction.startNextRound, round: 3)
+      ..advance();
+    passBriefing(table.game, nord, now: table.now);
+
+    expect(old.complaint, ComplaintState.open);
+    expect(points(), before);
+    expect(complaints(), isEmpty);
+    expect(
+      () => table.upload(
+        nord,
+        of: old.answered,
+        caseId: nord.counter.complaints.single.id,
+      ),
+      throwsA(isA<Refusal>()),
+    );
+    expect(points(), before);
+
+    table.game
+      ..apply(GameAction.endRound)
+      ..apply(GameAction.startNextRound, round: 4)
+      ..advance();
+    expect(replaced(), isTrue);
+    expect(revoked(), isFalse);
+    expect(complaints().single.defects, [Defect.caRight]);
+    table.publish(nord, [old.certificate]);
+    expect(old.complaint, ComplaintState.resolved);
+    expect(points(), before + 10);
+  });
+
+  test('without effective defects it is not closed in an earlier round', () {
+    open(round: 3);
+    replace(isCa: true);
+    expect(replaced(), isFalse);
+    table.game
+      ..apply(GameAction.endRound)
+      ..apply(GameAction.startNextRound, round: 1)
+      ..advance();
+
+    expect(old.complaint, ComplaintState.open);
+    expect(complaints(), isEmpty);
+  });
+
+  test('counts as no verdict of its own', () {
+    open(round: 3);
+    final before = table.game.scores.tallyOf(nord, Desk.counter);
+    replace();
+    expect(old.complaint, ComplaintState.resolved);
+    expect(table.game.scores.tallyOf(nord, Desk.counter), before);
   });
 
   test('needs no list in round 3', () {

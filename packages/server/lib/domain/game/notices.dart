@@ -9,7 +9,7 @@ import 'places.dart';
 import 'revocation_list.dart';
 
 /// A customer's key has been stolen, and the company has to revoke the
-/// certificate (Spielregeln §8.2). All times are game time.
+/// certificate (Spielregeln §8.2). All times are by the clock of the issuer.
 class Notice {
   Notice._({
     required this.id,
@@ -62,7 +62,16 @@ class Notices {
   final RevocationRules rules;
 
   int _round = 0;
+
+  /// In game time.
   Duration _roundStart = Duration.zero;
+
+  /// Between these two after the start of the round the notices come.
+  late TimeWindow _window;
+
+  /// Before the round that introduces revocation nobody could do anything about
+  /// a stolen certificate. It can be played again after round 4.
+  bool get _resting => _round < revocationRound;
 
   /// When the notice of this round is due for a company; null once it is there.
   final _due = <Company, Duration?>{};
@@ -78,11 +87,17 @@ class Notices {
   /// The one on the desk of the [company]: open or done in this round.
   Notice? onDeskOf(Company company) {
     final latest = latestOf(company);
-    return latest == null || latest._past ? null : latest;
+    return latest == null || latest._past || _resting ? null : latest;
   }
 
-  void startRound(int round, {required Duration now}) {
+  /// [now] is game time.
+  void startRound(
+    int round, {
+    required Duration now,
+    required Duration length,
+  }) {
     _round = round;
+    _window = rules.noticeWindow(length);
     _roundStart = now;
     _due.clear();
     for (final notice in _all) {
@@ -104,13 +119,10 @@ class Notices {
     }
   }
 
-  Duration? _dueFor(Company company) => _round < revocationRound
+  Duration? _dueFor(Company company) => _resting
       ? null
       : _due.putIfAbsent(company, () {
-          final span = rules.latestNotice - rules.earliestNotice;
-          return _roundStart +
-              rules.earliestNotice +
-              Duration(seconds: random.nextInt(span.inSeconds + 1));
+          return company.clock.at(_roundStart) + _window.draw(random);
         });
 
   /// When the next notice for the [company] can come, if it takes nothing but
@@ -125,29 +137,29 @@ class Notices {
 
   /// Gives the [company] its notice of this round as soon as it is due and
   /// there is a certificate for it, unless the time for the full points would
-  /// outlast the round, which ends at [roundEnd]. There are never two open ones.
-  bool issue(
+  /// outlast the round, which ends at [roundEnd]. There are never two open ones. Null if
+  /// there is no new one.
+  Notice? issue(
     Company company, {
     required Duration now,
     required Duration roundEnd,
   }) {
     final due = _dueFor(company);
-    if (due == null || now < due || _hasOpen(company)) return false;
-    if (now + rules.inTime > roundEnd) return false;
+    if (due == null || now < due || _hasOpen(company)) return null;
+    if (now + rules.inTime > roundEnd) return null;
     final stolen = _youngestFlawless(company);
-    if (stolen == null) return false;
+    if (stolen == null) return null;
     stolen.stolen = true;
     _due[company] = null;
-    _all.add(
-      Notice._(
-        id: newCaseId(random),
-        issuer: company,
-        certificate: stolen,
-        round: _round,
-        receivedAt: now,
-      ),
+    final notice = Notice._(
+      id: newCaseId(random),
+      issuer: company,
+      certificate: stolen,
+      round: _round,
+      receivedAt: now,
     );
-    return true;
+    _all.add(notice);
+    return notice;
   }
 
   IssuedCertificate? _youngestFlawless(Company company) => company
@@ -179,15 +191,18 @@ class Notices {
 
   /// The notice whose stolen certificate is to be presented to the [examiner]
   /// next (Spielregeln §8.3). Its host name must not have been there: one that
-  /// comes back would give the theft away.
+  /// comes back would give the theft away. [now] is game time.
   Notice? toPresentTo(Company examiner, {required Duration now}) =>
       _all.where((notice) {
         final issued = notice.certificate;
-        return !notice._past &&
+        return !_resting &&
+            !notice._past &&
             notice.issuer != examiner &&
             // Without its onboarding it could not revoke anything.
             notice.issuer.operational &&
-            now - notice.receivedAt >= rules.circulationAfter &&
+            !notice.issuer.clock.held &&
+            notice.issuer.clock.at(now) - notice.receivedAt >=
+                rules.circulationAfter &&
             notice.presentations < rules.stolenPresentations &&
             !issued.explained &&
             !examiner.gate.shownTargets.contains(

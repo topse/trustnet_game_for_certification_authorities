@@ -47,9 +47,9 @@ class ConsoleModel extends ChangeNotifier {
   ApiException? get failure => _failure;
   ApiException? _failure;
 
-  /// Why the difficulty was not changed.
-  ApiException? get difficultyFailure => _difficultyFailure;
-  ApiException? _difficultyFailure;
+  /// Why the settings were not changed.
+  ApiException? get settingsFailure => _settingsFailure;
+  ApiException? _settingsFailure;
 
   /// Why the last request about the addresses was not carried out.
   ApiException? get addressFailure => _addressFailure;
@@ -85,8 +85,8 @@ class ConsoleModel extends ChangeNotifier {
     if (!feed.connectionLost && feed.data?.view != null) {
       if (_failure is NoConnectionException) _failure = null;
       if (_addressFailure is NoConnectionException) _addressFailure = null;
-      if (_difficultyFailure is NoConnectionException) {
-        _difficultyFailure = null;
+      if (_settingsFailure is NoConnectionException) {
+        _settingsFailure = null;
       }
       if (_companyFailure?.failure is NoConnectionException) {
         _companyFailure = null;
@@ -103,7 +103,8 @@ class ConsoleModel extends ChangeNotifier {
     return session.view;
   }, onFailure: (failure) => _failure = failure);
 
-  Future<void> act(GameAction action) async {
+  /// [round] says which one [GameAction.startNextRound] starts.
+  Future<void> act(GameAction action, {int? round}) async {
     if (stepsDisabled) return;
     final showsNext = action == GameAction.showNextStep;
     // So that a second console does not make the projection skip a step.
@@ -114,6 +115,7 @@ class ConsoleModel extends ChangeNotifier {
           _signedIn(token),
           action,
           shownStep: shownStep,
+          round: round,
         );
         if (!_disposed) _pause = Timer(_stepPause, notifyListeners);
         return view;
@@ -134,10 +136,31 @@ class ConsoleModel extends ChangeNotifier {
     onFailure: (failure) => _failure = failure,
   );
 
-  Future<void> selectDifficulty(Difficulty difficulty) => _request(
-    (token) => _api.selectDifficulty(_signedIn(token), difficulty),
-    onFailure: (failure) => _difficultyFailure = failure,
+  Future<void> changeSettings(GameSettings settings) => _request(
+    (token) => _api.changeSettings(_signedIn(token), settings),
+    onFailure: (failure) => _settingsFailure = failure,
   );
+
+  Future<void> holdCompany(String slug, {required bool held}) => _request(
+    (token) => _api.holdCompany(
+      _signedIn(token),
+      HoldCompanyRequest(slug: slug, held: held),
+    ),
+    onFailure: (failure) => _companyFailure = (slug: slug, failure: failure),
+  );
+
+  Future<HistoryView> history() async {
+    final token = _token;
+    try {
+      return await _api.history(_signedIn(token));
+    } on RefusedException catch (refusal) {
+      if (refusal.code == ApiErrorCode.unauthorized) {
+        await _forget(token);
+        if (!_disposed) await feed.refresh();
+      }
+      rethrow;
+    }
+  }
 
   Future<void> selectAddress(String address) => _request(
     (token) => _api.selectAddress(_signedIn(token), address),
@@ -169,7 +192,7 @@ class ConsoleModel extends ChangeNotifier {
   }) async {
     if (_busy) return;
     _busy = true;
-    _failure = _addressFailure = _difficultyFailure = null;
+    _failure = _addressFailure = _settingsFailure = null;
     _companyFailure = null;
     notifyListeners();
     final token = _token;

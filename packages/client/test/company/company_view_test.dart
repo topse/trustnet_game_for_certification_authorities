@@ -258,7 +258,8 @@ void main() {
     expect(find.text('NEUE FIRMA GRÜNDEN'), findsOneWidget);
     expect(
       find.text(
-        'Hinweis: Der Server kennt deine Anmeldung nicht mehr. Gründe deine '
+        'Hinweis: Der Server kennt deine Anmeldung nicht mehr, vielleicht hat '
+        'die Spielleitung ein neues Spiel begonnen. Gründe deine '
         'Firma neu oder tritt ihr mit dem Code bei.',
       ),
       findsOneWidget,

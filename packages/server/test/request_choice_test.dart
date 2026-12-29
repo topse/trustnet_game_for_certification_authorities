@@ -174,15 +174,13 @@ void main() {
   test('the level counts from the next round on', () {
     open(const GameConfig(shares: attacksAtCounter));
     table.goTo(3);
-    expect(table.game.difficulty, Difficulty.normal);
-    expect(table.game.difficultyChangeable, isFalse);
-    expect(
-      () => table.game.selectDifficulty(Difficulty.hard),
-      throwsA(isA<Refusal>()),
-    );
+    final hard = table.game.settings.copyWith(difficulty: Difficulty.hard);
+    expect(table.game.settings.difficulty, Difficulty.normal);
+    expect(table.game.settingsChangeable, isFalse);
+    expect(() => table.game.changeSettings(hard), throwsA(isA<Refusal>()));
     table.game
       ..apply(GameAction.endRound)
-      ..selectDifficulty(Difficulty.hard)
+      ..changeSettings(hard)
       ..apply(GameAction.repeatRound)
       ..advance();
 

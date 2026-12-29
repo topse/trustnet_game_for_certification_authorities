@@ -339,6 +339,8 @@ class _Round extends WatchingWidget {
             large: true,
           ),
           Text(ProjectionTexts.handled(view.handledCases)),
+          if (view.sideTask case final task?)
+            Text(ProjectionTexts.sideTask(task), textAlign: TextAlign.center),
         ],
       ),
     );

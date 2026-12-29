@@ -18,7 +18,7 @@ export 'desk_case.dart';
 typedef RevocationLookupResult = ({DirectoryEntry entry, DateTime at});
 
 /// Why a file was not sent although there is nothing wrong with it.
-enum Hold { paused, busy, gone }
+enum Hold { paused, held, busy, gone }
 
 /// The state of the desk that lives in this browser only: which case is open,
 /// what was entered for each and what happened since the server's last answer.
@@ -140,10 +140,12 @@ class DeskModel extends ChangeNotifier {
   };
 
   /// How long [notice] has been there; it counts on with the round's time.
-  Duration noticeAge(UrgentNotice notice) => company.feed.countdown.countedOn(
-    notice.sinceReceived,
-    _view?.game.round?.remaining,
-  );
+  Duration noticeAge(UrgentNotice notice) => held
+      ? notice.sinceReceived
+      : company.feed.countdown.countedOn(
+          notice.sinceReceived,
+          _view?.game.round?.remaining,
+        );
 
   List<ComplaintCase> get complaints => _view?.desk?.complaints ?? const [];
 
@@ -159,6 +161,13 @@ class DeskModel extends ChangeNotifier {
   bool get checksByHand => _round?.checksByHand ?? false;
 
   bool get paused => _view?.game.round?.paused ?? false;
+
+  /// The facilitator has stopped this company; the round goes on. Outside a
+  /// round that stops nothing.
+  bool get held => roundRunning && (_view?.held ?? false);
+
+  /// The deadlines stand still, and nothing can be judged, uploaded or bought.
+  bool get blocked => paused || held;
 
   bool get roundRunning => _view?.game.state == GameState.round;
 
@@ -384,7 +393,7 @@ class DeskModel extends ChangeNotifier {
   void _follow() {
     final view = company.feed.data?.company;
     if (identical(view, _view)) return;
-    final wasPaused = paused;
+    final wasBlocked = blocked;
     _view = view;
     if (view?.slug != _slug) {
       _forget();
@@ -425,20 +434,21 @@ class DeskModel extends ChangeNotifier {
       if (item.remaining case final remaining?) {
         (_countdowns[item.id] ??= _newCountdown(
           item,
-        )).show(remaining, paused: paused);
+        )).show(remaining, paused: blocked);
       }
     }
     // What the server says about the open case is newer than what was opened.
     if (_openCase case final open?) _openCase = _find(open.id) ?? open;
 
-    if (wasPaused && !paused) {
-      _holds.removeWhere((_, hold) => hold == Hold.paused);
+    if (wasBlocked && !blocked) {
+      _holds.removeWhere((_, hold) => hold == Hold.paused || hold == Hold.held);
       bool refusedForPause(Object _, ApiException failure) => switch (failure) {
         RefusedException(code: ApiErrorCode.actionNotPossible) => true,
         _ => false,
       };
       _failures.removeWhere(refusedForPause);
       _checkFailures.removeWhere(refusedForPause);
+      _hintFailures.clear();
     }
     // The server answers again.
     if (!company.feed.connectionLost) {
@@ -575,6 +585,8 @@ class DeskModel extends ChangeNotifier {
         ? null
         : openCaseGone
         ? Hold.gone
+        : held
+        ? Hold.held
         : paused
         ? Hold.paused
         : company.busy
@@ -616,7 +628,7 @@ class DeskModel extends ChangeNotifier {
   /// Refuses the open request.
   Future<void> refuse() async {
     final item = _openCase;
-    if (item is! DeskRequest || openCaseGone || paused || company.busy) return;
+    if (item is! DeskRequest || openCaseGone || blocked || company.busy) return;
     final reason = _refusalReasons[item.id];
     if (reason == null) return;
     _done = null;
@@ -638,7 +650,7 @@ class DeskModel extends ChangeNotifier {
   /// Gives the verdict on the open connection request.
   Future<void> judge(Decision decision) async {
     final item = _openCase;
-    if (item is! DeskConnection || openCaseGone || paused || company.busy) {
+    if (item is! DeskConnection || openCaseGone || blocked || company.busy) {
       return;
     }
     final reason = decision == Decision.reject ? _reasons[item.id] : null;
@@ -654,6 +666,40 @@ class DeskModel extends ChangeNotifier {
       ),
       decision: decision,
     );
+  }
+
+  /// How long no further hint can be bought, so that a second click does not
+  /// buy the next level too.
+  static const _hintPause = Duration(milliseconds: 500);
+  Timer? _hintTimer;
+
+  bool get hintsLocked => _hintTimer?.isActive ?? false;
+
+  /// The level last asked for on each case, and why it was not bought.
+  final _hintFailures = <String, (int, ApiException)>{};
+
+  /// Nothing to say once the level is there, for example bought by the partner.
+  ApiException? hintFailure(String id, Hints hints) =>
+      switch (_hintFailures[id]) {
+        (final level, final failure) when level > hints.texts.length => failure,
+        _ => null,
+      };
+
+  /// Buys the level that follows the ones [hints] shows.
+  Future<void> buyHint(String id, Hints hints) async {
+    if (blocked || company.busy || hintsLocked) return;
+    final level = hints.texts.length + 1;
+    _hintFailures.remove(id);
+    final failure = await company.send(
+      (token) => _api.buyHint(token, BuyHintRequest(caseId: id, level: level)),
+    );
+    if (_disposed) return;
+    if (failure == null) {
+      _hintTimer = Timer(_hintPause, notifyListeners);
+    } else {
+      _hintFailures[id] = (level, failure);
+    }
+    notifyListeners();
   }
 
   /// Closes a judged briefing case, so that its place is filled again.
@@ -746,6 +792,7 @@ class DeskModel extends ChangeNotifier {
     _awaitingHalftime = false;
     _untilHalftime.show(null);
     _failures.clear();
+    _hintFailures.clear();
     _tooLarge.clear();
     _outcomes.clear();
     _gateOutcomes.clear();
@@ -767,6 +814,7 @@ class DeskModel extends ChangeNotifier {
     _disposed = true;
     company.removeListener(_follow);
     _noticeTimer?.cancel();
+    _hintTimer?.cancel();
     _halftimeTimer?.cancel();
     _untilHalftime.dispose();
     for (final countdown in _countdowns.values) {

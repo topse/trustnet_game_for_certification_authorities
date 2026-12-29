@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:trustnet_shared/trustnet_shared.dart'
+    show GameSettings, SideTaskMode;
 import 'package:yaml/yaml.dart';
 
 import '../domain/game/game_config.dart';
@@ -72,7 +74,14 @@ GameConfig _read(_Section file) {
   Duration minutes(String key, Duration fallback) =>
       Duration(minutes: file.number(key, fallback.inMinutes, min: 1));
 
-  final roundDuration = minutes('roundDurationMinutes', defaults.roundDuration);
+  final roundDuration = Duration(
+    minutes: file.number(
+      'roundDurationMinutes',
+      defaults.roundDuration.inMinutes,
+      min: GameSettings.minRoundMinutes,
+      max: GameSettings.maxRoundMinutes,
+    ),
+  );
   final roundCount = file.number(
     'roundCount',
     defaults.roundCount,
@@ -125,6 +134,7 @@ GameConfig _read(_Section file) {
       file.section('revocation'),
       round: roundCount < revocationRound ? null : roundDuration,
     ),
+    sideTasks: _readSideTasks(file.section('sideTasks'), round: roundDuration),
     points: _readPoints(file.section('points')),
     trust: _readTrust(file.section('trust')),
   );
@@ -165,7 +175,8 @@ CaseShares _readLevel(_Section level, CaseShares defaults) {
   return shares;
 }
 
-/// A [round] of null stands for a game without the one that has notices.
+/// A [round] of null stands for a game without the one that has notices. If the
+/// file names none of the times, they are fitted to a short round later on.
 RevocationRules _readRevocation(
   _Section revocation, {
   required Duration? round,
@@ -196,7 +207,13 @@ RevocationRules _readRevocation(
           '(${rules.earliestNotice.inMinutes}) liegen',
     );
   }
-  if (round == null) return rules;
+  final timed = revocation.names(const [
+    'earliestNoticeMinutes',
+    'latestNoticeMinutes',
+    'inTimeMinutes',
+    'circulationAfterMinutes',
+  ]);
+  if (round == null || !timed) return rules;
   final latest = rules.latestNotice.inMinutes;
   if (rules.latestNotice + rules.circulationAfter >= round) {
     revocation.fail(
@@ -212,6 +229,51 @@ RevocationRules _readRevocation(
       '($latest) und revocation.inTimeMinutes (${rules.inTime.inMinutes}) '
           'dürfen zusammen nicht über roundDurationMinutes '
           '(${round.inMinutes}) liegen',
+    );
+  }
+  return rules;
+}
+
+/// The times have to fit the [round] only if the file names one of them and
+/// side tasks are on. Else they are fitted to it later on.
+SideTaskRules _readSideTasks(_Section sideTasks, {required Duration round}) {
+  const defaults = SideTaskRules();
+  Duration minutes(String key, Duration fallback, {int min = 0}) => Duration(
+    minutes: sideTasks.number(key, fallback.inMinutes, min: min, max: 60),
+  );
+
+  final rules = SideTaskRules(
+    mode: sideTasks.choice('mode', defaults.mode, SideTaskMode.values),
+    earliest: minutes('earliestMinutes', defaults.earliest),
+    latest: minutes('latestMinutes', defaults.latest),
+    deadline: minutes('deadlineMinutes', defaults.deadline, min: 1),
+    namesNeeded: sideTasks.number(
+      'namesNeeded',
+      defaults.namesNeeded,
+      min: 1,
+      max: 8,
+    ),
+  );
+  sideTasks.rejectUnknownKeys();
+  if (rules.latest < rules.earliest) {
+    sideTasks.fail(
+      'latestMinutes',
+      'darf nicht unter earliestMinutes (${rules.earliest.inMinutes}) liegen',
+    );
+  }
+  final timed = sideTasks.names(const [
+    'earliestMinutes',
+    'latestMinutes',
+    'deadlineMinutes',
+  ]);
+  if (timed &&
+      rules.mode != SideTaskMode.off &&
+      rules.latest + rules.deadline > round) {
+    sideTasks.fail(
+      'latestMinutes',
+      '(${rules.latest.inMinutes}) und sideTasks.deadlineMinutes '
+          '(${rules.deadline.inMinutes}) dürfen zusammen nicht über '
+          'roundDurationMinutes (${round.inMinutes}) liegen',
     );
   }
   return rules;
@@ -250,6 +312,10 @@ PointValues _readPoints(_Section points) {
     ),
     expired: loss('expired', defaults.expired),
     stationWithoutMiss: gain('stationWithoutMiss', defaults.stationWithoutMiss),
+    hint1: loss('hint1', defaults.hint1),
+    hint2: loss('hint2', defaults.hint2),
+    hint3: loss('hint3', defaults.hint3),
+    sideTaskSolved: gain('sideTaskSolved', defaults.sideTaskSolved),
   );
   points.rejectUnknownKeys();
   return values;
@@ -350,6 +416,9 @@ class _Section {
     );
   }
 
+  /// Whether the file has one of these [keys].
+  bool names(List<String> keys) => keys.any(_entries.containsKey);
+
   ({int line, YamlNode value})? _valueOf(String key) {
     _known.add(key);
     leaves.add('$prefix$key');
@@ -361,6 +430,14 @@ class _Section {
     final entry = _valueOf(key);
     if (entry == null) return fallback;
     return _checked(key, entry.value.value, min, max);
+  }
+
+  /// One of the [values] by its name.
+  T choice<T extends Enum>(String key, T fallback, List<T> values) {
+    final entry = _valueOf(key);
+    if (entry == null) return fallback;
+    return values.asNameMap()[entry.value.value] ??
+        fail(key, 'erwartet ${values.map((v) => v.name).join(' oder ')}');
   }
 
   Set<int> numbers(

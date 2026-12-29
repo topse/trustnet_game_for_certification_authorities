@@ -57,7 +57,7 @@ void main() {
 
     await app.tap('SCHWER');
 
-    expect(app.server.difficulty, Difficulty.hard);
+    expect(app.server.settings.difficulty, Difficulty.hard);
     expect(button(app, 'SCHWER').selected, isTrue);
   });
 
@@ -70,7 +70,7 @@ void main() {
     }
     expect(
       find.text(
-        'Während einer Runde lässt sich die Schwierigkeit nicht ändern.',
+        'Während einer Runde lassen sich die Einstellungen nicht ändern.',
       ),
       findsOneWidget,
     );
@@ -128,6 +128,16 @@ void main() {
     app,
   ) async {
     await signedIn(app);
+    // What the settlement proposes.
+    app.server.consoleSettlement = const ConsoleSettlement(
+      step: SettlementStep.damage,
+      outage: false,
+      trustAfterOutage: 30,
+      attacks: [],
+      selectedAttack: null,
+      nextRounds: [],
+      proposedRound: 2,
+    );
     final cases = [
       (
         GameState.lobby,
@@ -148,7 +158,7 @@ void main() {
       (
         GameState.settlement,
         [GameAction.startNextRound, GameAction.repeatRound, GameAction.endGame],
-        ['Nächste Runde', 'Runde wiederholen', 'Spiel beenden'],
+        ['Nächste Runde: 2', 'Runde wiederholen', 'Spiel beenden'],
       ),
       (GameState.ended, <GameAction>[], <String>[]),
     ];
@@ -565,6 +575,11 @@ void main() {
             trustAfterOutage: 30,
             attacks: choices,
             selectedAttack: 'k2',
+            nextRounds: const [
+              RoundChoice(number: 1, topic: 'Kette', played: true),
+              RoundChoice(number: 2, topic: 'Namen', played: false),
+            ],
+            proposedRound: 2,
           );
       });
     }

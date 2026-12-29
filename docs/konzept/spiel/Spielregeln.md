@@ -43,15 +43,17 @@ stateDiagram-v2
 
 **Spät beitretende Firmen** sind erlaubt. Sie beginnen mit 0 Punkten.
 
-**Firma anhalten:** Die Spielleitung kann eine einzelne Firma anhalten, um ihr zu helfen. Solange stehen die Fristen dieser Firma still, und sie erhält keine neuen Vorgänge. Sie kann Vorgänge ansehen und in XCA arbeiten, aber wie in einer Pause keine Urteile abgeben und nichts hochladen. Auch die Uhr ihrer Eilmeldung und die Wartezeit bis zum Umlauf ihres gestohlenen Zertifikats (§8) stehen still. Die Rundenzeit läuft weiter.
+**Firma anhalten:** Die Spielleitung kann eine einzelne Firma anhalten, um ihr zu helfen. Solange stehen die Fristen dieser Firma still, und sie erhält keine neuen Vorgänge. Sie kann Vorgänge ansehen und in XCA arbeiten, aber wie in einer Pause keine Urteile abgeben und nichts hochladen; nur ihre Sperrliste kann sie veröffentlichen. Auch die Uhr ihrer Eilmeldung und die Wartezeit bis zum Umlauf ihres gestohlenen Zertifikats (§8) stehen still. Die Rundenzeit läuft weiter. „Signatur prüfen“ bleibt möglich. Ein Sonderauftrag, der währenddessen fällig wird, erscheint nach dem Fortsetzen; der Bearbeitungsstand eines offenen lässt sich ändern, abgeben kann die Firma nicht. Eine angehaltene Firma bleibt angehalten, bis die Spielleitung sie fortsetzt, auch über das Rundenende hinaus; außerhalb einer Runde sperrt das Anhalten nichts.
 
-**Pause:** Während einer Pause stehen die Rundenzeit, alle Fristen und alle Uhren aus §8 und §14 still. Die Firmen können Vorgänge ansehen, aber keine Urteile abgeben und nichts hochladen.
+**Pause:** Während einer Pause stehen die Rundenzeit, alle Fristen und alle Uhren aus §8 und §14 still. Die Firmen können Vorgänge ansehen, aber keine Urteile abgeben und nichts hochladen; nur die Sperrliste lässt sich auch in einer Pause veröffentlichen (§8.1).
 
 **Verlängerung:** Die Spielleitung kann die laufende Runde beliebig oft um 2 Minuten verlängern.
 
 **Runde wiederholen:** Die Runde wird mit derselben Rundennummer neu gestartet. Punkte und Schaden der abgebrochenen oder wiederholten Runde bleiben bestehen (kein Zurückrechnen). Die Erholung des Netzvertrauens (§9) gibt es beim Wiederholen nicht noch einmal. Eine Ausnahme regelt §9 (Netzausfall).
 
-**Runde überspringen:** Die Spielleitung kann in der Abrechnung jede Rundennummer 1–4 als nächste wählen. Regeln und Angriffe aller Runden mit kleinerer Nummer gelten in der gewählten Runde als eingeführt; für übersprungene Runden zeigt der Client die Dienstanweisungen an, es gibt aber keinen Einweisungsfall dafür.
+**Runde überspringen:** Die Spielleitung kann in der Abrechnung jede Rundennummer 1–4 als nächste wählen. Regeln und Angriffe aller Runden mit kleinerer Nummer gelten in der gewählten Runde als eingeführt; für übersprungene Runden zeigt der Client die Dienstanweisungen an, es gibt aber keinen Einweisungsfall dafür. Auch nach der letzten Runde lässt sich noch eine Runde wählen. Wählt die Spielleitung die Nummer der eben gespielten Runde, gilt das als Wiederholen.
+
+**Neues Spiel:** In jedem Zustand möglich. Firmen, Vorgänge, Wertung und Verlauf werden gelöscht, und alle Geräte der Lernenden landen wieder beim Beitritt. Es bleiben die Root, die Nachbarfirmen, die Einstellungen der Spielleitung und die Zähler der Sonderaufträge (§14.2).
 
 ---
 
@@ -329,7 +331,7 @@ Eine Reklamation entsteht, wenn eine Firma an der Pforte ein Zertifikat einer **
 - Weist eine Firma ein *einwandfreies* Schülerzertifikat ab, entsteht keine Reklamation. Der Aussteller erfährt davon nichts.
 - Der Mangel `GESPERRT` löst nie eine Reklamation aus und führt nie zum Abzug „fehlerhaft ausgestellt": Ein gesperrtes Zertifikat abzuweisen, ist der gewollte Verlauf.
 - Maßgeblich sind nur wirksame Mängel (§5.2). Auch die Reklamation nennt nur diese; Mängel späterer Runden verrät sie nicht. Aufgeführt sind die Mängel aus der Prüfung an der Pforte und aus der stillen Prüfung am Schalter, damit die Firma alles sieht, was das neue Zertifikat erfüllen muss.
-- Ist die ausstellende Firma beim Rundenende noch nicht fertig, bleibt die Reklamation offen und lässt sich in der nächsten Runde beheben; zwischen den Runden ruht sie. Es zählen dann die Mängel, die in der neuen Runde wirksam sind. Mit dem Spielende verfällt sie.
+- Ist die ausstellende Firma beim Rundenende noch nicht fertig, bleibt die Reklamation offen und lässt sich in der nächsten Runde beheben; zwischen den Runden ruht sie. Es zählen dann die Mängel, die in der neuen Runde wirksam sind. Fehlt nur noch die Sperrung und wird eine Runde vor Runde 4 gespielt, ruht die Reklamation in dieser Runde. Mit dem Spielende verfällt sie.
 - Ein neues Zertifikat, das wieder wirksame Mängel hat, wird nicht angenommen und kommt nicht in den Umlauf.
 
 ### 6.4 Hinweise
@@ -473,7 +475,7 @@ Alle Zahlenwerte dieses Dokuments und des Game Designs stehen in **einer** Konfi
 
 | Wert | Voreinstellung |
 |---|---|
-| Rundendauer | 12 min |
+| Rundendauer (5 bis 60 min; Voreinstellung für den Leitstand) | 12 min |
 | Verlängerungsschritt | 2 min |
 | Plätze je Arbeitsplatz | 2 |
 | Wartezeit bis zum Nachrücken | 5 s |
@@ -499,6 +501,8 @@ Alle Zahlenwerte dieses Dokuments und des Game Designs stehen in **einer** Konfi
 | Sonderauftrag: Frist ab Erscheinen | 3 min |
 | Sonderauftrag: Punkte für „gelöst" | 10 |
 | Namen-Blitz: nötige richtige Antworten von 8 | 7 |
+
+Stellt die Spielleitung im Leitstand eine kürzere Rundendauer ein, rücken die spätesten Zeitpunkte von Eilmeldung und Sonderauftrag so weit nach vorn, dass die zugehörige Frist noch in die Runde passt; bei der Eilmeldung zusätzlich eine Minute, in der das gestohlene Zertifikat umläuft.
 
 ---
 
@@ -597,12 +601,12 @@ Ein Sonderauftrag ist ein Minispiel mit eindeutiger Lösung. Er ist **kein Vorga
 
 1. Jede Firma, die an der Runde teilnimmt, erhält den Sonderauftrag zu einem eigenen, zufälligen Zeitpunkt zwischen dem frühesten und dem spätesten Zeitpunkt (Konfiguration). Ist die Firma zu diesem Zeitpunkt angehalten oder das Spiel pausiert, erscheint er, sobald es weitergeht.
 2. Die **Ausprägung** baut der Koordinator je Firma eigens (andere Namen, andere Reihenfolge, andere Blindgänger), damit Abschreiben nicht hilft.
-3. Der Sonderauftrag erscheint am Firmenpult als eigene Karte über den beiden Spalten, mit Frist. Jedes Gerät der Firma kann ihn öffnen; bearbeitet wird er gemeinsam (der Stand ist je Firma, nicht je Gerät).
+3. Der Sonderauftrag erscheint am Firmenpult als eigene Karte über den beiden Spalten, mit Frist. Jedes Gerät der Firma kann ihn öffnen; bearbeitet wird er gemeinsam (der Stand ist je Firma, nicht je Gerät). Ändert der Teampartner etwas, während ein Gerät abgibt, wird die Abgabe nicht angenommen, damit niemand etwas abgibt, das er nicht gesehen hat.
 4. Die Firma bearbeitet ihn und drückt **„Abgeben"**. Es gibt genau eine Abgabe.
 5. Sofort danach zeigt der Client die Auflösung: gelöst oder nicht, die richtige Lösung und den Erklärtext.
 6. Läuft die Frist ab oder endet die Runde, verschwindet der Sonderauftrag ohne Wertung. „Liegen lassen" schließt ihn vorzeitig, ebenfalls ohne Wertung.
 
-Während einer Pause kann nichts abgegeben werden; die Frist steht still.
+Während einer Pause kann nichts abgegeben werden; die Frist steht still. Eintragen, prüfen und liegen lassen sind möglich.
 
 ### 14.4 Wertung
 

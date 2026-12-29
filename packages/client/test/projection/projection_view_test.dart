@@ -818,4 +818,30 @@ void main() {
       });
     }
   }
+
+  for (final (solved, words) in const [
+    (0, 'noch von keiner Firma'),
+    (1, 'von einer Firma'),
+    (3, 'von 3 Firmen'),
+  ]) {
+    testApp('a round says the side task is solved $words, readably', (
+      app,
+    ) async {
+      app.server
+        ..game = status(GameState.round, paused: true)
+        ..handledCases = 14
+        ..projectedSideTask = ProjectedSideTask(
+          title: 'Zertifikat zusammensetzen',
+          solved: solved,
+        );
+      const size = Size(1280, 720);
+      await open(app, size);
+
+      expect(
+        find.text('Sonderauftrag „Zertifikat zusammensetzen“: $words gelöst'),
+        findsOneWidget,
+      );
+      expectReadable(app, size);
+    });
+  }
 }

@@ -15,6 +15,7 @@ import 'case_resolution.dart';
 import 'desk_view.dart';
 import 'notice_resolution.dart';
 import 'request_resolution.dart';
+import 'side_task_view.dart';
 
 /// All rounds the [company] has behind it, the running one not among them.
 SettlementsView settlementsView(Scorebook scores, Company company) =>
@@ -39,6 +40,7 @@ RoundSettlement _roundSettlement(
 }) {
   final company = standing.company;
   final events = round.eventsOf(company).toList();
+  final hints = events.whereType<HintBought>();
   return RoundSettlement(
     round: round.number,
     topic: briefings[round.number - 1].topic,
@@ -48,14 +50,24 @@ RoundSettlement _roundSettlement(
     companyCount: round.ranking.length,
     trustBefore: rounded(round.trustBefore),
     trustAfter: rounded(round.trustAfter),
-    cases: _settledCases(company, events, upToRound),
+    cases: _settledCases(company, round.casesOf(company).toList(), upToRound),
     ownCertificates: _ownCertificates(round, company),
+    hints: hints.isEmpty
+        ? null
+        : BoughtHints(
+            count: hints.length,
+            points: hints.fold(0, (sum, hint) => sum + hint.points),
+          ),
+    sideTask: switch (round.sideTasks[company]) {
+      null => null,
+      final task => sideTaskView(task),
+    },
   );
 }
 
 List<SettledCase> _settledCases(
   Company company,
-  List<ScoringEvent> events,
+  List<CaseEvent> events,
   Iterable<PlayedRound> upToRound,
 ) {
   // The deduction for a faulty certificate belongs to its case, if that was in
@@ -85,7 +97,7 @@ List<SettledCase> _settledCases(
   ];
 }
 
-SettledCase _settledCase(Company company, ScoringEvent event, FaultDue? due) {
+SettledCase _settledCase(Company company, CaseEvent event, FaultDue? due) {
   final (
     :String id,
     :String subject,
@@ -275,5 +287,15 @@ ConsoleSettlement? consoleSettlement(Game game) {
         ),
     ],
     selectedAttack: settlement.featuredAttack?.id,
+    nextRounds: [
+      if (game.possibleActions.contains(GameAction.startNextRound))
+        for (final briefing in briefings.take(game.config.roundCount))
+          RoundChoice(
+            number: briefing.round,
+            topic: briefing.topic,
+            played: game.scores.rounds.any((r) => r.number == briefing.round),
+          ),
+    ],
+    proposedRound: game.proposedRound,
   );
 }

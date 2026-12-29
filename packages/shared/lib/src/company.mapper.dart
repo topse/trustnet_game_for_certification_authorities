@@ -554,6 +554,13 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
   );
   static GameStatus _$game(CompanyView v) => v.game;
   static const Field<CompanyView, GameStatus> _f$game = Field('game', _$game);
+  static bool _$held(CompanyView v) => v.held;
+  static const Field<CompanyView, bool> _f$held = Field(
+    'held',
+    _$held,
+    opt: true,
+    def: false,
+  );
   static int _$points(CompanyView v) => v.points;
   static const Field<CompanyView, int> _f$points = Field('points', _$points);
   static int _$trust(CompanyView v) => v.trust;
@@ -606,6 +613,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #vanishesOnLeaving: _f$vanishesOnLeaving,
     #onboarding: _f$onboarding,
     #game: _f$game,
+    #held: _f$held,
     #points: _f$points,
     #trust: _f$trust,
     #briefings: _f$briefings,
@@ -626,6 +634,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       vanishesOnLeaving: data.dec(_f$vanishesOnLeaving),
       onboarding: data.dec(_f$onboarding),
       game: data.dec(_f$game),
+      held: data.dec(_f$held),
       points: data.dec(_f$points),
       trust: data.dec(_f$trust),
       briefings: data.dec(_f$briefings),
@@ -720,6 +729,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     bool? vanishesOnLeaving,
     OnboardingView? onboarding,
     GameStatus? game,
+    bool? held,
     int? points,
     int? trust,
     List<Briefing>? briefings,
@@ -787,6 +797,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     bool? vanishesOnLeaving,
     OnboardingView? onboarding,
     GameStatus? game,
+    bool? held,
     int? points,
     int? trust,
     List<Briefing>? briefings,
@@ -805,6 +816,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (vanishesOnLeaving != null) #vanishesOnLeaving: vanishesOnLeaving,
       if (onboarding != null) #onboarding: onboarding,
       if (game != null) #game: game,
+      if (held != null) #held: held,
       if (points != null) #points: points,
       if (trust != null) #trust: trust,
       if (briefings != null) #briefings: briefings,
@@ -829,6 +841,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     ),
     onboarding: data.get(#onboarding, or: $value.onboarding),
     game: data.get(#game, or: $value.game),
+    held: data.get(#held, or: $value.held),
     points: data.get(#points, or: $value.points),
     trust: data.get(#trust, or: $value.trust),
     briefings: data.get(#briefings, or: $value.briefings),

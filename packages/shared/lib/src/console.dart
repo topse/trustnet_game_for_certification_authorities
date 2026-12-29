@@ -4,6 +4,7 @@ import 'desk.dart';
 import 'duration_mapper.dart';
 import 'game_status.dart';
 import 'projection.dart';
+import 'side_task.dart';
 import 'tutorial.dart';
 
 part 'console.mapper.dart';
@@ -28,6 +29,10 @@ enum GameAction {
   startNextRound,
   repeatRound,
   endGame,
+
+  /// Deletes the companies and everything they have done. Possible in every
+  /// state and always the last of the possible actions.
+  newGame,
 }
 
 @MappableClass()
@@ -47,13 +52,16 @@ class ConsoleSession with ConsoleSessionMappable {
 
 @MappableClass()
 class GameActionRequest with GameActionRequestMappable {
-  const GameActionRequest(this.action, {this.shownStep});
+  const GameActionRequest(this.action, {this.shownStep, this.round});
 
   final GameAction action;
 
   /// For [GameAction.showNextStep]: the step the console showed. Refused as not
   /// possible if the projection has gone on, so that no step is skipped.
   final SettlementStep? shownStep;
+
+  /// For [GameAction.startNextRound]: one of [ConsoleSettlement.nextRounds].
+  final int? round;
 }
 
 @MappableClass()
@@ -74,8 +82,9 @@ class ConsoleView with ConsoleViewMappable {
     required this.companies,
     required this.trust,
     required this.runningDamage,
-    required this.difficulty,
-    required this.difficultyChangeable,
+    required this.settings,
+    required this.settingsChangeable,
+    this.sideTask,
     this.settlement,
   });
 
@@ -97,10 +106,14 @@ class ConsoleView with ConsoleViewMappable {
   final int trust;
   final int runningDamage;
 
-  final Difficulty difficulty;
+  /// They count from the next round on.
+  final GameSettings settings;
 
   /// False during a round.
-  final bool difficultyChangeable;
+  final bool settingsChangeable;
+
+  /// The kind drawn for the running round; in German. Null if there is none.
+  final String? sideTask;
 
   /// Only in [GameState.settlement].
   final ConsoleSettlement? settlement;
@@ -110,11 +123,23 @@ class ConsoleView with ConsoleViewMappable {
 @MappableEnum()
 enum Difficulty { easy, normal, hard }
 
+/// What the facilitator can set between the rounds.
 @MappableClass()
-class SelectDifficultyRequest with SelectDifficultyRequestMappable {
-  const SelectDifficultyRequest(this.difficulty);
+class GameSettings with GameSettingsMappable {
+  const GameSettings({
+    required this.difficulty,
+    required this.roundMinutes,
+    required this.sideTasks,
+  });
 
   final Difficulty difficulty;
+
+  /// How long a round lasts: from [minRoundMinutes] to [maxRoundMinutes].
+  final int roundMinutes;
+  final SideTaskMode sideTasks;
+
+  static const minRoundMinutes = 5;
+  static const maxRoundMinutes = 60;
 }
 
 /// What the facilitator steers in the settlement.
@@ -126,6 +151,8 @@ class ConsoleSettlement with ConsoleSettlementMappable {
     required this.trustAfterOutage,
     required this.attacks,
     required this.selectedAttack,
+    required this.nextRounds,
+    required this.proposedRound,
   });
 
   /// What the projection shows.
@@ -144,6 +171,26 @@ class ConsoleSettlement with ConsoleSettlementMappable {
 
   /// The [AttackChoice.id] of the chosen one; null if there is none.
   final String? selectedAttack;
+
+  /// What [GameAction.startNextRound] can start: every round of the game, played
+  /// or not. Empty while that action isn't possible.
+  final List<RoundChoice> nextRounds;
+
+  /// The number of the one that follows; null after the last one.
+  final int? proposedRound;
+}
+
+@MappableClass()
+class RoundChoice with RoundChoiceMappable {
+  const RoundChoice({
+    required this.number,
+    required this.topic,
+    required this.played,
+  });
+
+  final int number;
+  final String topic;
+  final bool played;
 }
 
 @MappableClass()
@@ -205,6 +252,9 @@ class ConsoleCompany with ConsoleCompanyMappable {
     required this.points,
     required this.sinceLastVerdict,
     required this.notice,
+    required this.held,
+    required this.hints,
+    required this.sideTask,
   });
 
   final String name;
@@ -242,6 +292,16 @@ class ConsoleCompany with ConsoleCompanyMappable {
 
   /// The latest urgent notice; null if there was none.
   final NoticeRecord? notice;
+
+  /// Whether the facilitator has stopped it.
+  final bool held;
+
+  /// How many hint levels it has bought in the running round or the one last
+  /// played.
+  final int hints;
+
+  /// Of the same round; null if the company got none (yet).
+  final SideTaskState? sideTask;
 }
 
 @MappableClass(includeCustomMappers: [DurationMapper()])
@@ -406,6 +466,16 @@ class DefectNote with DefectNoteMappable {
 
   /// The round that introduces the rule; before it the defect does not count.
   final int effectiveFromRound;
+}
+
+/// Stops a company or lets it go on (Spielregeln §1). Possible in every state;
+/// a company stays stopped until it is released.
+@MappableClass()
+class HoldCompanyRequest with HoldCompanyRequestMappable {
+  const HoldCompanyRequest({required this.slug, required this.held});
+
+  final String slug;
+  final bool held;
 }
 
 @MappableClass()

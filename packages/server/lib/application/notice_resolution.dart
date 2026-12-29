@@ -15,7 +15,7 @@ import 'certificate_details.dart';
 /// has happened in all rounds [upToRound].
 SettledCase settledNotice(
   NoticeSettled settled, {
-  required List<ScoringEvent> ofRound,
+  required List<CaseEvent> ofRound,
   required Iterable<PlayedRound> upToRound,
 }) {
   final notice = settled.notice;

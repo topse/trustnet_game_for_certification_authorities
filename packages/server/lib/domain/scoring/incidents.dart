@@ -11,8 +11,8 @@ class IncidentGroup {
   IncidentGroup(this.attack, this.verdicts, {this.consequences = const []});
 
   final Attack? attack;
-  final List<ScoringEvent> verdicts;
-  final List<ScoringEvent> consequences;
+  final List<CaseEvent> verdicts;
+  final List<CaseEvent> consequences;
 
   /// How many of the [verdicts] were wrong.
   int get wrong => verdicts.where((v) => !v.right).length;
@@ -26,7 +26,7 @@ class IncidentGroup {
       .followedBy(consequences)
       .fold(0, (sum, event) => sum + event.damage);
 
-  static int _companies(Iterable<ScoringEvent> verdicts) =>
+  static int _companies(Iterable<CaseEvent> verdicts) =>
       {for (final Company company in verdicts.map((v) => v.company)) company}
           .length;
 }
@@ -34,8 +34,8 @@ class IncidentGroup {
 /// The attacks the companies met in the [round] and the faulty certificates at
 /// their gates: the harmless ones first, then with growing damage.
 List<IncidentGroup> incidentsOf(PlayedRound round) {
-  final byAttack = <Attack?, List<ScoringEvent>>{};
-  for (final event in round.events) {
+  final byAttack = <Attack?, List<CaseEvent>>{};
+  for (final event in round.cases) {
     if (event.briefing || !event.judged) continue;
     final faulty =
         event is ConnectionJudged && event.verdict.effectiveDefects.isNotEmpty;

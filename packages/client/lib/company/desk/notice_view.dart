@@ -9,6 +9,7 @@ import '../company_texts.dart';
 import 'case_view.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
+import 'hint_section.dart';
 
 /// Said above the desk until it is clicked (Bildschirme.md §2.4).
 class NoticeAlert extends StatelessWidget {
@@ -118,6 +119,8 @@ class NoticeView extends StatelessWidget {
                       ),
                     ],
                   ),
+                if (notice.hints case final hints? when !gone)
+                  HintSection(desk: desk, id: notice.id, hints: hints),
                 CertificateActions(
                   certificate: notice.certificate,
                   fileName: '${notice.hostName}.crt',

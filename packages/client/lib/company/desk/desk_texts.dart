@@ -20,6 +20,25 @@ abstract final class DeskTexts {
   static const paused =
       'Die Runde ist pausiert. Die Fristen stehen still, und es lässt sich '
       'nichts einreichen.';
+  static String heldCompany({required bool canPublish}) =>
+      'Die Spielleitung hat eure Firma angehalten. Eure Fristen stehen still, '
+      'die Rundenzeit läuft weiter. Ihr könnt Vorgänge ansehen und in XCA '
+      'arbeiten, aber keine Urteile abgeben, keine Zertifikate einreichen und '
+      'keine Hinweise kaufen.'
+      '${canPublish ? ' Die Sperrliste könnt ihr weiterhin '
+                'veröffentlichen.' : ''}';
+  static const heldBlocked =
+      'Eure Firma ist angehalten, deshalb geht das gerade nicht.';
+  static const heldHeld =
+      'Eure Firma ist angehalten, deshalb wurde nichts eingereicht.';
+
+  static const hint = 'Hinweis';
+  static String buyHint(int price) =>
+      'Hinweis (kostet $price ${price == 1 ? 'Punkt' : 'Punkte'})';
+  static String hintText(int level, String text) => '$level. $text';
+  static const hintsWait =
+      'Hinweise könnt ihr erst wieder kaufen, wenn es weitergeht.';
+
   static String delivered(String customer) =>
       '$customer: Zertifikat ist beim Kunden.';
   static String resolved(String customer) => '$customer: Reklamation behoben.';

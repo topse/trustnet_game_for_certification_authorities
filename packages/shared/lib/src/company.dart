@@ -51,6 +51,7 @@ class CompanyView with CompanyViewMappable {
     required this.vanishesOnLeaving,
     required this.onboarding,
     required this.game,
+    this.held = false,
     required this.points,
     required this.trust,
     required this.briefings,
@@ -72,8 +73,13 @@ class CompanyView with CompanyViewMappable {
   final OnboardingView onboarding;
   final GameStatus game;
 
-  /// The score and the network's trust after the last settlement. What the
-  /// running round has changed is not in them.
+  /// Whether the facilitator has stopped this company to help it. During a
+  /// round its deadlines then stand still, as in a pause, and nothing can be
+  /// judged, uploaded or bought; the round goes on.
+  final bool held;
+
+  /// The score and the network's trust after the last settlement. Of the running
+  /// round only hints and side tasks are in [points] already.
   final int points;
   final int trust;
 

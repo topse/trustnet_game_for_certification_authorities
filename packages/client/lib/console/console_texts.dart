@@ -33,6 +33,7 @@ abstract final class ConsoleTexts {
     GameAction action,
     int? round, {
     int? trustAfterOutage,
+    int? nextRound,
   }) => switch (action) {
     GameAction.openTutorial => 'Tutorial freigeben',
     GameAction.skipTutorial => 'Tutorial überspringen',
@@ -44,9 +45,10 @@ abstract final class ConsoleTexts {
     GameAction.endRound => 'Runde beenden',
     GameAction.showNextStep => 'Projektion: nächster Schritt',
     GameAction.continueAfterOutage => 'Fortsetzen mit $trustAfterOutage',
-    GameAction.startNextRound => 'Nächste Runde',
+    GameAction.startNextRound => 'Nächste Runde: $nextRound',
     GameAction.repeatRound => 'Runde wiederholen',
     GameAction.endGame => 'Spiel beenden',
+    GameAction.newGame => newGame,
   };
 
   /// What an action that needs a confirmation leads to; null for the others.
@@ -67,6 +69,7 @@ abstract final class ConsoleTexts {
     GameAction.endGame =>
       'Das Spiel endet mit dem Endstand. Danach lässt sich keine Runde mehr '
           'starten.',
+    GameAction.newGame => newGameConsequence,
     GameAction.openTutorial ||
     GameAction.skipTutorial ||
     GameAction.prepareRounds ||
@@ -140,8 +143,79 @@ abstract final class ConsoleTexts {
     Difficulty.normal => 'normal',
     Difficulty.hard => 'schwer',
   };
-  static const difficultyFixed =
-      'Während einer Runde lässt sich die Schwierigkeit nicht ändern.';
+  static const roundLength = 'Rundendauer';
+  static String minutes(int minutes) =>
+      minutes == 1 ? '1 Minute' : '$minutes Minuten';
+  static String lengthStep(int by) => by > 0 ? '+$by' : '−${-by}';
+  static String lengthStepSpoken(int by) =>
+      'Rundendauer ${by.abs()} Minuten ${by > 0 ? 'länger' : 'kürzer'}';
+  static const sideTasks = 'Sonderaufträge';
+  static String sideTaskMode(SideTaskMode mode) => switch (mode) {
+    SideTaskMode.off => 'aus',
+    SideTaskMode.single => 'einzeln',
+  };
+  static const settingsFixed =
+      'Während einer Runde lassen sich die Einstellungen nicht ändern.';
+  static String drawnSideTask(String kind) =>
+      'Sonderauftrag dieser Runde: $kind';
+
+  static const anyRound = 'Oder eine andere Runde starten';
+  static String roundChoice(RoundChoice choice) =>
+      'Runde ${choice.number}: ${choice.topic}'
+      '${choice.played ? ' (schon gespielt)' : ''}';
+
+  static const hints = 'Hinweise';
+  static const sideTaskColumn = 'Sonderauftrag';
+  static String sideTaskState(SideTaskState? state) => switch (state) {
+    null => '–',
+    SideTaskState.open => 'offen',
+    SideTaskState.solved => 'gelöst',
+    SideTaskState.notSolved => 'nicht gelöst',
+    SideTaskState.notWorked => 'nicht bearbeitet',
+  };
+
+  static const held = 'Angehalten';
+  static const holdCompany = 'Firma anhalten';
+  static const release = 'Firma fortsetzen';
+  static const holdHint =
+      'Beim Anhalten stehen die Fristen dieser Firma still, die Rundenzeit '
+      'läuft weiter.';
+  static const isHeld =
+      'Die Firma ist angehalten, bis du sie fortsetzt, auch über Runden '
+      'hinweg.';
+
+  static const gameManagement = 'Spielverwaltung';
+  static const newGame = 'Neues Spiel';
+  static const newGameHint =
+      'Beginnt von vorn, zum Beispiel mit der nächsten Klasse.';
+  static const newGameConsequence =
+      'Gelöscht werden alle Schülerfirmen mit ihren Anmeldungen, Vorgängen, '
+      'Punkten und dem Verlauf. TrustNet Root und die Nachbarfirmen bleiben. '
+      'Speichere vorher den Verlauf als Datei, wenn du ihn noch brauchst.';
+
+  static const history = 'Verlauf';
+  static const saveFile = 'Als Datei speichern';
+  static const historyFileName = 'trustnet-verlauf.csv';
+  static const back = 'Zurück zum Leitstand';
+  static const noHistory = 'Noch keine Firma.';
+  static const noRounds = 'Noch keine Runde gespielt.';
+  static const retry = 'Noch einmal versuchen';
+  static String historyOf(String name, int points, int passed, int of) =>
+      '$name · $points Punkte · Tutorial $passed von $of';
+  static const roundColumn = 'Runde';
+  static const reasonsColumn = 'Richtige Gründe';
+  static const complaintsColumn = 'Reklamationen';
+  static const listColumn = 'Zeit bis zur Sperrliste';
+  static const roundPoints = 'Punkte';
+  static String roundName(int round, int time, {required bool running}) =>
+      '$round${time > 1 ? ' ($time. Durchlauf)' : ''}'
+      '${running ? ' (läuft)' : ''}';
+  static String deskHistory(DeskHistory desk) =>
+      'richtig ${desk.right} · falsch ${desk.wrong} · abgelaufen '
+      '${desk.expired}';
+  static String reasonShare(int right, int of) =>
+      of == 0 ? '–' : '${(right * 100 / of).round()} % ($right von $of)';
+  static const notYetRevoked = 'noch nicht gesperrt';
 
   static const searchAddresses = 'Adressen neu suchen';
   static const noNetwork =

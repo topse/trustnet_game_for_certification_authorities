@@ -21,6 +21,15 @@ abstract final class ProjectionTexts {
   static const endedText = 'Das Spiel ist zu Ende.';
 
   static String handled(int cases) => 'Bearbeitete Vorgänge: $cases';
+  static String sideTask(ProjectedSideTask task) {
+    final solved = switch (task.solved) {
+      0 => 'noch von keiner Firma',
+      1 => 'von einer Firma',
+      final count => 'von $count Firmen',
+    };
+    return 'Sonderauftrag „${task.title}“: $solved gelöst';
+  }
+
   static const damage = 'Schaden';
   static const noIncidents = 'In dieser Runde gab es keine Angriffe.';
   static String incident(Incident incident) {

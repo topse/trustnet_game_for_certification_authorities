@@ -529,11 +529,11 @@ void main() {
       expect(tally(), before);
       expect(table.game.scores.handledCases, handled + 1);
 
+      // The notice has a record of its own.
       revoke();
-      expect(tally().right, before.right + 1);
+      expect(tally(), before);
       table.game.apply(GameAction.endRound);
-      expect(tally().wrong, before.wrong);
-      expect(tally().expired, before.expired);
+      expect(tally(), before);
     });
 
     test('rejected while it is not on the list costs 10, the issuer '

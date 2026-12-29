@@ -11,6 +11,7 @@ import '../widgets/copyable_area.dart';
 import 'company_dialog.dart';
 import 'console_model.dart';
 import 'console_texts.dart';
+import 'history_page.dart';
 import 'notice_state.dart';
 import 'info_dialog.dart';
 
@@ -57,6 +58,8 @@ class ConsolePage extends WatchingWidget {
             _Projection(model: model, view: view),
             _Settings(model: model, view: view),
             _Companies(model: model, view: view),
+            if (view.possibleActions.contains(GameAction.newGame))
+              _NewGame(model: model),
             Align(
               alignment: Alignment.centerRight,
               child: AppButton.secondary(
@@ -127,6 +130,14 @@ class _Control extends WatchingWidget {
   Widget build(BuildContext context) {
     final remaining = watch(model.feed.countdown).value;
     final round = view.game.round;
+    // A new game is no step of the game and stands apart, further down.
+    final steps = [
+      for (final action in view.possibleActions)
+        if (action != GameAction.newGame &&
+            (action != GameAction.startNextRound ||
+                view.settlement?.proposedRound != null))
+          action,
+    ];
     return AppWindow(
       title: ConsoleTexts.title,
       child: Column(
@@ -152,6 +163,8 @@ class _Control extends WatchingWidget {
                   ),
               ],
             ),
+          if (view.sideTask case final kind?)
+            Text(ConsoleTexts.drawnSideTask(kind)),
           Wrap(
             spacing: 16,
             children: [
@@ -165,26 +178,47 @@ class _Control extends WatchingWidget {
             :final trustAfterOutage,
           ))
             InlineMessage.notice(ConsoleTexts.outage(trustAfterOutage)),
-          if (view.possibleActions.isEmpty)
-            const Text(ConsoleTexts.noActions)
-          else
-            Wrap(
-              key: const ValueKey('actions'),
+          SizedBox(
+            width: double.infinity,
+            // The history follows the steps: beside them where there is room,
+            // and after them for Tab.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
               spacing: 12,
               runSpacing: 12,
               children: [
-                for (final (index, action) in view.possibleActions.indexed)
-                  _ActionButton(
-                    // Keeps the focus on the same step when the buttons change.
-                    key: ValueKey(action),
-                    model: model,
-                    action: action,
-                    round: round?.number,
-                    settlement: view.settlement,
-                    primary: index == 0,
+                if (steps.isEmpty)
+                  const Text(ConsoleTexts.noActions)
+                else
+                  Wrap(
+                    key: const ValueKey('actions'),
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final (index, action) in steps.indexed)
+                        _ActionButton(
+                          // Keeps the focus on the same step when the buttons change.
+                          key: ValueKey(action),
+                          model: model,
+                          action: action,
+                          round: round?.number,
+                          settlement: view.settlement,
+                          primary: index == 0,
+                        ),
+                    ],
                   ),
+                AppButton.secondary(
+                  label: ConsoleTexts.history,
+                  icon: Icons.history,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => HistoryPage(console: model),
+                    ),
+                  ),
+                ),
               ],
             ),
+          ),
           if (model.failure case final failure?)
             InlineMessage.error(ConsoleTexts.failure(failure)),
         ],
@@ -217,6 +251,7 @@ class _ActionButton extends StatelessWidget {
       action,
       round,
       trustAfterOutage: settlement?.trustAfterOutage,
+      nextRound: settlement?.proposedRound,
     );
     final onPressed = model.stepsDisabled ? null : () => _run(context, caption);
     return primary
@@ -240,7 +275,12 @@ class _ActionButton extends StatelessWidget {
       );
       if (!confirmed) return;
     }
-    await model.act(action);
+    await model.act(
+      action,
+      round: action == GameAction.startNextRound
+          ? settlement?.proposedRound
+          : null,
+    );
   }
 }
 
@@ -334,6 +374,20 @@ class _Settlement extends StatelessWidget {
             selected: choice.id == settlement.selectedAttack,
             onPressed: model.busy ? null : () => model.selectAttack(choice.id),
           ),
+        if (settlement.nextRounds.isNotEmpty) ...[
+          const Heading(ConsoleTexts.anyRound),
+          for (final choice in settlement.nextRounds)
+            AppButton.secondary(
+              key: ValueKey('round ${choice.number}'),
+              label: ConsoleTexts.roundChoice(choice),
+              onPressed: model.stepsDisabled
+                  ? null
+                  : () => model.act(
+                      GameAction.startNextRound,
+                      round: choice.number,
+                    ),
+            ),
+        ],
       ],
     ),
   );
@@ -346,37 +400,130 @@ class _Settings extends StatelessWidget {
   final ConsoleModel model;
   final ConsoleView view;
 
+  /// The buttons that change the round's length, in minutes.
+  static const _lengthSteps = [-5, -1, 1, 5];
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = view.settings;
+    final changeable = view.settingsChangeable && !model.busy;
+    Widget choice(
+      String label, {
+      required bool selected,
+      required GameSettings to,
+    }) => AppButton.secondary(
+      label: label,
+      icon: selected ? Icons.check : null,
+      selected: selected,
+      onPressed: changeable ? () => model.changeSettings(to) : null,
+    );
+    Widget length(int by) {
+      final minutes = (settings.roundMinutes + by).clamp(
+        GameSettings.minRoundMinutes,
+        GameSettings.maxRoundMinutes,
+      );
+      return AppButton.secondary(
+        label: ConsoleTexts.lengthStep(by),
+        semanticLabel: ConsoleTexts.lengthStepSpoken(by),
+        onPressed: changeable && minutes != settings.roundMinutes
+            ? () =>
+                  model.changeSettings(settings.copyWith(roundMinutes: minutes))
+            : null,
+      );
+    }
+
+    return AppWindow(
+      title: ConsoleTexts.settings,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          const Heading(ConsoleTexts.difficulty),
+          const Text(ConsoleTexts.difficultyHint),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final difficulty in Difficulty.values)
+                choice(
+                  ConsoleTexts.difficultyName(difficulty),
+                  selected: difficulty == settings.difficulty,
+                  to: settings.copyWith(difficulty: difficulty),
+                ),
+            ],
+          ),
+          const Heading(ConsoleTexts.roundLength),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final by in _lengthSteps.where((by) => by < 0)) length(by),
+              Text(
+                ConsoleTexts.minutes(settings.roundMinutes),
+                style: AppText.of(context).data,
+              ),
+              for (final by in _lengthSteps.where((by) => by > 0)) length(by),
+            ],
+          ),
+          const Heading(ConsoleTexts.sideTasks),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final mode in SideTaskMode.values)
+                choice(
+                  ConsoleTexts.sideTaskMode(mode),
+                  selected: mode == settings.sideTasks,
+                  to: settings.copyWith(sideTasks: mode),
+                ),
+            ],
+          ),
+          if (!view.settingsChangeable) const Text(ConsoleTexts.settingsFixed),
+          if (model.settingsFailure case final failure?)
+            InlineMessage.error(ConsoleTexts.failure(failure)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Starting over, apart from the steps of the game.
+class _NewGame extends StatelessWidget {
+  const _NewGame({required this.model});
+
+  final ConsoleModel model;
+
   @override
   Widget build(BuildContext context) => AppWindow(
-    title: ConsoleTexts.settings,
+    title: ConsoleTexts.gameManagement,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        const Heading(ConsoleTexts.difficulty),
-        const Text(ConsoleTexts.difficultyHint),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            for (final difficulty in Difficulty.values)
-              AppButton.secondary(
-                label: ConsoleTexts.difficultyName(difficulty),
-                icon: difficulty == view.difficulty ? Icons.check : null,
-                selected: difficulty == view.difficulty,
-                onPressed: view.difficultyChangeable && !model.busy
-                    ? () => model.selectDifficulty(difficulty)
-                    : null,
-              ),
-          ],
+        const Text(ConsoleTexts.newGameHint),
+        AppButton.secondary(
+          label: ConsoleTexts.newGame,
+          icon: Icons.restart_alt,
+          onPressed: model.stepsDisabled ? null : () => _ask(context),
         ),
-        if (!view.difficultyChangeable)
-          const Text(ConsoleTexts.difficultyFixed),
-        if (model.difficultyFailure case final failure?)
-          InlineMessage.error(ConsoleTexts.failure(failure)),
       ],
     ),
   );
+
+  Future<void> _ask(BuildContext context) async {
+    final confirmed = await confirm(
+      context,
+      caption: ConsoleTexts.newGame,
+      model: model,
+      consequence: (model) =>
+          model.feed.data?.view?.possibleActions.contains(GameAction.newGame) ??
+              false
+          ? ConsoleTexts.newGameConsequence
+          : null,
+    );
+    if (confirmed) await model.act(GameAction.newGame);
+  }
 }
 
 /// The companies with their figures; a click on one opens its details.
@@ -394,6 +541,8 @@ class _Companies extends StatelessWidget {
     ConsoleTexts.companyStatus,
     ConsoleTexts.counterColumn,
     ConsoleTexts.gateColumn,
+    ConsoleTexts.hints,
+    ConsoleTexts.sideTaskColumn,
     ConsoleTexts.points,
     ConsoleTexts.lastActive,
   ];
@@ -408,6 +557,12 @@ class _Companies extends StatelessWidget {
           onPressed: () => _open(context, company.slug),
         ),
         Text(ConsoleTexts.deviceCount(company.deviceCount)),
+        if (company.held)
+          const Highlight(
+            label: ConsoleTexts.held,
+            compact: true,
+            child: SizedBox.shrink(),
+          ),
       ],
     ),
     Column(
@@ -416,13 +571,25 @@ class _Companies extends StatelessWidget {
       children: [
         Text(ConsoleTexts.stateOf(company)),
         if (company.notice case final notice?)
-          NoticeState(model: model, view: view, notice: notice),
+          NoticeState(
+            model: model,
+            view: view,
+            notice: notice,
+            held: company.held,
+          ),
       ],
     ),
     Text(ConsoleTexts.tally(company.counterTally)),
     Text(ConsoleTexts.tally(company.gateTally)),
+    Text('${company.hints}'),
+    Text(ConsoleTexts.sideTaskState(company.sideTask)),
     Text('${company.points}'),
-    _LastActive(model: model, view: view, since: company.sinceLastVerdict),
+    _LastActive(
+      model: model,
+      view: view,
+      since: company.sinceLastVerdict,
+      held: company.held,
+    ),
   ];
 
   @override
@@ -458,13 +625,16 @@ class _Companies extends StatelessWidget {
     Widget padded(Widget child) =>
         Padding(padding: const EdgeInsets.all(6), child: child);
     return Table(
+      // No column gets narrower than its longest word.
       columnWidths: const {
-        0: FlexColumnWidth(2),
-        1: FlexColumnWidth(1.6),
-        2: FlexColumnWidth(2),
-        3: FlexColumnWidth(2),
-        4: FlexColumnWidth(),
-        5: FlexColumnWidth(1.6),
+        0: IntrinsicColumnWidth(flex: 2),
+        1: IntrinsicColumnWidth(flex: 1),
+        2: IntrinsicColumnWidth(flex: 2),
+        3: IntrinsicColumnWidth(flex: 2),
+        4: IntrinsicColumnWidth(),
+        5: IntrinsicColumnWidth(),
+        6: IntrinsicColumnWidth(),
+        7: IntrinsicColumnWidth(flex: 1),
       },
       border: const TableBorder(
         horizontalInside: BorderSide(
@@ -536,7 +706,11 @@ class _LastActive extends WatchingWidget {
     required this.model,
     required this.view,
     required this.since,
+    required this.held,
   });
+
+  /// The company's clock stands still.
+  final bool held;
 
   final ConsoleModel model;
   final ConsoleView view;
@@ -549,10 +723,9 @@ class _LastActive extends WatchingWidget {
     watch(model.feed.countdown);
     final since = this.since;
     if (since == null) return const Text(ConsoleTexts.noVerdictYet);
-    final time = model.feed.countdown.countedOn(
-      since,
-      view.game.round?.remaining,
-    );
+    final time = held
+        ? since
+        : model.feed.countdown.countedOn(since, view.game.round?.remaining);
     final shown = Text(ConsoleTexts.sinceVerdict(Counter.format(time)));
     final idle = view.game.state == GameState.round && time >= _idleFrom;
     return idle ? Highlight(label: ConsoleTexts.idle, child: shown) : shown;

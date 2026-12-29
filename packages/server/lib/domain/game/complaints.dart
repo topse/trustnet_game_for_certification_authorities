@@ -35,14 +35,15 @@ class Complaints {
   onRepaired;
 
   /// A rightly rejected certificate goes back to its issuer, once.
-  void raise(
+  /// Null if nothing new comes of it.
+  Complaint? raise(
     StudentSource source, {
     required Company rejectedBy,
     required Assessment atGate,
     required int round,
   }) {
     final certificate = source.certificate;
-    if (certificate.complaint != null) return;
+    if (certificate.complaint != null) return null;
     final complaint = Complaint(
       id: newCaseId(random),
       rejectedBy: rejectedBy.name,
@@ -50,8 +51,9 @@ class Complaints {
       assessment: atGate,
       round: round,
     );
-    if (complaint.defects.isEmpty) return;
+    if (complaint.defects.isEmpty) return null;
     source.issuer.counter.complain(complaint);
+    return complaint;
   }
 
   /// The [company] hands in a replacement.
@@ -65,10 +67,18 @@ class Complaints {
     _closeIfRepaired(company, complaint, round);
   }
 
+  /// Whether nothing can be done about the [complaint] in this [round]. That
+  /// happens when a round is played before the one it came in: its defects do
+  /// not count yet, or it only waits for a revocation nobody knows of yet.
+  bool rests(Complaint complaint, {required int round}) =>
+      complaint.defects.isEmpty ||
+      round < revocationRound && complaint.replacement != null;
+
   /// Looks again at what the [company] has handed in, after its CA or its
   /// revocation list may have changed.
   void review(Company company, {required int round}) {
     for (final complaint in company.counter.complaints) {
+      if (rests(complaint, round: round)) continue;
       complaint.review(
         (handedIn) => check(handedIn.certificate, handedIn.answered),
       );

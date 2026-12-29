@@ -10,7 +10,7 @@ abstract interface class PlacedCase {
   /// Random; nothing can be read from it.
   String get id;
 
-  /// In game time. From this moment on the case has expired. Null for a
+  /// By the company's clock. From this moment on the case has expired. Null for a
   /// briefing case, which has none.
   Duration? get deadline;
 
@@ -34,7 +34,7 @@ class Place<C extends PlacedCase, T, J> {
   /// What stood here until just now; null as soon as the next case is there.
   T? lastClosed;
 
-  /// In game time; null while there is nothing to wait for.
+  /// By the company's clock; null while there is nothing to wait for.
   Duration? refillAt;
 }
 
@@ -49,7 +49,7 @@ typedef PlaceState<C, T, J> = ({
 
 /// The places of one workplace and their time: a case expires at its deadline
 /// and a free place is filled again after a while (Spielregeln §4.3). All times
-/// are game time.
+/// are by the company's clock.
 class Places<C extends PlacedCase, T, J> {
   Places({
     required this.count,
@@ -138,6 +138,9 @@ class Places<C extends PlacedCase, T, J> {
         lastClosed: place.lastClosed,
       ),
   ];
+
+  /// The open case with this [id], if there is one.
+  C? openWith(String id) => open.where((open) => open.id == id).firstOrNull;
 
   /// The place of the open case with this [id].
   Place<C, T, J> of(String id) => _places.firstWhere(

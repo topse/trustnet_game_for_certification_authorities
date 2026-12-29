@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:trustnet_server/domain/catalog/attacks.dart';
 import 'package:trustnet_server/domain/game/game.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
+import 'package:trustnet_server/domain/sidetasks/side_task_type.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide ConnectionCase;
 
 import 'support.dart';
@@ -14,12 +15,19 @@ const onlyStudents = GameConfig(shares: studentsAtGate);
 
 /// A game with companies whose CA keys are fixtures.
 class GameTable {
-  GameTable({GameConfig config = const GameConfig(), int seed = 1}) {
+  GameTable({
+    GameConfig config = const GameConfig(),
+    int seed = 1,
+    List<SideTaskType> sideTaskTypes = const [],
+    TestDraws? sideTaskDraws,
+  }) {
     game = Game(
       clock: Clock(() => now),
       random: Random(seed),
       authorities: testAuthorities(now),
       keys: keys,
+      sideTaskTypes: sideTaskTypes,
+      sideTaskDraws: sideTaskDraws ?? TestDraws(),
       config: config,
     )..apply(GameAction.openTutorial);
   }
@@ -72,7 +80,7 @@ class GameTable {
     if (game.status.round!.number == round) return;
     game
       ..apply(GameAction.endRound)
-      ..selectDifficulty(difficulty);
+      ..changeSettings(game.settings.copyWith(difficulty: difficulty));
     while (game.status.round!.number < round) {
       game
         ..apply(GameAction.startNextRound)

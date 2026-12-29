@@ -11,6 +11,7 @@ import '../game/game_config.dart';
 import '../game/gate.dart';
 import '../game/gate_judgement.dart';
 import '../game/notices.dart';
+import '../game/side_tasks.dart';
 import 'network_trust.dart';
 import 'played_round.dart';
 import 'ranking.dart';
@@ -89,6 +90,26 @@ class Scorebook {
       ),
     );
   }
+
+  /// The [points] are what the level costs.
+  void hintBought(Company company, {required int points}) =>
+      _add(HintBought(company, points: points));
+
+  /// From now on the running round has this [task] for the [company].
+  void sideTaskReceived(Company company, SideTask task) =>
+      _rounds.last.sideTasks[company] = task;
+
+  void noticeReceived(Notice notice) =>
+      _rounds.last.notices[notice.issuer] = notice;
+
+  void complaintReceived(Company company, Complaint complaint) {
+    if (!complaint.rejected.answered.briefing) {
+      _rounds.last.complaints.add(company);
+    }
+  }
+
+  void sideTaskSolved(Company company, {required int points}) =>
+      _add(SideTaskSolved(company, points: points));
 
   void refused(Company company, RefusedRequest refused) => _add(
     RequestRefused(
@@ -187,7 +208,7 @@ class Scorebook {
   /// The round ends for the [notice]: one that is open or has cost its company
   /// something appears in the settlement in any case.
   void noticeAtRoundEnd(Notice notice) {
-    final events = _rounds.last.eventsOf(notice.issuer);
+    final events = _rounds.last.casesOf(notice.issuer);
     final settled = events.any((e) => e is NoticeSettled && e.notice == notice);
     final used = events.any(
       (e) => e is StolenCertificateUsed && e.notice == notice,
@@ -245,9 +266,16 @@ class Scorebook {
 
   void _add(ScoringEvent event) => _rounds.last.events.add(event);
 
-  /// The score of the [company], with the running round or not.
-  int pointsOf(Company company, {bool withRunning = false}) =>
-      _scoreOf(company, withRunning ? _rounds : settled).points;
+  /// The score of the [company], with the running round or only what it may
+  /// see of that already.
+  int pointsOf(Company company, {bool withRunning = false}) {
+    if (withRunning) return _scoreOf(company, _rounds).points;
+    final shown = running?.eventsOf(company).where((e) => e.shownAtOnce);
+    return (shown ?? const []).fold(
+      _scoreOf(company, settled).points,
+      (sum, event) => sum + event.points,
+    );
+  }
 
   ({Company company, int points, Tenths damage}) _scoreOf(
     Company company,
@@ -279,12 +307,26 @@ class Scorebook {
       ? const []
       : settled.elementAt(settled.length - 2).ranking;
 
+  /// Those the [company] took part in: a settled one if it is in its ranking,
+  /// the running one if it has a CA by now.
+  Iterable<PlayedRound> roundsOf(Company company) => _rounds.where(
+    (round) => round == running
+        ? company.caCertificate != null
+        : round.ranking.any((standing) => standing.company == company),
+  );
+
   /// Of the running round or the one last played; briefing cases don't count.
   Tally tallyOf(Company company, Desk desk) {
+    final round = _rounds.lastOrNull;
+    return round == null
+        ? (right: 0, wrong: 0, expired: 0)
+        : tallyIn(round, company, desk);
+  }
+
+  Tally tallyIn(PlayedRound round, Company company, Desk desk) {
     var right = 0, wrong = 0, expired = 0;
-    for (final event
-        in _rounds.lastOrNull?.eventsOf(company) ?? const <ScoringEvent>[]) {
-      if (event.desk != desk || event.briefing || !event.closesCase) continue;
+    for (final event in round.casesOf(company)) {
+      if (event.desk != desk || event.briefing || !event.inTally) continue;
       if (!event.judged) {
         expired++;
       } else if (event.right) {
@@ -296,9 +338,14 @@ class Scorebook {
     return (right: right, wrong: wrong, expired: expired);
   }
 
+  /// How many levels of hints the [company] has bought in the running round or
+  /// the one last played.
+  int hintsOf(Company company) =>
+      _rounds.lastOrNull?.eventsOf(company).whereType<HintBought>().length ?? 0;
+
   /// How many cases have been judged in the running round.
   int get handledCases =>
-      running?.events.where((e) => e.judged && !e.briefing).length ?? 0;
+      running?.cases.where((e) => e.judged && !e.briefing).length ?? 0;
 
   /// What the running round will take from the trust so far.
   Tenths get runningDamage => min(running?.damage ?? 0, trust.now);

@@ -48,12 +48,8 @@ class _Table {
     return table;
   }
 
-  Future<ConsoleView> select(Difficulty difficulty) async =>
-      ConsoleViewMapper.fromJson(
-        await server.post(ApiPaths.consoleDifficulty, {
-          'difficulty': difficulty.name,
-        }, token: console),
-      );
+  Future<ConsoleView> select(Difficulty difficulty) =>
+      server.select(console, difficulty);
 
   Future<DeskView> desk() async => (await server.company(nord)).desk!;
 
@@ -679,14 +675,16 @@ void main() {
     test('chooses the level between the rounds only', () async {
       final table = await _Table.open(_legitimate, round: 2);
       final running = await table.server.console(table.console);
-      expect(running.difficulty, Difficulty.normal);
-      expect(running.difficultyChangeable, isFalse);
+      expect(running.settings.difficulty, Difficulty.normal);
+      expect(running.settingsChangeable, isFalse);
       Future<void> refused(String? token, int status, ApiErrorCode code) =>
           expectRefusal(
             table.server.send(
               'POST',
-              ApiPaths.consoleDifficulty,
-              body: const SelectDifficultyRequest(Difficulty.easy).toJson(),
+              ApiPaths.consoleSettings,
+              body: running.settings
+                  .copyWith(difficulty: Difficulty.easy)
+                  .toJson(),
               token: token,
             ),
             status,
@@ -698,8 +696,8 @@ void main() {
       await table.server.act(table.console, GameAction.endRound);
       final view = await table.select(Difficulty.hard);
 
-      expect(view.difficulty, Difficulty.hard);
-      expect(view.difficultyChangeable, isTrue);
+      expect(view.settings.difficulty, Difficulty.hard);
+      expect(view.settingsChangeable, isTrue);
     });
   });
 }

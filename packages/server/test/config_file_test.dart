@@ -5,6 +5,7 @@ import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/infrastructure/config_file.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' show Difficulty;
 import 'package:yaml/yaml.dart';
+import 'package:trustnet_shared/trustnet_shared.dart' show SideTaskMode;
 
 const _shipped = 'config/trustnet.yaml';
 
@@ -57,6 +58,12 @@ revocation:
   inTimeMinutes: 39
   circulationAfterMinutes: 40
   stolenPresentations: 42
+sideTasks:
+  mode: off
+  earliestMinutes: 52
+  latestMinutes: 53
+  deadlineMinutes: 54
+  namesNeeded: 1
 points:
   issuedCorrectly: 21
   issuedFaulty: -11
@@ -75,6 +82,10 @@ points:
   stolenCertificateUsed: -15
   expired: -6
   stationWithoutMiss: 46
+  hint1: -3
+  hint2: -7
+  hint3: -9
+  sideTaskSolved: 47
 trust:
   start: 99
   recovery: 18
@@ -110,6 +121,11 @@ List<Object> _values(GameConfig c) => [
   c.revocation.inTime,
   c.revocation.circulationAfter,
   c.revocation.stolenPresentations,
+  c.sideTasks.mode,
+  c.sideTasks.earliest,
+  c.sideTasks.latest,
+  c.sideTasks.deadline,
+  c.sideTasks.namesNeeded,
   c.points.issuedCorrectly,
   c.points.issuedFaulty,
   c.points.refusedRightReason,
@@ -127,6 +143,10 @@ List<Object> _values(GameConfig c) => [
   c.points.stolenCertificateUsed,
   c.points.expired,
   c.points.stationWithoutMiss,
+  c.points.hint1,
+  c.points.hint2,
+  c.points.hint3,
+  c.points.sideTaskSolved,
   c.trust.start,
   c.trust.recovery,
   c.trust.afterOutage,
@@ -197,6 +217,11 @@ void main() {
       const Duration(minutes: 39),
       const Duration(minutes: 40),
       42,
+      SideTaskMode.off,
+      const Duration(minutes: 52),
+      const Duration(minutes: 53),
+      const Duration(minutes: 54),
+      1,
       21,
       -11,
       34,
@@ -214,6 +239,10 @@ void main() {
       -15,
       -6,
       46,
+      -3,
+      -7,
+      -9,
+      47,
       99,
       18,
       51,
@@ -240,9 +269,22 @@ void main() {
 
   test('a game without round 4 needs no room for its notice', () {
     final config = readConfigFile(
-      write('roundDurationMinutes: 5\nroundCount: 3\n'),
+      write(
+        'roundDurationMinutes: 5\nroundCount: 3\nsideTasks:\n  mode: off\n',
+      ),
     );
     expect(config.roundDuration, const Duration(minutes: 5));
+  });
+
+  test('a short round alone needs no other times', () {
+    final config = readConfigFile(
+      write(
+        'roundDurationMinutes: 8\nsideTasks:\n  namesNeeded: 6\n'
+        'revocation:\n  stolenPresentations: 1\n',
+      ),
+    );
+    expect(config.roundDuration, const Duration(minutes: 8));
+    expect(config.sideTasks.latest, const Duration(minutes: 7));
   });
 
   test('an empty file means the defaults', () {
@@ -344,6 +386,40 @@ void main() {
         '2',
         'revocation.$key“ darf höchstens 60 sein',
       ),
+    ('a round too long', 'roundDurationMinutes: 61\n', '1', 'höchstens 60'),
+    ('a round too short', 'roundDurationMinutes: 4\n', '1', 'mindestens 5'),
+    (
+      'a way of side tasks there is none of',
+      'sideTasks:\n  mode: duel\n',
+      '2',
+      'sideTasks.mode“ erwartet off oder single',
+    ),
+    (
+      'a latest side task before the earliest',
+      'sideTasks:\n  earliestMinutes: 4\n  latestMinutes: 3\n',
+      '3',
+      'sideTasks.latestMinutes“ darf nicht unter earliestMinutes (4) liegen',
+    ),
+    (
+      'a side task that would outlast the round',
+      'sideTasks:\n  latestMinutes: 10\n',
+      '2',
+      'latestMinutes“ (10) und sideTasks.deadlineMinutes (3) dürfen zusammen '
+          'nicht über roundDurationMinutes (12) liegen',
+    ),
+    (
+      'a deadline of side tasks the round has no room for',
+      'roundDurationMinutes: 8\nsideTasks:\n  deadlineMinutes: 2\n',
+      '2',
+      'latestMinutes“ (7) und sideTasks.deadlineMinutes (2)',
+    ),
+    (
+      'more names than there are',
+      'sideTasks:\n  namesNeeded: 9\n',
+      '2',
+      'sideTasks.namesNeeded“ darf höchstens 8 sein',
+    ),
+    ('a hint that pays', 'points:\n  hint2: 1\n', '2', 'points.hint2'),
     (
       'a reward for a stolen certificate',
       'points:\n  stolenCertificateUsed: 1\n',

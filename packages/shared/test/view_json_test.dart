@@ -50,4 +50,27 @@ void main() {
 
     expect(CompanyViewMapper.fromJson(view.toJson()), view);
   });
+
+  test('the board of a side task survives the way to the client', () {
+    const view = SideTaskView(
+      id: 'a1',
+      kind: SideTaskKind.revocationTimeline,
+      title: 'Sperr-Zeitstrahl',
+      task: 'Ordne jeden Verbindungsversuch ein.',
+      reward: 10,
+      board: TimelineBoard(
+        events: [
+          TimelineEvent(time: Duration(hours: 9), text: 'Schlüssel gestohlen'),
+        ],
+        attempts: [Duration(hours: 9, minutes: 7)],
+        options: ['echt', 'erkennbar', 'nicht erkennbar'],
+      ),
+      answer: [null],
+      state: SideTaskState.open,
+      remaining: Duration(minutes: 3),
+      resolution: null,
+    );
+
+    expect(SideTaskViewMapper.fromJson(view.toJson()), view);
+  });
 }

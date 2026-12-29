@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -101,11 +102,13 @@ RequestCase requestCase(
   CertificatePurpose purpose = CertificatePurpose.tlsServer,
   bool briefing = false,
   CsrContent? csr,
+  Hints? hints,
 }) => RequestCase(
   id: id,
   request: customerRequest(id, customer, purpose: purpose, csr: csr),
   briefing: briefing,
   remaining: briefing ? null : remaining,
+  hints: hints,
 );
 
 ComplaintCase complaintCase(
@@ -323,6 +326,38 @@ const matchingSteps = SignatureSteps(
   matches: true,
 );
 
+/// A side task with rows to choose for, keys by default.
+SideTaskView sideTaskView({
+  SideTaskKind kind = SideTaskKind.keyMatch,
+  SideTaskBoard board = const ChoiceBoard(
+    rows: ['Antrag signieren', 'Antrag prüfen'],
+    options: ['privater Schlüssel', 'öffentlicher Schlüssel'],
+  ),
+  List<int?> answer = const [null, null],
+  SideTaskState state = SideTaskState.open,
+  Duration remaining = const Duration(minutes: 4),
+  SideTaskResolution? resolution,
+}) => SideTaskView(
+  id: 'task',
+  kind: kind,
+  title: 'Schlüsselwahl',
+  task: 'Ordne jeder Zeile einen Schlüssel zu.',
+  reward: 10,
+  board: board,
+  answer: answer,
+  state: state,
+  remaining: state == SideTaskState.open ? remaining : null,
+  resolution: resolution,
+);
+
+/// The resolution of [sideTaskView] with its usual board.
+const keyResolution = SideTaskResolution(
+  points: 0,
+  solution: [0, 1],
+  notes: [null, 'Geprüft wird öffentlich.'],
+  explanation: 'Signiert wird privat.',
+);
+
 /// Stands in for the server at the HTTP and the socket boundary.
 class FakeServer {
   GameStatus game = status(GameState.lobby);
@@ -401,7 +436,41 @@ class FakeServer {
   /// The requests refused.
   final refusals = <RefuseRequestRequest>[];
 
-  Difficulty difficulty = Difficulty.normal;
+  GameSettings settings = const GameSettings(
+    difficulty: Difficulty.normal,
+    roundMinutes: 20,
+    sideTasks: SideTaskMode.single,
+  );
+
+  /// The names of the companies the facilitator has stopped.
+  final held = <String>{};
+
+  /// The side task of every operational company during a round.
+  SideTaskView? sideTask;
+
+  /// The kind the console is told about.
+  String? drawnSideTask;
+
+  /// The choices, submissions and dismissals of side tasks.
+  final sideTaskChoices = <SideTaskChoiceRequest>[];
+  final sideTaskSubmissions = <SubmitSideTaskRequest>[];
+  final sideTaskDismissals = <String>[];
+
+  /// What a submitted side task turns into.
+  SideTaskResolution? sideTaskResolution;
+
+  /// The signature checks asked for on a chain board, and their answer.
+  final sideTaskChecks = <SideTaskCheckRequest>[];
+  bool sideTaskCheckMatches = true;
+
+  /// The hints bought.
+  final boughtHints = <BuyHintRequest>[];
+
+  /// What the console's history shows.
+  HistoryView history = const HistoryView(companies: []);
+
+  /// The round sent along with each of the [actions].
+  final startedRounds = <int?>[];
 
   bool checksByHand = true;
 
@@ -416,6 +485,7 @@ class FakeServer {
   ApiErrorCode? refuseSettlements;
   int runningDamage = 0;
   int handledCases = 0;
+  ProjectedSideTask? projectedSideTask;
   ConsoleSettlement? consoleSettlement;
   ProjectedSettlement? projectedSettlement;
 
@@ -651,6 +721,7 @@ class FakeServer {
             issued: null,
           ),
       game: game,
+      held: held.contains(name),
       points: points,
       trust: trust,
       briefings: briefings,
@@ -671,6 +742,7 @@ class FakeServer {
               refusalReasons: refusalReasons,
               rejectionReasons: rejectionReasons,
               checksByHand: checksByHand,
+              sideTask: sideTask,
             )
           : null,
     );
@@ -684,9 +756,10 @@ class FakeServer {
     trust: trust,
     runningDamage: runningDamage,
     settlement: consoleSettlement,
-    difficulty: difficulty,
+    settings: settings,
     // The server's rule.
-    difficultyChangeable: game.state != GameState.round,
+    settingsChangeable: game.state != GameState.round,
+    sideTask: drawnSideTask,
     companies: [
       for (final company in companies)
         ConsoleCompany(
@@ -716,6 +789,9 @@ class FakeServer {
               gateRecords[company.name] ??
               const GateRecord(open: 0, expired: 0, verdicts: []),
           notice: consoleStats[company.name]?.notice,
+          held: held.contains(company.name),
+          hints: consoleStats[company.name]?.hints ?? 0,
+          sideTask: consoleStats[company.name]?.sideTask,
           // The server's rule.
           onboardingResettable:
               company.operational &&
@@ -968,6 +1044,7 @@ class FakeServer {
             game: game,
             trust: trust,
             handledCases: handledCases,
+            sideTask: projectedSideTask,
             settlement: projectedSettlement,
             standings: standings,
           ).toJson(),
@@ -987,12 +1064,69 @@ class FakeServer {
         final sent = GameActionRequestMapper.fromJson(request.body);
         actions.add(sent.action);
         shownSteps.add(sent.shownStep);
+        startedRounds.add(sent.round);
         return _ok(consoleView.toJson());
-      case ('POST', ApiPaths.consoleDifficulty):
+      case ('POST', ApiPaths.consoleSettings):
         if (!console) return _refuse(ApiErrorCode.unauthorized);
-        difficulty = SelectDifficultyRequestMapper.fromJson(request.body)
-            .difficulty;
+        settings = GameSettingsMapper.fromJson(request.body);
         return _ok(consoleView.toJson());
+      case ('POST', ApiPaths.consoleHold):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        final hold = HoldCompanyRequestMapper.fromJson(request.body);
+        final name = companies
+            .firstWhere((c) => slugOf(c.name) == hold.slug)
+            .name;
+        hold.held ? held.add(name) : held.remove(name);
+        return _ok(consoleView.toJson());
+      case ('GET', ApiPaths.consoleHistory):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        return _ok(history.toJson());
+      case ('POST', ApiPaths.buyHint):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final hint = BuyHintRequestMapper.fromJson(request.body);
+        if (!_buy(hint)) return _refuse(ApiErrorCode.actionNotPossible);
+        boughtHints.add(hint);
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.sideTaskChoice):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final choice = SideTaskChoiceRequestMapper.fromJson(request.body);
+        final task = sideTask;
+        if (task == null || task.id != choice.id) {
+          return _refuse(ApiErrorCode.actionNotPossible);
+        }
+        sideTaskChoices.add(choice);
+        sideTask = task.copyWith(
+          answer: [...task.answer]..[choice.row] = choice.choice,
+        );
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.submitSideTask):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final submission = SubmitSideTaskRequestMapper.fromJson(request.body);
+        final task = sideTask;
+        if (task == null ||
+            task.id != submission.id ||
+            !listEquals(task.answer, submission.answer)) {
+          return _refuse(ApiErrorCode.actionNotPossible);
+        }
+        sideTaskSubmissions.add(submission);
+        final resolution = sideTaskResolution!;
+        sideTask = task.copyWith(
+          state: resolution.points > 0
+              ? SideTaskState.solved
+              : SideTaskState.notSolved,
+          remaining: null,
+          resolution: resolution,
+        );
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.dismissSideTask):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        sideTaskDismissals.add(body['id'] as String);
+        sideTask = null;
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.sideTaskCheck):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        sideTaskChecks.add(SideTaskCheckRequestMapper.fromJson(request.body));
+        return _ok(SideTaskCheckResult(matches: sideTaskCheckMatches).toJson());
       case ('POST', ApiPaths.consoleAddress):
         if (!console) return _refuse(ApiErrorCode.unauthorized);
         selectedAddress = body['address'] as String;
@@ -1019,6 +1153,29 @@ class FakeServer {
       default:
         return http.Response('Not found', 404);
     }
+  }
+
+  /// Adds the next hint to the request at the counter; false if there is none.
+  bool _buy(BuyHintRequest hint) {
+    for (final (index, slot) in counter.indexed) {
+      final request = slot.request;
+      final hints = request?.hints;
+      if (request?.id != hint.caseId || hints == null) continue;
+      if (hints.nextPrice == null || hint.level != hints.texts.length + 1) {
+        return false;
+      }
+      counter = [...counter]
+        ..[index] = CounterSlot(
+          request: request!.copyWith(
+            hints: Hints(
+              texts: [...hints.texts, 'Hinweis Stufe ${hint.level}'],
+              nextPrice: hint.level == 3 ? null : 2,
+            ),
+          ),
+        );
+      return true;
+    }
+    return false;
   }
 
   void _record(ConnectionCase connection, SignatureCheckRequest check) {
@@ -1076,7 +1233,12 @@ class ConsoleStats {
     this.points = 0,
     this.since,
     this.notice,
+    this.hints = 0,
+    this.sideTask,
   });
+
+  final int hints;
+  final SideTaskState? sideTask;
 
   final NoticeRecord? notice;
 

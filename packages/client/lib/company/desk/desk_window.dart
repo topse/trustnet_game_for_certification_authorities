@@ -4,6 +4,8 @@ import 'package:watch_it/watch_it.dart';
 
 import '../../server/api_client.dart';
 import '../../server/countdown.dart';
+import '../../sidetask/side_task_card.dart';
+import '../../sidetask/side_task_model.dart';
 import '../../theme/theme.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
@@ -11,9 +13,10 @@ import 'notice_view.dart';
 
 /// The desk with its two stations (Bildschirme.md §2.4).
 class DeskWindow extends StatelessWidget {
-  const DeskWindow({super.key, required this.desk});
+  const DeskWindow({super.key, required this.desk, required this.sideTask});
 
   final DeskModel desk;
+  final SideTaskModel sideTask;
 
   /// Below this width, at normal text size, the stations become tabs.
   static const _columnsFrom = 560.0;
@@ -41,6 +44,8 @@ class DeskWindow extends StatelessWidget {
               ),
             ),
           ),
+        if (sideTask.task case final task?)
+          SideTaskCard(key: ValueKey(task.id), model: sideTask, task: task),
         LayoutBuilder(
           builder: (context, constraints) {
             final scale = MediaQuery.textScalerOf(context).scale(16) / 16;

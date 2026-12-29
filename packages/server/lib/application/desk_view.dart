@@ -7,7 +7,9 @@ import '../domain/game/game.dart';
 import '../domain/pki/pki.dart' show Defect, Purpose;
 import 'case_resolution.dart';
 import 'certificate_details.dart';
+import 'hints_view.dart';
 import 'request_resolution.dart';
+import 'side_task_view.dart';
 
 /// What the [company] works on, or null if it has no desk. Only briefing cases
 /// it has judged and complaints say what is right.
@@ -26,6 +28,7 @@ DeskView? deskView(Game game, Company company) {
               request: _customerRequest(game, open),
               briefing: open.briefing,
               remaining: place.remaining,
+              hints: requestHints(game, company, open),
             ),
           },
           briefing: switch (place.judgedBriefing) {
@@ -45,7 +48,7 @@ DeskView? deskView(Game game, Company company) {
         GateSlot(
           connection: switch (place.open) {
             null => null,
-            final open => _connectionCase(open, place.remaining),
+            final open => _connectionCase(game, open, place.remaining),
           },
           briefing: switch (place.judgedBriefing) {
             null => null,
@@ -57,6 +60,13 @@ DeskView? deskView(Game game, Company company) {
     refusalReasons: game.offeredRefusalReasons,
     rejectionReasons: game.offeredReasons,
     checksByHand: game.checksByHand,
+    sideTask: switch (game.sideTaskOf(company)) {
+      null => null,
+      (:final task, :final remaining) => sideTaskView(
+        task,
+        remaining: remaining,
+      ),
+    },
   );
 }
 
@@ -71,6 +81,7 @@ UrgentNotice? _urgentNotice(Game game, Company company) =>
         sinceReceived: since,
         revokedAfter: notice.revokedAfter,
         revoked: company.hasRevoked(notice.certificate.certificate),
+        hints: noticeHints(game, notice),
       ),
     };
 
@@ -141,6 +152,7 @@ ComplaintCase _complaintCase(Game game, Company company, Complaint complaint) {
 }
 
 shared.ConnectionCase _connectionCase(
+  Game game,
   ConnectionCase open,
   Duration? remaining,
 ) => shared.ConnectionCase(
@@ -161,6 +173,7 @@ shared.ConnectionCase _connectionCase(
   ],
   briefing: open.briefing,
   remaining: remaining,
+  hints: connectionHints(game, open),
 );
 
 CustomerRequest _customerRequest(Game game, CounterCase open) {

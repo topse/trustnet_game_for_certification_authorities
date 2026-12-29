@@ -33,9 +33,7 @@ void main() {
     server = TestServer(config: GameConfig(shares: shares));
     console = (await server.login()).token;
     await server.act(console, GameAction.openTutorial);
-    await server.post(ApiPaths.consoleDifficulty, {
-      'difficulty': difficulty.name,
-    }, token: console);
+    await server.select(console, difficulty);
     nord = await server.onboarded('NordCert');
     sued = await server.onboarded('SuedCert', caKey: 'customer');
     await server.act(console, GameAction.prepareRounds);

@@ -220,6 +220,35 @@ class CompanyModel extends ChangeNotifier {
     }
   }
 
+  /// As [send], for what is entered as one goes along: it neither makes the
+  /// company [busy] nor waits for that. The caller keeps its own order.
+  Future<ApiException?> sendQuietly(
+    Future<CompanyView> Function(String token) request,
+  ) async {
+    final token = _token;
+    if (token == null) {
+      return const RefusedException(ApiErrorCode.unauthorized);
+    }
+    try {
+      final view = await request(token);
+      if (!_disposed && _token == token) {
+        feed.put((options: feed.data!.options, company: view));
+      }
+      return null;
+    } on RefusedException catch (refusal) {
+      if (refusal.code == ApiErrorCode.unauthorized) await _forget(token);
+      if (!_disposed) await feed.refresh();
+      return refusal;
+    } on ApiException catch (failure) {
+      return failure;
+    }
+  }
+
+  /// Asks for one signature check on the board of a side task.
+  Future<SideTaskCheckResult> checkSideTaskSignature(
+    SideTaskCheckRequest check,
+  ) => _ask((token) => _api.checkSideTaskSignature(token, check));
+
   /// What a failure to confirm the briefings belongs to.
   String? _briefings;
 

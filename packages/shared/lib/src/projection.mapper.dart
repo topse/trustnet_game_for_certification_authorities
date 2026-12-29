@@ -75,6 +75,7 @@ class ProjectionViewMapper extends ClassMapperBase<ProjectionView> {
       MapperContainer.globals.use(_instance = ProjectionViewMapper._());
       CompanySummaryMapper.ensureInitialized();
       GameStatusMapper.ensureInitialized();
+      ProjectedSideTaskMapper.ensureInitialized();
       ProjectedSettlementMapper.ensureInitialized();
       FinalStandingsMapper.ensureInitialized();
     }
@@ -106,6 +107,12 @@ class ProjectionViewMapper extends ClassMapperBase<ProjectionView> {
     'handledCases',
     _$handledCases,
   );
+  static ProjectedSideTask? _$sideTask(ProjectionView v) => v.sideTask;
+  static const Field<ProjectionView, ProjectedSideTask> _f$sideTask = Field(
+    'sideTask',
+    _$sideTask,
+    opt: true,
+  );
   static ProjectedSettlement? _$settlement(ProjectionView v) => v.settlement;
   static const Field<ProjectionView, ProjectedSettlement> _f$settlement = Field(
     'settlement',
@@ -126,6 +133,7 @@ class ProjectionViewMapper extends ClassMapperBase<ProjectionView> {
     #game: _f$game,
     #trust: _f$trust,
     #handledCases: _f$handledCases,
+    #sideTask: _f$sideTask,
     #settlement: _f$settlement,
     #standings: _f$standings,
   };
@@ -137,6 +145,7 @@ class ProjectionViewMapper extends ClassMapperBase<ProjectionView> {
       game: data.dec(_f$game),
       trust: data.dec(_f$trust),
       handledCases: data.dec(_f$handledCases),
+      sideTask: data.dec(_f$sideTask),
       settlement: data.dec(_f$settlement),
       standings: data.dec(_f$standings),
     );
@@ -211,6 +220,8 @@ abstract class ProjectionViewCopyWith<$R, $In extends ProjectionView, $Out>
   >
   get companies;
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game;
+  ProjectedSideTaskCopyWith<$R, ProjectedSideTask, ProjectedSideTask>?
+  get sideTask;
   ProjectedSettlementCopyWith<$R, ProjectedSettlement, ProjectedSettlement>?
   get settlement;
   FinalStandingsCopyWith<$R, FinalStandings, FinalStandings>? get standings;
@@ -220,6 +231,7 @@ abstract class ProjectionViewCopyWith<$R, $In extends ProjectionView, $Out>
     GameStatus? game,
     int? trust,
     int? handledCases,
+    ProjectedSideTask? sideTask,
     ProjectedSettlement? settlement,
     FinalStandings? standings,
   });
@@ -251,6 +263,9 @@ class _ProjectionViewCopyWithImpl<$R, $Out>
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game =>
       $value.game.copyWith.$chain((v) => call(game: v));
   @override
+  ProjectedSideTaskCopyWith<$R, ProjectedSideTask, ProjectedSideTask>?
+  get sideTask => $value.sideTask?.copyWith.$chain((v) => call(sideTask: v));
+  @override
   ProjectedSettlementCopyWith<$R, ProjectedSettlement, ProjectedSettlement>?
   get settlement =>
       $value.settlement?.copyWith.$chain((v) => call(settlement: v));
@@ -264,6 +279,7 @@ class _ProjectionViewCopyWithImpl<$R, $Out>
     GameStatus? game,
     int? trust,
     int? handledCases,
+    Object? sideTask = $none,
     Object? settlement = $none,
     Object? standings = $none,
   }) => $apply(
@@ -273,6 +289,7 @@ class _ProjectionViewCopyWithImpl<$R, $Out>
       if (game != null) #game: game,
       if (trust != null) #trust: trust,
       if (handledCases != null) #handledCases: handledCases,
+      if (sideTask != $none) #sideTask: sideTask,
       if (settlement != $none) #settlement: settlement,
       if (standings != $none) #standings: standings,
     }),
@@ -284,6 +301,7 @@ class _ProjectionViewCopyWithImpl<$R, $Out>
     game: data.get(#game, or: $value.game),
     trust: data.get(#trust, or: $value.trust),
     handledCases: data.get(#handledCases, or: $value.handledCases),
+    sideTask: data.get(#sideTask, or: $value.sideTask),
     settlement: data.get(#settlement, or: $value.settlement),
     standings: data.get(#standings, or: $value.standings),
   );
@@ -292,6 +310,148 @@ class _ProjectionViewCopyWithImpl<$R, $Out>
   ProjectionViewCopyWith<$R2, ProjectionView, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _ProjectionViewCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ProjectedSideTaskMapper extends ClassMapperBase<ProjectedSideTask> {
+  ProjectedSideTaskMapper._();
+
+  static ProjectedSideTaskMapper? _instance;
+  static ProjectedSideTaskMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ProjectedSideTaskMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ProjectedSideTask';
+
+  static String _$title(ProjectedSideTask v) => v.title;
+  static const Field<ProjectedSideTask, String> _f$title = Field(
+    'title',
+    _$title,
+  );
+  static int _$solved(ProjectedSideTask v) => v.solved;
+  static const Field<ProjectedSideTask, int> _f$solved = Field(
+    'solved',
+    _$solved,
+  );
+
+  @override
+  final MappableFields<ProjectedSideTask> fields = const {
+    #title: _f$title,
+    #solved: _f$solved,
+  };
+
+  static ProjectedSideTask _instantiate(DecodingData data) {
+    return ProjectedSideTask(
+      title: data.dec(_f$title),
+      solved: data.dec(_f$solved),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ProjectedSideTask fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ProjectedSideTask>(map);
+  }
+
+  static ProjectedSideTask fromJson(String json) {
+    return ensureInitialized().decodeJson<ProjectedSideTask>(json);
+  }
+}
+
+mixin ProjectedSideTaskMappable {
+  String toJson() {
+    return ProjectedSideTaskMapper.ensureInitialized()
+        .encodeJson<ProjectedSideTask>(this as ProjectedSideTask);
+  }
+
+  Map<String, dynamic> toMap() {
+    return ProjectedSideTaskMapper.ensureInitialized()
+        .encodeMap<ProjectedSideTask>(this as ProjectedSideTask);
+  }
+
+  ProjectedSideTaskCopyWith<
+    ProjectedSideTask,
+    ProjectedSideTask,
+    ProjectedSideTask
+  >
+  get copyWith =>
+      _ProjectedSideTaskCopyWithImpl<ProjectedSideTask, ProjectedSideTask>(
+        this as ProjectedSideTask,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return ProjectedSideTaskMapper.ensureInitialized().stringifyValue(
+      this as ProjectedSideTask,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ProjectedSideTaskMapper.ensureInitialized().equalsValue(
+      this as ProjectedSideTask,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ProjectedSideTaskMapper.ensureInitialized().hashValue(
+      this as ProjectedSideTask,
+    );
+  }
+}
+
+extension ProjectedSideTaskValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ProjectedSideTask, $Out> {
+  ProjectedSideTaskCopyWith<$R, ProjectedSideTask, $Out>
+  get $asProjectedSideTask => $base.as(
+    (v, t, t2) => _ProjectedSideTaskCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class ProjectedSideTaskCopyWith<
+  $R,
+  $In extends ProjectedSideTask,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? title, int? solved});
+  ProjectedSideTaskCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _ProjectedSideTaskCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ProjectedSideTask, $Out>
+    implements ProjectedSideTaskCopyWith<$R, ProjectedSideTask, $Out> {
+  _ProjectedSideTaskCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ProjectedSideTask> $mapper =
+      ProjectedSideTaskMapper.ensureInitialized();
+  @override
+  $R call({String? title, int? solved}) => $apply(
+    FieldCopyWithData({
+      if (title != null) #title: title,
+      if (solved != null) #solved: solved,
+    }),
+  );
+  @override
+  ProjectedSideTask $make(CopyWithData data) => ProjectedSideTask(
+    title: data.get(#title, or: $value.title),
+    solved: data.get(#solved, or: $value.solved),
+  );
+
+  @override
+  ProjectedSideTaskCopyWith<$R2, ProjectedSideTask, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _ProjectedSideTaskCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class ProjectedSettlementMapper extends ClassMapperBase<ProjectedSettlement> {

@@ -13,7 +13,11 @@ class NoticeState extends WatchingWidget {
     required this.model,
     required this.view,
     required this.notice,
+    required this.held,
   });
+
+  /// The company's clock stands still.
+  final bool held;
 
   final ConsoleModel model;
   final ConsoleView view;
@@ -25,10 +29,12 @@ class NoticeState extends WatchingWidget {
     if (notice.revokedAfter case final after?) {
       return Text(ConsoleTexts.noticeDone(Counter.format(after)));
     }
-    final age = model.feed.countdown.countedOn(
-      notice.sinceReceived,
-      view.game.round?.remaining,
-    );
+    final age = held
+        ? notice.sinceReceived
+        : model.feed.countdown.countedOn(
+            notice.sinceReceived,
+            view.game.round?.remaining,
+          );
     return Text(ConsoleTexts.noticeOpen(Counter.format(age)));
   }
 }

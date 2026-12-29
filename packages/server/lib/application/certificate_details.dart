@@ -13,7 +13,7 @@ shared.CertificateDetails certificateDetails(Certificate certificate) {
   return shared.CertificateDetails(
     subject: '${certificate.subject}',
     issuer: '${certificate.issuer}',
-    serialNumber: hexWithColons(_serialBytes(certificate)),
+    serialNumber: serialNumberOf(certificate),
     validFrom: certificate.notBefore,
     validUntil: certificate.notAfter,
     subjectAltNames: _altNames(extensions),
@@ -27,6 +27,10 @@ shared.CertificateDetails certificateDetails(Certificate certificate) {
     pem: certificate.toPem(),
   );
 }
+
+/// In the form in which revocation lists show it too.
+String serialNumberOf(Certificate certificate) =>
+    hexWithColons(_serialBytes(certificate));
 
 /// What a [csr] asks for, in the same form.
 shared.CsrContent csrContent(Csr csr) => shared.CsrContent(

@@ -1,4 +1,7 @@
-import 'package:trustnet_shared/trustnet_shared.dart' show Difficulty;
+import 'dart:math';
+
+import 'package:trustnet_shared/trustnet_shared.dart'
+    show Difficulty, SideTaskMode;
 
 /// The game's numbers (Spielregeln §12).
 class GameConfig {
@@ -15,6 +18,7 @@ class GameConfig {
     this.currentRoundWeight = 2,
     this.handCheckRounds = const {1},
     this.revocation = const RevocationRules(),
+    this.sideTasks = const SideTaskRules(),
     this.points = const PointValues(),
     this.trust = const TrustValues(),
   });
@@ -51,6 +55,8 @@ class GameConfig {
 
   final RevocationRules revocation;
 
+  final SideTaskRules sideTasks;
+
   final PointValues points;
   final TrustValues trust;
 }
@@ -69,6 +75,18 @@ class RevocationRules {
   final Duration earliestNotice;
   final Duration latestNotice;
 
+  /// The same in a round of this [length]. In a short one the notice comes
+  /// earlier, so that there is time for the full points and at least a minute
+  /// left once the stolen certificate turns up.
+  TimeWindow noticeWindow(Duration length) => TimeWindow.fitting(
+    earliest: earliestNotice,
+    latest: latestNotice,
+    limit: _shorter(
+      length - inTime,
+      length - circulationAfter - const Duration(minutes: 1),
+    ),
+  );
+
   /// Up to this long after the notice a list brings the full points.
   final Duration inTime;
 
@@ -77,6 +95,62 @@ class RevocationRules {
   final Duration circulationAfter;
   final int stolenPresentations;
 }
+
+/// The side tasks (Spielregeln §14).
+class SideTaskRules {
+  const SideTaskRules({
+    this.mode = SideTaskMode.single,
+    this.earliest = const Duration(minutes: 3),
+    this.latest = const Duration(minutes: 7),
+    this.deadline = const Duration(minutes: 3),
+    this.namesNeeded = 7,
+  });
+
+  /// What the facilitator finds set at first.
+  final SideTaskMode mode;
+
+  /// Between these two after the start of the round the side task comes.
+  final Duration earliest;
+  final Duration latest;
+
+  final Duration deadline;
+
+  /// How many of the eight pairs of the name blitz have to be right.
+  final int namesNeeded;
+
+  /// When it comes in a round of this [length]: in a short one earlier, so that
+  /// the deadline still lies in it.
+  TimeWindow window(Duration length) => TimeWindow.fitting(
+    earliest: earliest,
+    latest: latest,
+    limit: length - deadline,
+  );
+}
+
+/// The time after the start of a round in which something comes.
+class TimeWindow {
+  const TimeWindow._(this.earliest, this.latest);
+
+  /// Up to the [limit], or at once if that lies before the round.
+  factory TimeWindow.fitting({
+    required Duration earliest,
+    required Duration latest,
+    required Duration limit,
+  }) {
+    final end = _shorter(latest, limit < Duration.zero ? Duration.zero : limit);
+    return TimeWindow._(_shorter(earliest, end), end);
+  }
+
+  final Duration earliest;
+  final Duration latest;
+
+  /// Any second of it.
+  Duration draw(Random random) =>
+      earliest +
+      Duration(seconds: random.nextInt((latest - earliest).inSeconds + 1));
+}
+
+Duration _shorter(Duration a, Duration b) => a < b ? a : b;
 
 /// The shares of each level of difficulty (Spielregeln §10).
 class LevelShares {
@@ -152,6 +226,10 @@ class PointValues {
     this.stolenCertificateUsed = -10,
     this.expired = -5,
     this.stationWithoutMiss = 5,
+    this.hint1 = -2,
+    this.hint2 = -4,
+    this.hint3 = -8,
+    this.sideTaskSolved = 10,
   });
 
   final int issuedCorrectly;
@@ -180,6 +258,13 @@ class PointValues {
 
   /// Getting through a workbench station without ever giving a wrong answer.
   final int stationWithoutMiss;
+
+  /// The levels of the hints on a case.
+  final int hint1;
+  final int hint2;
+  final int hint3;
+
+  final int sideTaskSolved;
 }
 
 /// The network's trust and what it loses (Game_Design §8.1, Spielregeln §9).

@@ -9,6 +9,7 @@ import 'case_view.dart';
 import 'check_sentence.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
+import 'hint_section.dart';
 import 'key_choice.dart';
 import 'reason_choice.dart';
 import 'revocation_lookup.dart';
@@ -111,6 +112,8 @@ class _ConnectionViewState extends State<ConnectionView> {
           titleColor: Palette.green,
           child: _Results(desk: desk, connection: connection),
         ),
+        if (connection.hints case final hints?)
+          HintSection(desk: desk, id: connection.id, hints: hints),
         _Verdict(desk: desk, connection: connection),
       ],
     );
@@ -279,7 +282,7 @@ class _VerdictState extends State<_Verdict> {
   Widget build(BuildContext context) {
     final desk = widget.desk;
     final id = widget.connection.id;
-    final blocked = desk.paused || desk.openCaseGone || desk.company.busy;
+    final blocked = desk.blocked || desk.openCaseGone || desk.company.busy;
     final rejecting = desk.rejecting(id);
     final chosen = desk.reason(id);
     final failure = desk.failure(id);
@@ -291,6 +294,7 @@ class _VerdictState extends State<_Verdict> {
         spacing: 12,
         children: [
           if (desk.paused) const Text(DeskTexts.gatePaused),
+          if (desk.held) const Text(DeskTexts.heldBlocked),
           Wrap(
             spacing: 24,
             runSpacing: 12,

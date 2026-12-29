@@ -1753,6 +1753,8 @@ class RoundSettlementMapper extends ClassMapperBase<RoundSettlement> {
       MapperContainer.globals.use(_instance = RoundSettlementMapper._());
       SettledCaseMapper.ensureInitialized();
       OwnCertificatesMapper.ensureInitialized();
+      BoughtHintsMapper.ensureInitialized();
+      SideTaskViewMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -1800,6 +1802,18 @@ class RoundSettlementMapper extends ClassMapperBase<RoundSettlement> {
       v.ownCertificates;
   static const Field<RoundSettlement, OwnCertificates> _f$ownCertificates =
       Field('ownCertificates', _$ownCertificates);
+  static BoughtHints? _$hints(RoundSettlement v) => v.hints;
+  static const Field<RoundSettlement, BoughtHints> _f$hints = Field(
+    'hints',
+    _$hints,
+    opt: true,
+  );
+  static SideTaskView? _$sideTask(RoundSettlement v) => v.sideTask;
+  static const Field<RoundSettlement, SideTaskView> _f$sideTask = Field(
+    'sideTask',
+    _$sideTask,
+    opt: true,
+  );
 
   @override
   final MappableFields<RoundSettlement> fields = const {
@@ -1813,6 +1827,8 @@ class RoundSettlementMapper extends ClassMapperBase<RoundSettlement> {
     #trustAfter: _f$trustAfter,
     #cases: _f$cases,
     #ownCertificates: _f$ownCertificates,
+    #hints: _f$hints,
+    #sideTask: _f$sideTask,
   };
 
   static RoundSettlement _instantiate(DecodingData data) {
@@ -1827,6 +1843,8 @@ class RoundSettlementMapper extends ClassMapperBase<RoundSettlement> {
       trustAfter: data.dec(_f$trustAfter),
       cases: data.dec(_f$cases),
       ownCertificates: data.dec(_f$ownCertificates),
+      hints: data.dec(_f$hints),
+      sideTask: data.dec(_f$sideTask),
     );
   }
 
@@ -1900,6 +1918,8 @@ abstract class RoundSettlementCopyWith<$R, $In extends RoundSettlement, $Out>
   get cases;
   OwnCertificatesCopyWith<$R, OwnCertificates, OwnCertificates>
   get ownCertificates;
+  BoughtHintsCopyWith<$R, BoughtHints, BoughtHints>? get hints;
+  SideTaskViewCopyWith<$R, SideTaskView, SideTaskView>? get sideTask;
   $R call({
     int? round,
     String? topic,
@@ -1911,6 +1931,8 @@ abstract class RoundSettlementCopyWith<$R, $In extends RoundSettlement, $Out>
     int? trustAfter,
     List<SettledCase>? cases,
     OwnCertificates? ownCertificates,
+    BoughtHints? hints,
+    SideTaskView? sideTask,
   });
   RoundSettlementCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -1941,6 +1963,12 @@ class _RoundSettlementCopyWithImpl<$R, $Out>
   get ownCertificates =>
       $value.ownCertificates.copyWith.$chain((v) => call(ownCertificates: v));
   @override
+  BoughtHintsCopyWith<$R, BoughtHints, BoughtHints>? get hints =>
+      $value.hints?.copyWith.$chain((v) => call(hints: v));
+  @override
+  SideTaskViewCopyWith<$R, SideTaskView, SideTaskView>? get sideTask =>
+      $value.sideTask?.copyWith.$chain((v) => call(sideTask: v));
+  @override
   $R call({
     int? round,
     String? topic,
@@ -1952,6 +1980,8 @@ class _RoundSettlementCopyWithImpl<$R, $Out>
     int? trustAfter,
     List<SettledCase>? cases,
     OwnCertificates? ownCertificates,
+    Object? hints = $none,
+    Object? sideTask = $none,
   }) => $apply(
     FieldCopyWithData({
       if (round != null) #round: round,
@@ -1964,6 +1994,8 @@ class _RoundSettlementCopyWithImpl<$R, $Out>
       if (trustAfter != null) #trustAfter: trustAfter,
       if (cases != null) #cases: cases,
       if (ownCertificates != null) #ownCertificates: ownCertificates,
+      if (hints != $none) #hints: hints,
+      if (sideTask != $none) #sideTask: sideTask,
     }),
   );
   @override
@@ -1978,6 +2010,8 @@ class _RoundSettlementCopyWithImpl<$R, $Out>
     trustAfter: data.get(#trustAfter, or: $value.trustAfter),
     cases: data.get(#cases, or: $value.cases),
     ownCertificates: data.get(#ownCertificates, or: $value.ownCertificates),
+    hints: data.get(#hints, or: $value.hints),
+    sideTask: data.get(#sideTask, or: $value.sideTask),
   );
 
   @override
@@ -2370,6 +2404,126 @@ class _OwnCertificatesCopyWithImpl<$R, $Out>
   OwnCertificatesCopyWith<$R2, OwnCertificates, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _OwnCertificatesCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class BoughtHintsMapper extends ClassMapperBase<BoughtHints> {
+  BoughtHintsMapper._();
+
+  static BoughtHintsMapper? _instance;
+  static BoughtHintsMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = BoughtHintsMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'BoughtHints';
+
+  static int _$count(BoughtHints v) => v.count;
+  static const Field<BoughtHints, int> _f$count = Field('count', _$count);
+  static int _$points(BoughtHints v) => v.points;
+  static const Field<BoughtHints, int> _f$points = Field('points', _$points);
+
+  @override
+  final MappableFields<BoughtHints> fields = const {
+    #count: _f$count,
+    #points: _f$points,
+  };
+
+  static BoughtHints _instantiate(DecodingData data) {
+    return BoughtHints(count: data.dec(_f$count), points: data.dec(_f$points));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static BoughtHints fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<BoughtHints>(map);
+  }
+
+  static BoughtHints fromJson(String json) {
+    return ensureInitialized().decodeJson<BoughtHints>(json);
+  }
+}
+
+mixin BoughtHintsMappable {
+  String toJson() {
+    return BoughtHintsMapper.ensureInitialized().encodeJson<BoughtHints>(
+      this as BoughtHints,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return BoughtHintsMapper.ensureInitialized().encodeMap<BoughtHints>(
+      this as BoughtHints,
+    );
+  }
+
+  BoughtHintsCopyWith<BoughtHints, BoughtHints, BoughtHints> get copyWith =>
+      _BoughtHintsCopyWithImpl<BoughtHints, BoughtHints>(
+        this as BoughtHints,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return BoughtHintsMapper.ensureInitialized().stringifyValue(
+      this as BoughtHints,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return BoughtHintsMapper.ensureInitialized().equalsValue(
+      this as BoughtHints,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return BoughtHintsMapper.ensureInitialized().hashValue(this as BoughtHints);
+  }
+}
+
+extension BoughtHintsValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, BoughtHints, $Out> {
+  BoughtHintsCopyWith<$R, BoughtHints, $Out> get $asBoughtHints =>
+      $base.as((v, t, t2) => _BoughtHintsCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class BoughtHintsCopyWith<$R, $In extends BoughtHints, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({int? count, int? points});
+  BoughtHintsCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _BoughtHintsCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, BoughtHints, $Out>
+    implements BoughtHintsCopyWith<$R, BoughtHints, $Out> {
+  _BoughtHintsCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<BoughtHints> $mapper =
+      BoughtHintsMapper.ensureInitialized();
+  @override
+  $R call({int? count, int? points}) => $apply(
+    FieldCopyWithData({
+      if (count != null) #count: count,
+      if (points != null) #points: points,
+    }),
+  );
+  @override
+  BoughtHints $make(CopyWithData data) => BoughtHints(
+    count: data.get(#count, or: $value.count),
+    points: data.get(#points, or: $value.points),
+  );
+
+  @override
+  BoughtHintsCopyWith<$R2, BoughtHints, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _BoughtHintsCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class SettlementsViewMapper extends ClassMapperBase<SettlementsView> {

@@ -4,6 +4,9 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import '../settlement/case_resolution_view.dart';
 import '../settlement/ranking_table.dart';
 import '../settlement/settlement_texts.dart';
+import '../sidetask/side_task_board_view.dart';
+import '../sidetask/side_task_resolution_view.dart';
+import '../sidetask/side_task_texts.dart';
 import '../theme/theme.dart';
 import '../widgets/copyable_area.dart';
 import 'company_texts.dart';
@@ -139,6 +142,20 @@ class RoundSettlementView extends StatelessWidget {
             ],
           ),
         ),
+        if (settlement.hints != null || settlement.sideTask != null)
+          AppWindow(
+            title: CompanyTexts.hintsAndSideTask,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                if (settlement.hints case final hints?)
+                  Text(CompanyTexts.boughtHints(hints.count, hints.points)),
+                if (settlement.sideTask case final task?)
+                  _SideTask(model: model, task: task, toggle: '$id/sidetask'),
+              ],
+            ),
+          ),
         AppWindow(
           title: CompanyTexts.verdicts,
           child: Column(
@@ -160,6 +177,58 @@ class RoundSettlementView extends StatelessWidget {
         PaperSheet(
           child: Text(CompanyTexts.ownCertificates(own.trusted, own.rejected)),
         ),
+      ],
+    );
+  }
+}
+
+/// The side task of the round, to be opened with its solution.
+class _SideTask extends StatelessWidget {
+  const _SideTask({
+    required this.model,
+    required this.task,
+    required this.toggle,
+  });
+
+  final SettlementsModel model;
+  final SideTaskView task;
+  final String toggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final open = model.toggled(toggle);
+    final resolution = task.resolution;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          SideTaskTexts.settlementLine(
+            task.title,
+            task.state,
+            resolution?.points ?? 0,
+          ),
+        ),
+        Wrap(
+          children: [
+            AppButton.secondary(
+              label: open
+                  ? CompanyTexts.hideResolution
+                  : CompanyTexts.showResolution,
+              semanticLabel:
+                  '${open ? CompanyTexts.hideResolution : CompanyTexts.showResolution}: '
+                  '${SideTaskTexts.heading(task.title)}',
+              icon: open ? Icons.expand_less : Icons.expand_more,
+              onPressed: () => model.toggle(toggle),
+            ),
+          ],
+        ),
+        if (open) ...[
+          CopyableArea(child: Text(task.task)),
+          SideTaskBoardView(task: task, company: model.company),
+          if (resolution != null)
+            SideTaskExplanation(resolution: resolution, company: model.company),
+        ],
       ],
     );
   }

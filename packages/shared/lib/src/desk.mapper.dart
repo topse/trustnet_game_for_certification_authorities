@@ -387,6 +387,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
       GateSlotMapper.ensureInitialized();
       RefusalReasonMapper.ensureInitialized();
       RejectionReasonMapper.ensureInitialized();
+      SideTaskViewMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -425,6 +426,12 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
     'checksByHand',
     _$checksByHand,
   );
+  static SideTaskView? _$sideTask(DeskView v) => v.sideTask;
+  static const Field<DeskView, SideTaskView> _f$sideTask = Field(
+    'sideTask',
+    _$sideTask,
+    opt: true,
+  );
 
   @override
   final MappableFields<DeskView> fields = const {
@@ -435,6 +442,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
     #refusalReasons: _f$refusalReasons,
     #rejectionReasons: _f$rejectionReasons,
     #checksByHand: _f$checksByHand,
+    #sideTask: _f$sideTask,
   };
 
   static DeskView _instantiate(DecodingData data) {
@@ -446,6 +454,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
       refusalReasons: data.dec(_f$refusalReasons),
       rejectionReasons: data.dec(_f$rejectionReasons),
       checksByHand: data.dec(_f$checksByHand),
+      sideTask: data.dec(_f$sideTask),
     );
   }
 
@@ -532,6 +541,7 @@ abstract class DeskViewCopyWith<$R, $In extends DeskView, $Out>
     ObjectCopyWith<$R, RejectionReason, RejectionReason>
   >
   get rejectionReasons;
+  SideTaskViewCopyWith<$R, SideTaskView, SideTaskView>? get sideTask;
   $R call({
     List<CounterSlot>? counter,
     UrgentNotice? notice,
@@ -540,6 +550,7 @@ abstract class DeskViewCopyWith<$R, $In extends DeskView, $Out>
     List<RefusalReason>? refusalReasons,
     List<RejectionReason>? rejectionReasons,
     bool? checksByHand,
+    SideTaskView? sideTask,
   });
   DeskViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -607,6 +618,9 @@ class _DeskViewCopyWithImpl<$R, $Out>
     (v) => call(rejectionReasons: v),
   );
   @override
+  SideTaskViewCopyWith<$R, SideTaskView, SideTaskView>? get sideTask =>
+      $value.sideTask?.copyWith.$chain((v) => call(sideTask: v));
+  @override
   $R call({
     List<CounterSlot>? counter,
     Object? notice = $none,
@@ -615,6 +629,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
     List<RefusalReason>? refusalReasons,
     List<RejectionReason>? rejectionReasons,
     bool? checksByHand,
+    Object? sideTask = $none,
   }) => $apply(
     FieldCopyWithData({
       if (counter != null) #counter: counter,
@@ -624,6 +639,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
       if (refusalReasons != null) #refusalReasons: refusalReasons,
       if (rejectionReasons != null) #rejectionReasons: rejectionReasons,
       if (checksByHand != null) #checksByHand: checksByHand,
+      if (sideTask != $none) #sideTask: sideTask,
     }),
   );
   @override
@@ -635,6 +651,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
     refusalReasons: data.get(#refusalReasons, or: $value.refusalReasons),
     rejectionReasons: data.get(#rejectionReasons, or: $value.rejectionReasons),
     checksByHand: data.get(#checksByHand, or: $value.checksByHand),
+    sideTask: data.get(#sideTask, or: $value.sideTask),
   );
 
   @override
@@ -816,6 +833,7 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
       MapperContainer.globals.use(_instance = RequestCaseMapper._());
       MapperContainer.globals.useAll([DurationMapper()]);
       CustomerRequestMapper.ensureInitialized();
+      HintsMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -840,6 +858,12 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
     'remaining',
     _$remaining,
   );
+  static Hints? _$hints(RequestCase v) => v.hints;
+  static const Field<RequestCase, Hints> _f$hints = Field(
+    'hints',
+    _$hints,
+    opt: true,
+  );
 
   @override
   final MappableFields<RequestCase> fields = const {
@@ -847,6 +871,7 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
     #request: _f$request,
     #briefing: _f$briefing,
     #remaining: _f$remaining,
+    #hints: _f$hints,
   };
 
   static RequestCase _instantiate(DecodingData data) {
@@ -855,6 +880,7 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
       request: data.dec(_f$request),
       briefing: data.dec(_f$briefing),
       remaining: data.dec(_f$remaining),
+      hints: data.dec(_f$hints),
     );
   }
 
@@ -919,11 +945,13 @@ extension RequestCaseValueCopy<$R, $Out>
 abstract class RequestCaseCopyWith<$R, $In extends RequestCase, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   CustomerRequestCopyWith<$R, CustomerRequest, CustomerRequest> get request;
+  HintsCopyWith<$R, Hints, Hints>? get hints;
   $R call({
     String? id,
     CustomerRequest? request,
     bool? briefing,
     Duration? remaining,
+    Hints? hints,
   });
   RequestCaseCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -940,17 +968,22 @@ class _RequestCaseCopyWithImpl<$R, $Out>
   CustomerRequestCopyWith<$R, CustomerRequest, CustomerRequest> get request =>
       $value.request.copyWith.$chain((v) => call(request: v));
   @override
+  HintsCopyWith<$R, Hints, Hints>? get hints =>
+      $value.hints?.copyWith.$chain((v) => call(hints: v));
+  @override
   $R call({
     String? id,
     CustomerRequest? request,
     bool? briefing,
     Object? remaining = $none,
+    Object? hints = $none,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
       if (request != null) #request: request,
       if (briefing != null) #briefing: briefing,
       if (remaining != $none) #remaining: remaining,
+      if (hints != $none) #hints: hints,
     }),
   );
   @override
@@ -959,6 +992,7 @@ class _RequestCaseCopyWithImpl<$R, $Out>
     request: data.get(#request, or: $value.request),
     briefing: data.get(#briefing, or: $value.briefing),
     remaining: data.get(#remaining, or: $value.remaining),
+    hints: data.get(#hints, or: $value.hints),
   );
 
   @override
@@ -1512,6 +1546,117 @@ class _CsrContentCopyWithImpl<$R, $Out>
   ) => _CsrContentCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
+class HintsMapper extends ClassMapperBase<Hints> {
+  HintsMapper._();
+
+  static HintsMapper? _instance;
+  static HintsMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = HintsMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'Hints';
+
+  static List<String> _$texts(Hints v) => v.texts;
+  static const Field<Hints, List<String>> _f$texts = Field('texts', _$texts);
+  static int? _$nextPrice(Hints v) => v.nextPrice;
+  static const Field<Hints, int> _f$nextPrice = Field('nextPrice', _$nextPrice);
+
+  @override
+  final MappableFields<Hints> fields = const {
+    #texts: _f$texts,
+    #nextPrice: _f$nextPrice,
+  };
+
+  static Hints _instantiate(DecodingData data) {
+    return Hints(texts: data.dec(_f$texts), nextPrice: data.dec(_f$nextPrice));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static Hints fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<Hints>(map);
+  }
+
+  static Hints fromJson(String json) {
+    return ensureInitialized().decodeJson<Hints>(json);
+  }
+}
+
+mixin HintsMappable {
+  String toJson() {
+    return HintsMapper.ensureInitialized().encodeJson<Hints>(this as Hints);
+  }
+
+  Map<String, dynamic> toMap() {
+    return HintsMapper.ensureInitialized().encodeMap<Hints>(this as Hints);
+  }
+
+  HintsCopyWith<Hints, Hints, Hints> get copyWith =>
+      _HintsCopyWithImpl<Hints, Hints>(this as Hints, $identity, $identity);
+  @override
+  String toString() {
+    return HintsMapper.ensureInitialized().stringifyValue(this as Hints);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return HintsMapper.ensureInitialized().equalsValue(this as Hints, other);
+  }
+
+  @override
+  int get hashCode {
+    return HintsMapper.ensureInitialized().hashValue(this as Hints);
+  }
+}
+
+extension HintsValueCopy<$R, $Out> on ObjectCopyWith<$R, Hints, $Out> {
+  HintsCopyWith<$R, Hints, $Out> get $asHints =>
+      $base.as((v, t, t2) => _HintsCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class HintsCopyWith<$R, $In extends Hints, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>> get texts;
+  $R call({List<String>? texts, int? nextPrice});
+  HintsCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _HintsCopyWithImpl<$R, $Out> extends ClassCopyWithBase<$R, Hints, $Out>
+    implements HintsCopyWith<$R, Hints, $Out> {
+  _HintsCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<Hints> $mapper = HintsMapper.ensureInitialized();
+  @override
+  ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>> get texts =>
+      ListCopyWith(
+        $value.texts,
+        (v, t) => ObjectCopyWith(v, $identity, t),
+        (v) => call(texts: v),
+      );
+  @override
+  $R call({List<String>? texts, Object? nextPrice = $none}) => $apply(
+    FieldCopyWithData({
+      if (texts != null) #texts: texts,
+      if (nextPrice != $none) #nextPrice: nextPrice,
+    }),
+  );
+  @override
+  Hints $make(CopyWithData data) => Hints(
+    texts: data.get(#texts, or: $value.texts),
+    nextPrice: data.get(#nextPrice, or: $value.nextPrice),
+  );
+
+  @override
+  HintsCopyWith<$R2, Hints, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _HintsCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
 class ClosedCaseMapper extends ClassMapperBase<ClosedCase> {
   ClosedCaseMapper._();
 
@@ -1657,6 +1802,7 @@ class UrgentNoticeMapper extends ClassMapperBase<UrgentNotice> {
       MapperContainer.globals.use(_instance = UrgentNoticeMapper._());
       MapperContainer.globals.useAll([DurationMapper()]);
       CertificateDetailsMapper.ensureInitialized();
+      HintsMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -1696,6 +1842,12 @@ class UrgentNoticeMapper extends ClassMapperBase<UrgentNotice> {
     'revoked',
     _$revoked,
   );
+  static Hints? _$hints(UrgentNotice v) => v.hints;
+  static const Field<UrgentNotice, Hints> _f$hints = Field(
+    'hints',
+    _$hints,
+    opt: true,
+  );
 
   @override
   final MappableFields<UrgentNotice> fields = const {
@@ -1706,6 +1858,7 @@ class UrgentNoticeMapper extends ClassMapperBase<UrgentNotice> {
     #sinceReceived: _f$sinceReceived,
     #revokedAfter: _f$revokedAfter,
     #revoked: _f$revoked,
+    #hints: _f$hints,
   };
 
   static UrgentNotice _instantiate(DecodingData data) {
@@ -1717,6 +1870,7 @@ class UrgentNoticeMapper extends ClassMapperBase<UrgentNotice> {
       sinceReceived: data.dec(_f$sinceReceived),
       revokedAfter: data.dec(_f$revokedAfter),
       revoked: data.dec(_f$revoked),
+      hints: data.dec(_f$hints),
     );
   }
 
@@ -1784,6 +1938,7 @@ abstract class UrgentNoticeCopyWith<$R, $In extends UrgentNotice, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>
   get certificate;
+  HintsCopyWith<$R, Hints, Hints>? get hints;
   $R call({
     String? id,
     String? customerName,
@@ -1792,6 +1947,7 @@ abstract class UrgentNoticeCopyWith<$R, $In extends UrgentNotice, $Out>
     Duration? sinceReceived,
     Duration? revokedAfter,
     bool? revoked,
+    Hints? hints,
   });
   UrgentNoticeCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -1809,6 +1965,9 @@ class _UrgentNoticeCopyWithImpl<$R, $Out>
   get certificate =>
       $value.certificate.copyWith.$chain((v) => call(certificate: v));
   @override
+  HintsCopyWith<$R, Hints, Hints>? get hints =>
+      $value.hints?.copyWith.$chain((v) => call(hints: v));
+  @override
   $R call({
     String? id,
     String? customerName,
@@ -1817,6 +1976,7 @@ class _UrgentNoticeCopyWithImpl<$R, $Out>
     Duration? sinceReceived,
     Object? revokedAfter = $none,
     bool? revoked,
+    Object? hints = $none,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
@@ -1826,6 +1986,7 @@ class _UrgentNoticeCopyWithImpl<$R, $Out>
       if (sinceReceived != null) #sinceReceived: sinceReceived,
       if (revokedAfter != $none) #revokedAfter: revokedAfter,
       if (revoked != null) #revoked: revoked,
+      if (hints != $none) #hints: hints,
     }),
   );
   @override
@@ -1837,6 +1998,7 @@ class _UrgentNoticeCopyWithImpl<$R, $Out>
     sinceReceived: data.get(#sinceReceived, or: $value.sinceReceived),
     revokedAfter: data.get(#revokedAfter, or: $value.revokedAfter),
     revoked: data.get(#revoked, or: $value.revoked),
+    hints: data.get(#hints, or: $value.hints),
   );
 
   @override
@@ -2262,6 +2424,7 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
       MapperContainer.globals.useAll([DurationMapper()]);
       CertificateDetailsMapper.ensureInitialized();
       SignatureCheckMapper.ensureInitialized();
+      HintsMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -2296,6 +2459,12 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
     'remaining',
     _$remaining,
   );
+  static Hints? _$hints(ConnectionCase v) => v.hints;
+  static const Field<ConnectionCase, Hints> _f$hints = Field(
+    'hints',
+    _$hints,
+    opt: true,
+  );
 
   @override
   final MappableFields<ConnectionCase> fields = const {
@@ -2305,6 +2474,7 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
     #checks: _f$checks,
     #briefing: _f$briefing,
     #remaining: _f$remaining,
+    #hints: _f$hints,
   };
 
   static ConnectionCase _instantiate(DecodingData data) {
@@ -2315,6 +2485,7 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
       checks: data.dec(_f$checks),
       briefing: data.dec(_f$briefing),
       remaining: data.dec(_f$remaining),
+      hints: data.dec(_f$hints),
     );
   }
 
@@ -2392,6 +2563,7 @@ abstract class ConnectionCaseCopyWith<$R, $In extends ConnectionCase, $Out>
     SignatureCheckCopyWith<$R, SignatureCheck, SignatureCheck>
   >
   get checks;
+  HintsCopyWith<$R, Hints, Hints>? get hints;
   $R call({
     String? id,
     String? target,
@@ -2399,6 +2571,7 @@ abstract class ConnectionCaseCopyWith<$R, $In extends ConnectionCase, $Out>
     List<SignatureCheck>? checks,
     bool? briefing,
     Duration? remaining,
+    Hints? hints,
   });
   ConnectionCaseCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -2436,6 +2609,9 @@ class _ConnectionCaseCopyWithImpl<$R, $Out>
     (v) => call(checks: v),
   );
   @override
+  HintsCopyWith<$R, Hints, Hints>? get hints =>
+      $value.hints?.copyWith.$chain((v) => call(hints: v));
+  @override
   $R call({
     String? id,
     String? target,
@@ -2443,6 +2619,7 @@ class _ConnectionCaseCopyWithImpl<$R, $Out>
     List<SignatureCheck>? checks,
     bool? briefing,
     Object? remaining = $none,
+    Object? hints = $none,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
@@ -2451,6 +2628,7 @@ class _ConnectionCaseCopyWithImpl<$R, $Out>
       if (checks != null) #checks: checks,
       if (briefing != null) #briefing: briefing,
       if (remaining != $none) #remaining: remaining,
+      if (hints != $none) #hints: hints,
     }),
   );
   @override
@@ -2461,6 +2639,7 @@ class _ConnectionCaseCopyWithImpl<$R, $Out>
     checks: data.get(#checks, or: $value.checks),
     briefing: data.get(#briefing, or: $value.briefing),
     remaining: data.get(#remaining, or: $value.remaining),
+    hints: data.get(#hints, or: $value.hints),
   );
 
   @override
@@ -2791,6 +2970,136 @@ class _ClosedConnectionCopyWithImpl<$R, $Out>
   ClosedConnectionCopyWith<$R2, ClosedConnection, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _ClosedConnectionCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class BuyHintRequestMapper extends ClassMapperBase<BuyHintRequest> {
+  BuyHintRequestMapper._();
+
+  static BuyHintRequestMapper? _instance;
+  static BuyHintRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = BuyHintRequestMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'BuyHintRequest';
+
+  static String _$caseId(BuyHintRequest v) => v.caseId;
+  static const Field<BuyHintRequest, String> _f$caseId = Field(
+    'caseId',
+    _$caseId,
+  );
+  static int _$level(BuyHintRequest v) => v.level;
+  static const Field<BuyHintRequest, int> _f$level = Field('level', _$level);
+
+  @override
+  final MappableFields<BuyHintRequest> fields = const {
+    #caseId: _f$caseId,
+    #level: _f$level,
+  };
+
+  static BuyHintRequest _instantiate(DecodingData data) {
+    return BuyHintRequest(
+      caseId: data.dec(_f$caseId),
+      level: data.dec(_f$level),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static BuyHintRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<BuyHintRequest>(map);
+  }
+
+  static BuyHintRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<BuyHintRequest>(json);
+  }
+}
+
+mixin BuyHintRequestMappable {
+  String toJson() {
+    return BuyHintRequestMapper.ensureInitialized().encodeJson<BuyHintRequest>(
+      this as BuyHintRequest,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return BuyHintRequestMapper.ensureInitialized().encodeMap<BuyHintRequest>(
+      this as BuyHintRequest,
+    );
+  }
+
+  BuyHintRequestCopyWith<BuyHintRequest, BuyHintRequest, BuyHintRequest>
+  get copyWith => _BuyHintRequestCopyWithImpl<BuyHintRequest, BuyHintRequest>(
+    this as BuyHintRequest,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return BuyHintRequestMapper.ensureInitialized().stringifyValue(
+      this as BuyHintRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return BuyHintRequestMapper.ensureInitialized().equalsValue(
+      this as BuyHintRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return BuyHintRequestMapper.ensureInitialized().hashValue(
+      this as BuyHintRequest,
+    );
+  }
+}
+
+extension BuyHintRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, BuyHintRequest, $Out> {
+  BuyHintRequestCopyWith<$R, BuyHintRequest, $Out> get $asBuyHintRequest =>
+      $base.as((v, t, t2) => _BuyHintRequestCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class BuyHintRequestCopyWith<$R, $In extends BuyHintRequest, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? caseId, int? level});
+  BuyHintRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _BuyHintRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, BuyHintRequest, $Out>
+    implements BuyHintRequestCopyWith<$R, BuyHintRequest, $Out> {
+  _BuyHintRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<BuyHintRequest> $mapper =
+      BuyHintRequestMapper.ensureInitialized();
+  @override
+  $R call({String? caseId, int? level}) => $apply(
+    FieldCopyWithData({
+      if (caseId != null) #caseId: caseId,
+      if (level != null) #level: level,
+    }),
+  );
+  @override
+  BuyHintRequest $make(CopyWithData data) => BuyHintRequest(
+    caseId: data.get(#caseId, or: $value.caseId),
+    level: data.get(#level, or: $value.level),
+  );
+
+  @override
+  BuyHintRequestCopyWith<$R2, BuyHintRequest, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _BuyHintRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class RefuseRequestRequestMapper extends ClassMapperBase<RefuseRequestRequest> {

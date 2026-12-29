@@ -2,7 +2,9 @@
 # gezeigte Voreinstellung. Der Server liest "trustnet.yaml" aus seinem
 # Arbeitsordner oder die Datei, die mit --config genannt wird.
 
-# Dauer einer Runde
+# Dauer einer Runde (5 bis 60). Die Spielleitung kann sie zwischen den Runden im
+# Leitstand ändern; Eilmeldung und Sonderauftrag kommen in einer kürzeren Runde
+# entsprechend früher.
 roundDurationMinutes: 12
 # Was eine Verlängerung der laufenden Runde hinzufügt
 extensionMinutes: 2
@@ -70,6 +72,20 @@ revocation:
   circulationAfterMinutes: 3
   stolenPresentations: 2
 
+# Sonderaufträge
+sideTasks:
+  # off (aus) oder single (jede Firma für sich); im Leitstand änderbar
+  mode: single
+  # Zwischen diesen beiden Zeitpunkten nach Rundenbeginn kommt der Sonderauftrag.
+  # Der spätere muss mit der Frist in die Runde passen. Alle Minuten hier:
+  # höchstens 60.
+  earliestMinutes: 3
+  latestMinutes: 7
+  # Frist ab dem Erscheinen
+  deadlineMinutes: 3
+  # Nötige richtige Antworten von 8 beim Namen-Blitz
+  namesNeeded: 7
+
 # Punkte der Firmen
 points:
   issuedCorrectly: 20       # korrekt ausgestellt
@@ -89,6 +105,10 @@ points:
   stolenCertificateUsed: -10  # gestohlenes Zertifikat benutzt, je Nutzung
   expired: -5               # Frist abgelaufen
   stationWithoutMiss: 5     # Werkbank-Station beim ersten Mal ohne Fehlgriff
+  hint1: -2                 # erster Hinweis zu einem Vorgang
+  hint2: -4                 # zweiter Hinweis
+  hint3: -8                 # dritter Hinweis
+  sideTaskSolved: 10        # Sonderauftrag gelöst
 
 # Netzvertrauen
 trust:

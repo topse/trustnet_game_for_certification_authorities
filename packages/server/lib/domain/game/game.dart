@@ -14,6 +14,7 @@ import '../scenario/request.dart';
 import '../scoring/scorebook.dart';
 import '../scoring/scoring_event.dart';
 import '../scoring/settlement.dart';
+import '../sidetasks/side_task_type.dart';
 import '../tutorial/tutorial.dart';
 import 'attack_examples.dart';
 import 'authorities.dart';
@@ -30,6 +31,7 @@ import 'gate.dart';
 import 'gate_judgement.dart';
 import 'game_config.dart';
 import 'hex.dart';
+import 'hint_ledger.dart';
 import 'intake_check.dart';
 import 'key_source.dart';
 import 'notices.dart';
@@ -38,6 +40,8 @@ import 'play_clock.dart';
 import 'refusal.dart';
 import 'revocation_list.dart';
 import 'round_time.dart';
+import 'side_task_draws.dart';
+import 'side_tasks.dart';
 import 'signature_check.dart';
 import 'silent_check.dart';
 
@@ -64,6 +68,8 @@ export 'key_source.dart';
 export 'notices.dart' show Notice;
 export 'refusal.dart';
 export 'revocation_list.dart' show PublishedList;
+export 'side_task_draws.dart';
+export 'side_tasks.dart' show SideTask;
 
 /// A place at the counter.
 typedef SlotState = PlaceState<CounterCase, ClosedCase, CounterVerdict>;
@@ -86,6 +92,9 @@ typedef CounterState = ({
 /// An urgent notice and how much of the rounds' time has passed since it came.
 typedef NoticeState = ({Notice notice, Duration since});
 
+/// A side task and the time left for it while it is open.
+typedef SideTaskOnDesk = ({SideTask task, Duration remaining});
+
 /// One game from the lobby to the final standings (Spielregeln §1).
 class Game {
   Game({
@@ -93,16 +102,19 @@ class Game {
     required this.random,
     required this.authorities,
     required this.keys,
+    required this.sideTaskTypes,
+    required this.sideTaskDraws,
     this.config = const GameConfig(),
+    GameSettings? settings,
   }) : _playClock = PlayClock(clock),
-       _register = CompanyRegister(
-         clock: clock,
-         config: config,
-         random: random,
-         keys: keys,
-         authorities: authorities,
-       ),
        _notices = Notices(random: random, rules: config.revocation) {
+    _settings =
+        settings ??
+        GameSettings(
+          difficulty: Difficulty.normal,
+          roundMinutes: config.roundDuration.inMinutes,
+          sideTasks: config.sideTasks.mode,
+        );
     _names = ConnectionNames(
       random: random,
       companies: () => companies,
@@ -127,16 +139,57 @@ class Game {
     );
   }
 
+  /// The next game with other companies, in the lobby. What does not belong to
+  /// the companies stays: Root and neighbours, the settings and how often each
+  /// side task has been drawn.
+  Game successor() => Game(
+    clock: clock,
+    random: random,
+    authorities: authorities,
+    keys: keys,
+    sideTaskTypes: sideTaskTypes,
+    sideTaskDraws: sideTaskDraws,
+    config: config,
+    settings: settings,
+  );
+
   final Clock clock;
   final Random random;
   final Authorities authorities;
   final KeySource keys;
+  final List<SideTaskType> sideTaskTypes;
+  final SideTaskDraws sideTaskDraws;
   final GameConfig config;
 
   /// Its time is what rounds and cases are measured in.
   final PlayClock _playClock;
 
   final Notices _notices;
+
+  late final SideTasks _sideTasks = SideTasks(
+    types: sideTaskTypes,
+    draws: sideTaskDraws,
+    random: random,
+    rules: config.sideTasks,
+    pointsWhenSolved: config.points.sideTaskSolved,
+    build: (type, company) => type.build(
+      SideTaskContext(
+        company: company,
+        authorities: authorities,
+        now: clock.now(),
+        random: random,
+        namesNeeded: config.sideTasks.namesNeeded,
+      ),
+    ),
+    trace: (certificate) =>
+        traceChain(certificate, const [], _register.snapshot, const []),
+  );
+
+  late final HintLedger _hints = HintLedger([
+    config.points.hint1,
+    config.points.hint2,
+    config.points.hint3,
+  ]);
 
   late final Complaints _complaints = Complaints(
     random: random,
@@ -156,10 +209,10 @@ class Game {
 
   int _roundNumber = 1;
 
-  Difficulty _difficulty = Difficulty.normal;
+  late GameSettings _settings;
 
-  /// Counts for all new cases of the next round.
-  Difficulty get difficulty => _difficulty;
+  /// They count from the next round on.
+  GameSettings get settings => _settings;
 
   /// The one of the round started last.
   Difficulty _roundDifficulty = Difficulty.normal;
@@ -200,6 +253,22 @@ class Game {
 
   bool get isPaused => _state == GameState.round && _playClock.paused;
 
+  /// Whether the [company] can hand in nothing but a revocation list
+  /// (Spielregeln §1).
+  bool _stopped(Company company) =>
+      _state == GameState.round && (isPaused || company.clock.held);
+
+  void _requireNotStopped(Company company) {
+    if (_stopped(company)) throw const Refusal(ApiErrorCode.actionNotPossible);
+  }
+
+  /// Stops the company or lets it go on. It stays stopped across the rounds.
+  void holdCompany(String slug, {required bool held}) {
+    _progress();
+    final clock = _register.withSlug(slug).clock;
+    held ? clock.hold() : clock.release();
+  }
+
   /// Whether a round is on, paused or not. Asking changes nothing: ending a
   /// round whose time is up is [advance], which the caller has to announce.
   bool get _inRound =>
@@ -220,7 +289,14 @@ class Game {
     },
   );
 
-  final CompanyRegister _register;
+  late final CompanyRegister _register = CompanyRegister(
+    clock: clock,
+    playClock: _playClock,
+    config: config,
+    random: random,
+    keys: keys,
+    authorities: authorities,
+  );
 
   /// The pupils' companies in the order of their founding.
   List<Company> get companies => _register.companies;
@@ -257,8 +333,7 @@ class Game {
       // Only the first CA certificate may arrive during a round.
       _ when _inRound && company.caCertificate != null =>
         ApiErrorCode.notDuringRound,
-      // Nothing is uploaded while the round is paused (Spielregeln §1).
-      _ when isPaused => ApiErrorCode.actionNotPossible,
+      _ when _stopped(company) => ApiErrorCode.actionNotPossible,
       _ when company.operational => ApiErrorCode.actionNotPossible,
       _ => null,
     };
@@ -383,7 +458,7 @@ class Game {
 
   /// From now on a [company] that has a desk is expected to give verdicts.
   void _noteDesk(Company company) {
-    if (_hasDesk(company)) company.lastActiveAt ??= _playClock.now;
+    if (_hasDesk(company)) company.lastActiveAt ??= company.clock.now;
   }
 
   /// Whether the facilitator can reset the onboarding of the [company].
@@ -400,14 +475,18 @@ class Game {
     company.resetOnboarding();
   }
 
-  bool get difficultyChangeable => _state != GameState.round;
+  bool get settingsChangeable => _state != GameState.round;
 
-  void selectDifficulty(Difficulty difficulty) {
+  void changeSettings(GameSettings settings) {
     _progress();
-    if (!difficultyChangeable) {
+    if (!settingsChangeable) {
       throw const Refusal(ApiErrorCode.actionNotPossible);
     }
-    _difficulty = difficulty;
+    if (settings.roundMinutes < GameSettings.minRoundMinutes ||
+        settings.roundMinutes > GameSettings.maxRoundMinutes) {
+      throw const Refusal(ApiErrorCode.invalidRequest);
+    }
+    _settings = settings;
   }
 
   /// The [company] hands in the certificate in [file], as the verdict "issue" on
@@ -418,12 +497,14 @@ class Game {
     if (containsPrivateKey(file)) {
       throw const Refusal(ApiErrorCode.containsPrivateKey);
     }
-    final now = _progress();
-    final complaint = company.counter.complaintWithId(caseId);
+    final now = company.clock.at(_progress());
+    final complaint = complaintsOf(company)
+        .where((complaint) => complaint.id == caseId)
+        .firstOrNull;
     final answered =
         complaint?.rejected.answered ?? company.counter.openCase(caseId);
     // A complaint outlasts the round, but nothing is handed in between two.
-    if (isPaused || !_hasDesk(company)) {
+    if (_stopped(company) || !_hasDesk(company)) {
       throw const Refusal(ApiErrorCode.actionNotPossible);
     }
     final issued = _check(intakeCheck(file, answered.request.csr), answered);
@@ -464,8 +545,9 @@ class Game {
   /// Whether the companies know of revocation by now.
   bool get showsRevocationLists => issuedBriefings.length >= revocationRound;
 
-  /// Whether the [company] can publish a revocation list, during a pause and
-  /// between the rounds too.
+  /// Whether the [company] can publish a revocation list, also during a pause,
+  /// between the rounds and while it is held: until then others can go on
+  /// trusting its stolen certificate.
   bool revocationPossible(Company company) =>
       showsRevocationLists && _state != GameState.ended && company.operational;
 
@@ -480,7 +562,7 @@ class Game {
       listIntakeCheck(file, company.caCertificate!),
       at: clock.now(),
     );
-    final now = _playClock.now;
+    final now = company.clock.now;
     if (_hasDesk(company)) company.lastActiveAt = now;
     final done = _notices.doneBy(company, now: now);
     if (done != null) scores.noticeDone(done);
@@ -502,7 +584,78 @@ class Game {
 
   NoticeState? _stateOf(Notice? notice) => notice == null
       ? null
-      : (notice: notice, since: _playClock.now - notice.receivedAt);
+      : (notice: notice, since: notice.issuer.clock.now - notice.receivedAt);
+
+  /// How many levels of the hints on the case are bought and what the next one
+  /// costs.
+  HintState hintsOn(String caseId) => _hints.on(caseId);
+
+  /// The [company] pays for the next [level] of the hints on one of its cases or
+  /// its urgent notice.
+  void buyHint(Company company, String caseId, int level) {
+    _progress();
+    final notice = _hasDesk(company) ? _notices.onDeskOf(company) : null;
+    final atNotice = notice != null && notice.open && notice.id == caseId;
+    if (!atNotice) {
+      final open =
+          company.counter.places.openWith(caseId) ??
+          company.gate.openCase(caseId);
+      if (open.briefing) throw const Refusal(ApiErrorCode.actionNotPossible);
+    }
+    _requireNotStopped(company);
+    scores.hintBought(company, points: _hints.buy(caseId, level));
+  }
+
+  /// What the running round has as side tasks, in words; null if it has none and
+  /// outside a round.
+  String? get sideTaskTitle =>
+      _state == GameState.round ? _sideTasks.current?.title : null;
+
+  /// How many companies have solved the side task of the round.
+  int get sideTasksSolved => _sideTasks.solved;
+
+  /// The one on the desk of the [company]: open or handed in.
+  SideTaskOnDesk? sideTaskOf(Company company) {
+    final now = company.clock.at(_progress());
+    final task = _hasDesk(company) ? _sideTasks.of(company) : null;
+    return task == null || task.state == SideTaskState.notWorked
+        ? null
+        : (task: task, remaining: task.deadline - now);
+  }
+
+  /// See [SideTasks.choose].
+  void chooseInSideTask(Company company, String id, int row, int? choice) =>
+      _sideTasks.choose(_openSideTask(company, id), row, choice);
+
+  /// See [SideTasks.submit].
+  void submitSideTask(Company company, String id, List<int?> answer) {
+    final task = _openSideTask(company, id);
+    _requireNotStopped(company);
+    _sideTasks.submit(task, answer);
+    if (task.state == SideTaskState.solved) {
+      scores.sideTaskSolved(company, points: task.points);
+    }
+  }
+
+  void dismissSideTask(Company company, String id) =>
+      _sideTasks.dismiss(_openSideTask(company, id));
+
+  /// See [SideTasks.checkSignature].
+  bool checkSideTaskSignature(
+    Company company,
+    String id, {
+    required String certificate,
+    required String keyCertificate,
+  }) => _sideTasks.checkSignature(
+    _openSideTask(company, id),
+    certificate: certificate,
+    keyCertificate: keyCertificate,
+  );
+
+  SideTask _openSideTask(Company company, String id) {
+    _progress();
+    return _sideTasks.openTask(company, id);
+  }
 
   /// What the running round offers as reasons for refusing a request.
   List<RefusalReason> get offeredRefusalReasons =>
@@ -510,9 +663,9 @@ class Game {
 
   /// The verdict "refuse" of the [company] on a request.
   void refuseRequest(Company company, String caseId, RefusalReason reason) {
-    final now = _progress();
+    final now = company.clock.at(_progress());
     final answered = company.counter.openCase(caseId);
-    if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
+    _requireNotStopped(company);
     if (!offeredRefusalReasons.contains(reason)) {
       throw const Refusal(ApiErrorCode.invalidRequest);
     }
@@ -539,9 +692,9 @@ class Game {
     Decision decision,
     RejectionReason? reason,
   ) {
-    final now = _progress();
+    final now = company.clock.at(_progress());
     final connection = company.gate.openCase(caseId);
-    if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
+    _requireNotStopped(company);
     final reasonFits = switch (decision) {
       Decision.trust => reason == null,
       Decision.reject => offeredReasons.contains(reason),
@@ -557,12 +710,15 @@ class Game {
     company.gate.judge(verdict, now: now);
     final source = connection.source;
     if (decision == Decision.reject && source is StudentSource) {
-      _complaints.raise(
+      final complaint = _complaints.raise(
         source,
         rejectedBy: company,
         atGate: verdict.assessment,
         round: _roundNumber,
       );
+      if (complaint != null) {
+        scores.complaintReceived(source.issuer, complaint);
+      }
     }
     scores.connectionJudged(company, verdict);
   }
@@ -612,6 +768,7 @@ class Game {
   }) {
     _progress();
     final connection = company.gate.openCase(caseId);
+    // A company that is held may go on examining.
     if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
     return checkConnectionSignature(
       connection,
@@ -624,6 +781,7 @@ class Game {
   }
 
   /// The actions the state allows, in the order of the console's buttons.
+  /// [GameAction.newGame] is not among them: see [successor].
   List<GameAction> get possibleActions => switch (_state) {
     GameState.lobby => [GameAction.openTutorial, GameAction.skipTutorial],
     GameState.tutorial => [GameAction.prepareRounds],
@@ -636,8 +794,7 @@ class Game {
     GameState.settlement => [
       if (_settlement!.hasNextStep) GameAction.showNextStep,
       if (_settlement!.outageShown) GameAction.continueAfterOutage,
-      if (!_settlement!.undecidedOutage && !_isLastRound)
-        GameAction.startNextRound,
+      if (!_settlement!.undecidedOutage) GameAction.startNextRound,
       GameAction.repeatRound,
       GameAction.endGame,
     ],
@@ -645,6 +802,9 @@ class Game {
   };
 
   bool get _isLastRound => _roundNumber >= config.roundCount;
+
+  /// The number of the round that follows; null after the last one.
+  int? get proposedRound => _isLastRound ? null : _roundNumber + 1;
 
   /// Lets the projection explain the [attack] with this catalog id.
   void featureAttack(String attack) {
@@ -660,8 +820,9 @@ class Game {
   }
 
   /// Showing the next step names the [shownStep] it follows, so that asking
-  /// twice skips none.
-  void apply(GameAction action, {SettlementStep? shownStep}) {
+  /// twice skips none. The next round is that with the number [round] or, if it
+  /// is null, the [proposedRound].
+  void apply(GameAction action, {SettlementStep? shownStep, int? round}) {
     _progress();
     if (!possibleActions.contains(action)) {
       throw const Refusal(ApiErrorCode.actionNotPossible);
@@ -679,8 +840,7 @@ class Game {
         }
         _startRound(repeated: true);
       case GameAction.startNextRound:
-        _roundNumber++;
-        _startRound(repeated: false);
+        _startNextRound(round);
       case GameAction.showNextStep:
         if (shownStep != _settlement!.step) {
           throw const Refusal(ApiErrorCode.actionNotPossible);
@@ -703,6 +863,8 @@ class Game {
         for (final company in companies) {
           company.counter.discardComplaints();
         }
+      case GameAction.newGame:
+        throw StateError('A new game is another object.');
     }
   }
 
@@ -723,15 +885,24 @@ class Game {
     final next = [
       _time.end,
       ?_time.halftime,
-      for (final company in companies) ...[
-        ...company.counter.places.events,
-        ...company.gate.places.events,
-        if (_hasDesk(company)) ?_notices.nextFor(company, now: _playClock.now),
-      ],
+      for (final company in companies)
+        if (!company.clock.held)
+          for (final event in _eventsOf(company))
+            company.clock.gameTimeOf(event),
     ].reduce((a, b) => a < b ? a : b);
     final left = next - _playClock.now;
     return left.isNegative ? Duration.zero : left;
   }
+
+  /// By the clock of the [company].
+  Iterable<Duration> _eventsOf(Company company) => [
+    ...company.counter.places.events,
+    ...company.gate.places.events,
+    if (_hasDesk(company)) ...[
+      ?_notices.nextFor(company, now: company.clock.now),
+      ?_sideTasks.nextFor(company),
+    ],
+  ];
 
   /// Returns the game time everything is now up to date with.
   Duration _progress() {
@@ -741,7 +912,9 @@ class Game {
     final over = now >= _time.end;
     for (final company in companies) {
       // Cases that outlast the round are discarded, not expired.
-      if (_expire(company, over ? _time.end : now)) _changed = true;
+      final time = company.clock.at(over ? _time.end : now);
+      if (_expire(company, time)) _changed = true;
+      if (_sideTasks.expire(company, now: time)) _changed = true;
     }
     if (_playClock.paused) return now;
     if (over) {
@@ -749,14 +922,29 @@ class Game {
       _changed = true;
       return now;
     }
-    for (final company in companies.where(_hasDesk)) {
-      if (_notices.issue(company, now: now, roundEnd: _time.end)) {
+    final working = [
+      for (final company in companies)
+        if (_hasDesk(company) && !company.clock.held) company,
+    ];
+    for (final company in working) {
+      final issued = _notices.issue(
+        company,
+        now: company.clock.at(now),
+        roundEnd: company.clock.at(_time.end),
+      );
+      if (issued != null) {
+        scores.noticeReceived(issued);
+        _changed = true;
+      }
+      final task = _sideTasks.appear(company, now: now);
+      if (task != null) {
+        scores.sideTaskReceived(company, task);
         _changed = true;
       }
     }
-    for (final company in companies.where(_hasDesk)) {
+    for (final company in working) {
       final counterFilled = company.counter.fill(
-        now,
+        company.clock.at(now),
         round: _roundNumber,
         difficulty: _roundDifficulty,
         otherNamespaces: () => [
@@ -798,20 +986,24 @@ class Game {
   List<SlotState>? deskOf(Company company) {
     final now = _progress();
     if (!_hasDesk(company)) return null;
-    return company.counter.places.statesAt(now);
+    return company.counter.places.statesAt(company.clock.at(now));
   }
 
   /// The same for the gate.
   List<GatePlaceState>? gateOf(Company company) {
     final now = _progress();
     if (!_hasDesk(company)) return null;
-    return company.gate.places.statesAt(now);
+    return company.gate.places.statesAt(company.clock.at(now));
   }
 
   /// The open complaints about certificates of the [company], the oldest first.
+  /// Those that rest are not among them, see [Complaints.rests].
   List<Complaint> complaintsOf(Company company) {
     _progress();
-    return company.counter.complaints;
+    return [
+      for (final complaint in company.counter.complaints)
+        if (!_complaints.rests(complaint, round: _roundNumber)) complaint,
+    ];
   }
 
   /// See [Complaints.revoked].
@@ -827,7 +1019,7 @@ class Game {
   /// How much of the round has passed since the last verdict of the [company],
   /// or since it got its desk; null while it has none.
   Duration? sinceLastVerdict(Company company) {
-    final now = _progress();
+    final now = company.clock.at(_progress());
     final last = company.lastActiveAt;
     return last == null || !_hasDesk(company) ? null : now - last;
   }
@@ -853,15 +1045,35 @@ class Game {
     );
   }
 
+  /// Any round can be next, played or not (Spielregeln §1).
+  void _startNextRound(int? chosen) {
+    final next = chosen ?? proposedRound;
+    if (next == null) throw const Refusal(ApiErrorCode.actionNotPossible);
+    if (next < 1 || next > config.roundCount) {
+      throw const Refusal(ApiErrorCode.invalidRequest);
+    }
+    // However it is asked for, the same round again brings no recovery.
+    final repeated = next == _roundNumber;
+    _roundNumber = next;
+    _startRound(repeated: repeated);
+  }
+
   void _startRound({required bool repeated}) {
     _state = GameState.round;
     _settlement = null;
-    _roundDifficulty = _difficulty;
+    _roundDifficulty = _settings.difficulty;
     _playClock.resume();
-    _time = RoundTime(start: _playClock.now, length: config.roundDuration);
+    final length = Duration(minutes: _settings.roundMinutes);
+    _time = RoundTime(start: _playClock.now, length: length);
     scores.startRound(_roundNumber, repeated: repeated);
     if (showsRevocationLists) _register.neighbourLists.open();
-    _notices.startRound(_roundNumber, now: _playClock.now);
+    _notices.startRound(_roundNumber, now: _playClock.now, length: length);
+    _sideTasks.startRound(
+      _roundNumber,
+      now: _playClock.now,
+      length: length,
+      wanted: _settings.sideTasks == SideTaskMode.single,
+    );
     for (final company in companies) {
       company.counter.enterRound(_roundNumber);
       _reviewComplaints(company);
@@ -874,11 +1086,14 @@ class Game {
     // What outlasts the round keeps its time until the next one.
     _playClock.pause(notAfter: _time.end);
     _notices.endRound();
+    _sideTasks.endRound();
     for (final company in companies) {
       company.counter.places.clear();
       company.gate.clear();
       company.lastActiveAt = null;
-      _notices.of(company).forEach(scores.noticeAtRoundEnd);
+      if (showsRevocationLists) {
+        _notices.of(company).forEach(scores.noticeAtRoundEnd);
+      }
     }
     final round = scores.endRound();
     for (final event in round.events) {

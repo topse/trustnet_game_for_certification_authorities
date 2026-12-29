@@ -2,6 +2,7 @@ import 'package:trustnet_shared/trustnet_shared.dart' show OnboardingState;
 
 import '../pki/pki.dart';
 import '../tutorial/tutorial_progress.dart';
+import 'company_clock.dart';
 import 'counter.dart';
 import 'gate.dart';
 import 'namespace.dart';
@@ -18,6 +19,7 @@ class Company {
     required this.joinCode,
     required this.counter,
     required this.gate,
+    required this.clock,
   });
 
   final String name;
@@ -28,6 +30,9 @@ class Company {
   final String joinCode;
 
   String get namespace => namespaceOf(slug);
+
+  /// What all times of the company are measured in.
+  final CompanyClock clock;
 
   final Counter counter;
   final Gate gate;
@@ -81,7 +86,7 @@ class Company {
   int briefedUpTo = 0;
 
   /// The company's last verdict in the running round or, before the first one,
-  /// when it got its desk; in game time. Null while it has no desk.
+  /// when it got its desk; by its [clock]. Null while it has no desk.
   Duration? lastActiveAt;
 
   /// Lets the company submit a new request.

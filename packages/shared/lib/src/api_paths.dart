@@ -46,6 +46,21 @@ abstract final class ApiPaths {
   /// POST [SignatureCheckRequest], company: [SignatureSteps].
   static const signatureCheck = '/api/company/signature-check';
 
+  /// POST [BuyHintRequest], company: [CompanyView].
+  static const buyHint = '/api/company/hint';
+
+  /// POST [SideTaskChoiceRequest], company: [CompanyView].
+  static const sideTaskChoice = '/api/company/side-task/choice';
+
+  /// POST [SubmitSideTaskRequest], company: [CompanyView].
+  static const submitSideTask = '/api/company/side-task/submit';
+
+  /// POST [DismissSideTaskRequest], company: [CompanyView].
+  static const dismissSideTask = '/api/company/side-task/dismiss';
+
+  /// POST [SideTaskCheckRequest], company: [SideTaskCheckResult].
+  static const sideTaskCheck = '/api/company/side-task/signature-check';
+
   /// POST [ConfirmBriefingsRequest], company: [CompanyView].
   static const confirmBriefings = '/api/company/briefings/confirm';
 
@@ -79,9 +94,9 @@ abstract final class ApiPaths {
   /// POST [SelectAttackRequest], console: [ConsoleView].
   static const consoleAttack = '/api/console/attack';
 
-  /// POST [SelectDifficultyRequest], console: [ConsoleView]. Refused as not
-  /// possible during a round.
-  static const consoleDifficulty = '/api/console/difficulty';
+  /// POST [GameSettings], console: [ConsoleView]. Refused as not possible
+  /// during a round.
+  static const consoleSettings = '/api/console/settings';
 
   /// POST [SelectAddressRequest], console: [ConsoleView].
   static const consoleAddress = '/api/console/address';
@@ -92,6 +107,12 @@ abstract final class ApiPaths {
 
   /// POST [ResetOnboardingRequest], console: [ConsoleView].
   static const consoleResetOnboarding = '/api/console/onboarding/reset';
+
+  /// POST [HoldCompanyRequest], console: [ConsoleView].
+  static const consoleHold = '/api/console/hold';
+
+  /// GET, console: [HistoryView].
+  static const consoleHistory = '/api/console/history';
 
   /// WebSocket, open. Every message only says that something changed; the
   /// client then fetches its view again. It therefore carries no content.

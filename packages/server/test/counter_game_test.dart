@@ -22,6 +22,8 @@ void main() {
       random: Random(1),
       authorities: testAuthorities(now),
       keys: keys,
+      sideTaskTypes: const [],
+      sideTaskDraws: TestDraws(),
     );
     company = game.found('Nord Cert');
   });

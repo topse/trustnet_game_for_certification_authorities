@@ -3,6 +3,7 @@ import 'package:dart_mappable/dart_mappable.dart';
 import 'certificate.dart';
 import 'desk.dart';
 import 'directory.dart';
+import 'side_task.dart';
 
 part 'settlement.mapper.dart';
 
@@ -216,6 +217,8 @@ class RoundSettlement with RoundSettlementMappable {
     required this.trustAfter,
     required this.cases,
     required this.ownCertificates,
+    this.hints,
+    this.sideTask,
   });
 
   final int round;
@@ -234,6 +237,22 @@ class RoundSettlement with RoundSettlementMappable {
   /// In the order in which they were closed.
   final List<SettledCase> cases;
   final OwnCertificates ownCertificates;
+
+  /// Null if none was bought.
+  final BoughtHints? hints;
+
+  /// Null if the company got none in this round; never open.
+  final SideTaskView? sideTask;
+}
+
+@MappableClass()
+class BoughtHints with BoughtHintsMappable {
+  const BoughtHints({required this.count, required this.points});
+
+  final int count;
+
+  /// What they cost, as a negative number.
+  final int points;
 }
 
 @MappableClass()

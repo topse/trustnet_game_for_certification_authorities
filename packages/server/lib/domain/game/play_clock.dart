@@ -1,7 +1,7 @@
 import 'package:clock/clock.dart';
 
-/// Game time: it passes like real time, except while paused. Deadlines and
-/// waiting times are points on it, so that a pause holds all of them.
+/// Game time: it passes like real time, except while paused. The round and the
+/// clocks of the companies are measured in it, so that a pause holds all.
 class PlayClock {
   PlayClock(this._clock) : _runningSince = _clock.now();
 

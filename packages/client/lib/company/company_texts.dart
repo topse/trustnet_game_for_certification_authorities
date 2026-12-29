@@ -18,8 +18,9 @@ abstract final class CompanyTexts {
   static const downloadXca = 'XCA 2.9.0 herunterladen';
 
   static const sessionLost =
-      'Der Server kennt deine Anmeldung nicht mehr. Gründe deine Firma neu '
-      'oder tritt ihr mit dem Code bei.';
+      'Der Server kennt deine Anmeldung nicht mehr, vielleicht hat die '
+      'Spielleitung ein neues Spiel begonnen. Gründe deine Firma neu oder '
+      'tritt ihr mit dem Code bei.';
 
   static const foundedTitle = 'Firma gegründet';
   static String slug(String slug) => 'Kürzel: $slug';
@@ -74,6 +75,9 @@ abstract final class CompanyTexts {
   static String trustBefore(int trust) => 'Netzvertrauen vorher: $trust';
   static const trustNow = 'Netzvertrauen nachher';
   static const verdicts = 'Eure Urteile';
+  static const hintsAndSideTask = 'Hinweise und Sonderauftrag';
+  static String boughtHints(int count, int points) =>
+      'Gekaufte Hinweise: $count · Punkte: ${_signed(points)}';
   static const noOwnVerdicts = 'Ihr habt in dieser Runde nichts entschieden.';
   static String ownCertificates(int trusted, int rejected) =>
       'Eure Zertifikate bei anderen Firmen: $trusted-mal vertraut, '

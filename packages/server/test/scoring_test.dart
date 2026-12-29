@@ -531,6 +531,7 @@ void main() {
       expect(table.game.scores.classResult, ClassResult.damaged);
       expect(table.game.possibleActions, [
         GameAction.showNextStep,
+        GameAction.startNextRound,
         GameAction.repeatRound,
         GameAction.endGame,
       ]);

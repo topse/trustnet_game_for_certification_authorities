@@ -136,7 +136,8 @@ class ConnectionCase implements PlacedCase {
 const _keysPerCase = 2;
 
 /// The gate of one company: the open connection requests, what became of the
-/// others, and which attacks it has seen. All times are game time.
+/// others, and which attacks it has seen. All times are by
+/// the company's clock.
 class Gate {
   Gate({required this.config, required this.random, required this.keys})
     : _attacks = AttackRotation(
