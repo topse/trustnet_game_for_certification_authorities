@@ -1,0 +1,179 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:trustnet_client/theme/theme.dart';
+import 'package:trustnet_shared/trustnet_shared.dart';
+
+import '../support/app.dart';
+import '../support/fake_server.dart';
+
+const reset = 'BETRIEBSAUFNAHME ZURÜCKSETZEN';
+
+void main() {
+  setUpAll(loadFonts);
+
+  Future<void> signedIn(TestApp app) async {
+    setWindow(app.tester, const Size(1000, 1400));
+    await app.open('/leitstand');
+    await app.enter('Kennwort', password);
+    await app.submit();
+  }
+
+  /// A company with two devices that can be reset, its details open.
+  Future<void> opened(TestApp app) async {
+    app.server
+      ..found('NordCert')
+      ..companyTokens['a'] = 'NordCert'
+      ..companyTokens['b'] = 'NordCert';
+    app.server.companies = const [
+      CompanySummary(name: 'NordCert', operational: true),
+    ];
+    await signedIn(app);
+    await app.tap('NORDCERT');
+  }
+
+  /// The button of the topmost dialog.
+  Future<void> press(TestApp app, String label) async {
+    await app.tester.tap(find.widgetWithText(AppButton, label).last);
+    await app.tester.pumpAndSettle();
+  }
+
+  AppButton button(TestApp app, String label) =>
+      app.tester.widget(find.widgetWithText(AppButton, label));
+
+  testApp('a click on a company shows its details', (app) async {
+    await opened(app);
+
+    expect(find.text('Angemeldete Geräte: 2'), findsOneWidget);
+    expect(find.text('Zustand: betriebsbereit'), findsOneWidget);
+    expect(find.textContaining('482913'), findsNothing);
+
+    await press(app, 'BEITRITTSCODE ANZEIGEN');
+    expect(find.text('Beitrittscode: 482913'), findsOneWidget);
+  });
+
+  testApp('Enter opens the company that has the focus', (app) async {
+    app.server.addCompany('SüdCert');
+    await signedIn(app);
+
+    Focus.of(app.tester.element(find.text('SÜDCERT'))).requestFocus();
+    await app.tester.pumpAndSettle();
+    await app.tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await app.tester.pumpAndSettle();
+
+    expect(find.byType(AppDialog), findsOneWidget);
+  });
+
+  testApp('says why a reset is not possible', (app) async {
+    app.server.addCompany('NordCert');
+    await signedIn(app);
+    await app.tap('NORDCERT');
+    const notOperational = 'Die Firma ist nicht betriebsbereit';
+
+    for (final state in GameState.values) {
+      await app.serverChanges(() => app.server.game = status(state));
+
+      expect(button(app, reset).onPressed, isNull, reason: '$state');
+      expect(
+        find.textContaining(switch (state) {
+          GameState.round => 'Während einer Runde lässt sich',
+          GameState.ended => 'Das Spiel ist zu Ende',
+          _ => notOperational,
+        }),
+        findsOneWidget,
+        reason: '$state',
+      );
+    }
+  });
+
+  testApp('a reset is asked for first, naming the consequence', (app) async {
+    await opened(app);
+
+    await press(app, reset);
+    expect(find.textContaining('nicht mehr betriebsbereit'), findsOneWidget);
+    await press(app, 'ABBRECHEN');
+    expect(app.server.resets, isEmpty);
+
+    await press(app, reset);
+    await press(app, reset);
+
+    expect(app.server.resets, ['nordcert']);
+    expect(find.text('Zustand: noch in der Betriebsaufnahme'), findsOneWidget);
+  });
+
+  testApp('a double click resets once', (app) async {
+    await opened(app);
+    await press(app, reset);
+    app.server.hold = Completer<void>();
+
+    await press(app, reset);
+    expect(button(app, reset).onPressed, isNull);
+    app.server.hold!.complete();
+    app.server.hold = null;
+    await app.tester.pumpAndSettle();
+
+    expect(app.server.resets, hasLength(1));
+  });
+
+  testApp('the question goes away when a reset is no longer possible', (
+    app,
+  ) async {
+    await opened(app);
+    await press(app, reset);
+
+    await app.serverChanges(() => app.server.game = status(GameState.round));
+
+    expect(find.byType(AppDialog), findsOneWidget);
+    expect(app.server.resets, isEmpty);
+  });
+
+  testApp('dialog and question go away with the company', (app) async {
+    await opened(app);
+    await press(app, reset);
+
+    await app.serverChanges(() => app.server.companies = []);
+
+    expect(find.byType(AppDialog), findsNothing);
+    expect(find.text('Zustand: Lobby'), findsOneWidget);
+  });
+
+  testApp('news while the dialog closes does not close the page', (app) async {
+    await opened(app);
+
+    app.server.companies = [];
+    app.server.change();
+    await app.tester.pump();
+    await app.tester.pump();
+    app.server.change();
+    await app.tester.pumpAndSettle();
+
+    expect(find.byType(AppDialog), findsNothing);
+    expect(find.text('Zustand: Lobby'), findsOneWidget);
+  });
+
+  testApp('a refused reset is explained', (app) async {
+    const texts = {
+      ApiErrorCode.notDuringRound: 'Während einer Runde lässt sich',
+      ApiErrorCode.unknownCompany: 'Diese Firma gibt es nicht mehr.',
+    };
+    await opened(app);
+    for (final MapEntry(key: code, value: text) in texts.entries) {
+      await press(app, reset);
+      app.server.refuseNext = code;
+      await press(app, reset);
+
+      expect(find.textContaining(text), findsOneWidget, reason: '$code');
+    }
+  });
+
+  testApp('fits a narrow window with large text', (app) async {
+    app.server.addCompany('W' * 24);
+    await signedIn(app);
+    setWindow(app.tester, const Size(800, 600), textScale: 2);
+    await app.tester.pumpAndSettle();
+
+    await app.tap('W' * 24);
+  });
+}

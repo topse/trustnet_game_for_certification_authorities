@@ -45,6 +45,18 @@ class ApiErrorCodeMapper extends EnumMapper<ApiErrorCode> {
         return ApiErrorCode.wrongPassword;
       case r'actionNotPossible':
         return ApiErrorCode.actionNotPossible;
+      case r'notACsr':
+        return ApiErrorCode.notACsr;
+      case r'csrSignatureInvalid':
+        return ApiErrorCode.csrSignatureInvalid;
+      case r'csrKeyUnsuitable':
+        return ApiErrorCode.csrKeyUnsuitable;
+      case r'containsPrivateKey':
+        return ApiErrorCode.containsPrivateKey;
+      case r'notDuringRound':
+        return ApiErrorCode.notDuringRound;
+      case r'unknownCompany':
+        return ApiErrorCode.unknownCompany;
       case r'unknownAddress':
         return ApiErrorCode.unknownAddress;
       default:
@@ -73,6 +85,18 @@ class ApiErrorCodeMapper extends EnumMapper<ApiErrorCode> {
         return r'wrongPassword';
       case ApiErrorCode.actionNotPossible:
         return r'actionNotPossible';
+      case ApiErrorCode.notACsr:
+        return r'notACsr';
+      case ApiErrorCode.csrSignatureInvalid:
+        return r'csrSignatureInvalid';
+      case ApiErrorCode.csrKeyUnsuitable:
+        return r'csrKeyUnsuitable';
+      case ApiErrorCode.containsPrivateKey:
+        return r'containsPrivateKey';
+      case ApiErrorCode.notDuringRound:
+        return r'notDuringRound';
+      case ApiErrorCode.unknownCompany:
+        return r'unknownCompany';
       case ApiErrorCode.unknownAddress:
         return r'unknownAddress';
     }

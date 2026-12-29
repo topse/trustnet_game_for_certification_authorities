@@ -7,5 +7,6 @@ pubspec_overrides.yaml
 
 # Game state and the XCA package stay out of the repository (Architektur.md §2, §5)
 *.sqlite
+*.sqlite-journal
 *.db
 downloads/

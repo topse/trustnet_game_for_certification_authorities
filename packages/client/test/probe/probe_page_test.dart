@@ -1,17 +1,17 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:desktop_drop/desktop_drop.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_client/probe/probe_page.dart';
 import 'package:trustnet_client/theme/theme.dart';
 
-void main() {
-  late _FakeFilePicker picker;
+import '../support/files.dart';
 
-  setUp(() => FilePickerPlatform.instance = picker = _FakeFilePicker());
+void main() {
+  late FakeFilePicker picker;
+
+  setUp(() => picker = FakeFilePicker());
 
   Future<void> pumpPage(WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 2400);
@@ -37,7 +37,7 @@ void main() {
   final pasteField = field('Füge hier mit Strg+V deinen PEM-Text ein');
 
   testWidgets('a chosen file is shown', (tester) async {
-    picker.next = _FakeFile('kunde.pem', utf8.encode('erster Inhalt'));
+    picker.next = FakeFile('kunde.pem', utf8.encode('erster Inhalt'));
     await pumpPage(tester);
 
     await tap(tester, 'DATEI AUSWÄHLEN');
@@ -48,7 +48,7 @@ void main() {
   });
 
   testWidgets('cancelling the file selection changes nothing', (tester) async {
-    picker.next = _FakeFile('kunde.pem', utf8.encode('erster Inhalt'));
+    picker.next = FakeFile('kunde.pem', utf8.encode('erster Inhalt'));
     await pumpPage(tester);
     await tap(tester, 'DATEI AUSWÄHLEN');
 
@@ -90,8 +90,7 @@ void main() {
 
     await tap(tester, 'DATEI HERUNTERLADEN');
 
-    expect(picker.savedName, 'probe.pem');
-    expect(utf8.decode(picker.savedBytes!), 'mein Text');
+    expect(utf8.decode(picker.saved['probe.pem']!), 'mein Text');
   });
 
   testWidgets('without PEM text a sample is downloaded', (tester) async {
@@ -100,7 +99,7 @@ void main() {
     await tap(tester, 'DATEI HERUNTERLADEN');
 
     expect(
-      utf8.decode(picker.savedBytes!),
+      utf8.decode(picker.saved['probe.pem']!),
       startsWith('-----BEGIN TRUSTNET PROBE-----\n'),
     );
   });
@@ -122,58 +121,4 @@ void main() {
     );
     expect(shown.focusNode!.hasFocus, isTrue);
   });
-}
-
-class _FakeFilePicker extends FilePickerPlatform {
-  PlatformFile? next;
-  String? savedName;
-  Uint8List? savedBytes;
-
-  @override
-  Future<PlatformFile?> pickFile({
-    String? dialogTitle,
-    String? initialDirectory,
-    FileType type = FileType.any,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileLoading,
-    int compressionQuality = 0,
-    AndroidOptions androidOptions = const AndroidOptions(),
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async => next;
-
-  @override
-  Future<Uri?> saveFile({
-    required String fileName,
-    required Uint8List bytes,
-    required String mimeType,
-    String? dialogTitle,
-    String? initialDirectory,
-    List<String>? allowedExtensions,
-    Function(FilePickerStatus)? onFileSaving,
-    DarwinOptions darwinOptions = const DarwinOptions(),
-    WindowsOptions windowsOptions = const WindowsOptions(),
-    LinuxOptions linuxOptions = const LinuxOptions(),
-    WebOptions webOptions = const WebOptions(),
-  }) async {
-    savedName = fileName;
-    savedBytes = bytes;
-    return null;
-  }
-}
-
-final class _FakeFile extends PlatformFile {
-  _FakeFile(this.name, this._bytes);
-
-  @override
-  final String name;
-  final Uint8List _bytes;
-
-  @override
-  Future<Uint8List> readAsBytes() async => _bytes;
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

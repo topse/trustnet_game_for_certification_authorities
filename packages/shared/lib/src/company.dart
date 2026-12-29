@@ -1,6 +1,7 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
 import 'game_status.dart';
+import 'onboarding.dart';
 
 part 'company.mapper.dart';
 
@@ -44,6 +45,7 @@ class CompanyView with CompanyViewMappable {
     required this.namespace,
     required this.joinCode,
     required this.vanishesOnLeaving,
+    required this.onboarding,
     required this.game,
   });
 
@@ -54,6 +56,7 @@ class CompanyView with CompanyViewMappable {
 
   /// Whether the company ceases to exist when this device leaves it.
   final bool vanishesOnLeaving;
+  final OnboardingView onboarding;
   final GameStatus game;
 }
 

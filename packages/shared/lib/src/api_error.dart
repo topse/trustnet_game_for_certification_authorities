@@ -31,6 +31,24 @@ enum ApiErrorCode {
   /// The game state doesn't allow this action (any more).
   actionNotPossible,
 
+  /// The file isn't exactly one readable CSR.
+  notACsr,
+
+  /// The CSR's signature doesn't match its content and key.
+  csrSignatureInvalid,
+
+  /// The CSR's key isn't RSA with at least 2048 bits.
+  csrKeyUnsuitable,
+
+  /// The file holds a private key. The server keeps nothing of it.
+  containsPrivateKey,
+
+  /// A CA certificate can't be replaced during a round.
+  notDuringRound,
+
+  /// No company has this slug (any more).
+  unknownCompany,
+
   /// The server isn't reachable under this address.
   unknownAddress,
 }

@@ -229,9 +229,9 @@ void main() {
       ..addCompany('HanseKey');
     await signedIn(app);
 
-    expect(find.text('NordCert'), findsOneWidget);
+    expect(find.text('NORDCERT'), findsOneWidget);
     expect(find.text('betriebsbereit'), findsOneWidget);
-    expect(find.text('HanseKey'), findsOneWidget);
+    expect(find.text('HANSEKEY'), findsOneWidget);
     expect(find.text('noch in der Betriebsaufnahme'), findsOneWidget);
   });
 

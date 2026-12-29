@@ -357,7 +357,7 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       MapperContainer.globals.use(_instance = ConsoleViewMapper._());
       GameStatusMapper.ensureInitialized();
       GameActionMapper.ensureInitialized();
-      CompanySummaryMapper.ensureInitialized();
+      ConsoleCompanyMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -382,8 +382,8 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     'selectedAddress',
     _$selectedAddress,
   );
-  static List<CompanySummary> _$companies(ConsoleView v) => v.companies;
-  static const Field<ConsoleView, List<CompanySummary>> _f$companies = Field(
+  static List<ConsoleCompany> _$companies(ConsoleView v) => v.companies;
+  static const Field<ConsoleView, List<ConsoleCompany>> _f$companies = Field(
     'companies',
     _$companies,
   );
@@ -474,8 +474,8 @@ abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
   get gameAddresses;
   ListCopyWith<
     $R,
-    CompanySummary,
-    CompanySummaryCopyWith<$R, CompanySummary, CompanySummary>
+    ConsoleCompany,
+    ConsoleCompanyCopyWith<$R, ConsoleCompany, ConsoleCompany>
   >
   get companies;
   $R call({
@@ -483,7 +483,7 @@ abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
     List<GameAction>? possibleActions,
     List<String>? gameAddresses,
     String? selectedAddress,
-    List<CompanySummary>? companies,
+    List<ConsoleCompany>? companies,
   });
   ConsoleViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -516,8 +516,8 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
   @override
   ListCopyWith<
     $R,
-    CompanySummary,
-    CompanySummaryCopyWith<$R, CompanySummary, CompanySummary>
+    ConsoleCompany,
+    ConsoleCompanyCopyWith<$R, ConsoleCompany, ConsoleCompany>
   >
   get companies => ListCopyWith(
     $value.companies,
@@ -530,7 +530,7 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     List<GameAction>? possibleActions,
     List<String>? gameAddresses,
     String? selectedAddress,
-    List<CompanySummary>? companies,
+    List<ConsoleCompany>? companies,
   }) => $apply(
     FieldCopyWithData({
       if (game != null) #game: game,
@@ -553,6 +553,188 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
   ConsoleViewCopyWith<$R2, ConsoleView, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _ConsoleViewCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
+  ConsoleCompanyMapper._();
+
+  static ConsoleCompanyMapper? _instance;
+  static ConsoleCompanyMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ConsoleCompanyMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ConsoleCompany';
+
+  static String _$name(ConsoleCompany v) => v.name;
+  static const Field<ConsoleCompany, String> _f$name = Field('name', _$name);
+  static String _$slug(ConsoleCompany v) => v.slug;
+  static const Field<ConsoleCompany, String> _f$slug = Field('slug', _$slug);
+  static String _$joinCode(ConsoleCompany v) => v.joinCode;
+  static const Field<ConsoleCompany, String> _f$joinCode = Field(
+    'joinCode',
+    _$joinCode,
+  );
+  static int _$deviceCount(ConsoleCompany v) => v.deviceCount;
+  static const Field<ConsoleCompany, int> _f$deviceCount = Field(
+    'deviceCount',
+    _$deviceCount,
+  );
+  static bool _$operational(ConsoleCompany v) => v.operational;
+  static const Field<ConsoleCompany, bool> _f$operational = Field(
+    'operational',
+    _$operational,
+  );
+  static bool _$onboardingResettable(ConsoleCompany v) =>
+      v.onboardingResettable;
+  static const Field<ConsoleCompany, bool> _f$onboardingResettable = Field(
+    'onboardingResettable',
+    _$onboardingResettable,
+  );
+
+  @override
+  final MappableFields<ConsoleCompany> fields = const {
+    #name: _f$name,
+    #slug: _f$slug,
+    #joinCode: _f$joinCode,
+    #deviceCount: _f$deviceCount,
+    #operational: _f$operational,
+    #onboardingResettable: _f$onboardingResettable,
+  };
+
+  static ConsoleCompany _instantiate(DecodingData data) {
+    return ConsoleCompany(
+      name: data.dec(_f$name),
+      slug: data.dec(_f$slug),
+      joinCode: data.dec(_f$joinCode),
+      deviceCount: data.dec(_f$deviceCount),
+      operational: data.dec(_f$operational),
+      onboardingResettable: data.dec(_f$onboardingResettable),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ConsoleCompany fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ConsoleCompany>(map);
+  }
+
+  static ConsoleCompany fromJson(String json) {
+    return ensureInitialized().decodeJson<ConsoleCompany>(json);
+  }
+}
+
+mixin ConsoleCompanyMappable {
+  String toJson() {
+    return ConsoleCompanyMapper.ensureInitialized().encodeJson<ConsoleCompany>(
+      this as ConsoleCompany,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return ConsoleCompanyMapper.ensureInitialized().encodeMap<ConsoleCompany>(
+      this as ConsoleCompany,
+    );
+  }
+
+  ConsoleCompanyCopyWith<ConsoleCompany, ConsoleCompany, ConsoleCompany>
+  get copyWith => _ConsoleCompanyCopyWithImpl<ConsoleCompany, ConsoleCompany>(
+    this as ConsoleCompany,
+    $identity,
+    $identity,
+  );
+  @override
+  String toString() {
+    return ConsoleCompanyMapper.ensureInitialized().stringifyValue(
+      this as ConsoleCompany,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ConsoleCompanyMapper.ensureInitialized().equalsValue(
+      this as ConsoleCompany,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ConsoleCompanyMapper.ensureInitialized().hashValue(
+      this as ConsoleCompany,
+    );
+  }
+}
+
+extension ConsoleCompanyValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ConsoleCompany, $Out> {
+  ConsoleCompanyCopyWith<$R, ConsoleCompany, $Out> get $asConsoleCompany =>
+      $base.as((v, t, t2) => _ConsoleCompanyCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({
+    String? name,
+    String? slug,
+    String? joinCode,
+    int? deviceCount,
+    bool? operational,
+    bool? onboardingResettable,
+  });
+  ConsoleCompanyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _ConsoleCompanyCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ConsoleCompany, $Out>
+    implements ConsoleCompanyCopyWith<$R, ConsoleCompany, $Out> {
+  _ConsoleCompanyCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ConsoleCompany> $mapper =
+      ConsoleCompanyMapper.ensureInitialized();
+  @override
+  $R call({
+    String? name,
+    String? slug,
+    String? joinCode,
+    int? deviceCount,
+    bool? operational,
+    bool? onboardingResettable,
+  }) => $apply(
+    FieldCopyWithData({
+      if (name != null) #name: name,
+      if (slug != null) #slug: slug,
+      if (joinCode != null) #joinCode: joinCode,
+      if (deviceCount != null) #deviceCount: deviceCount,
+      if (operational != null) #operational: operational,
+      if (onboardingResettable != null)
+        #onboardingResettable: onboardingResettable,
+    }),
+  );
+  @override
+  ConsoleCompany $make(CopyWithData data) => ConsoleCompany(
+    name: data.get(#name, or: $value.name),
+    slug: data.get(#slug, or: $value.slug),
+    joinCode: data.get(#joinCode, or: $value.joinCode),
+    deviceCount: data.get(#deviceCount, or: $value.deviceCount),
+    operational: data.get(#operational, or: $value.operational),
+    onboardingResettable: data.get(
+      #onboardingResettable,
+      or: $value.onboardingResettable,
+    ),
+  );
+
+  @override
+  ConsoleCompanyCopyWith<$R2, ConsoleCompany, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _ConsoleCompanyCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
@@ -805,5 +987,131 @@ class _SelectAddressRequestCopyWithImpl<$R, $Out>
   SelectAddressRequestCopyWith<$R2, SelectAddressRequest, $Out2>
   $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
       _SelectAddressRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ResetOnboardingRequestMapper
+    extends ClassMapperBase<ResetOnboardingRequest> {
+  ResetOnboardingRequestMapper._();
+
+  static ResetOnboardingRequestMapper? _instance;
+  static ResetOnboardingRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ResetOnboardingRequestMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ResetOnboardingRequest';
+
+  static String _$slug(ResetOnboardingRequest v) => v.slug;
+  static const Field<ResetOnboardingRequest, String> _f$slug = Field(
+    'slug',
+    _$slug,
+  );
+
+  @override
+  final MappableFields<ResetOnboardingRequest> fields = const {#slug: _f$slug};
+
+  static ResetOnboardingRequest _instantiate(DecodingData data) {
+    return ResetOnboardingRequest(data.dec(_f$slug));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ResetOnboardingRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ResetOnboardingRequest>(map);
+  }
+
+  static ResetOnboardingRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<ResetOnboardingRequest>(json);
+  }
+}
+
+mixin ResetOnboardingRequestMappable {
+  String toJson() {
+    return ResetOnboardingRequestMapper.ensureInitialized()
+        .encodeJson<ResetOnboardingRequest>(this as ResetOnboardingRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return ResetOnboardingRequestMapper.ensureInitialized()
+        .encodeMap<ResetOnboardingRequest>(this as ResetOnboardingRequest);
+  }
+
+  ResetOnboardingRequestCopyWith<
+    ResetOnboardingRequest,
+    ResetOnboardingRequest,
+    ResetOnboardingRequest
+  >
+  get copyWith =>
+      _ResetOnboardingRequestCopyWithImpl<
+        ResetOnboardingRequest,
+        ResetOnboardingRequest
+      >(this as ResetOnboardingRequest, $identity, $identity);
+  @override
+  String toString() {
+    return ResetOnboardingRequestMapper.ensureInitialized().stringifyValue(
+      this as ResetOnboardingRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ResetOnboardingRequestMapper.ensureInitialized().equalsValue(
+      this as ResetOnboardingRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ResetOnboardingRequestMapper.ensureInitialized().hashValue(
+      this as ResetOnboardingRequest,
+    );
+  }
+}
+
+extension ResetOnboardingRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ResetOnboardingRequest, $Out> {
+  ResetOnboardingRequestCopyWith<$R, ResetOnboardingRequest, $Out>
+  get $asResetOnboardingRequest => $base.as(
+    (v, t, t2) => _ResetOnboardingRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class ResetOnboardingRequestCopyWith<
+  $R,
+  $In extends ResetOnboardingRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? slug});
+  ResetOnboardingRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _ResetOnboardingRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ResetOnboardingRequest, $Out>
+    implements
+        ResetOnboardingRequestCopyWith<$R, ResetOnboardingRequest, $Out> {
+  _ResetOnboardingRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ResetOnboardingRequest> $mapper =
+      ResetOnboardingRequestMapper.ensureInitialized();
+  @override
+  $R call({String? slug}) =>
+      $apply(FieldCopyWithData({if (slug != null) #slug: slug}));
+  @override
+  ResetOnboardingRequest $make(CopyWithData data) =>
+      ResetOnboardingRequest(data.get(#slug, or: $value.slug));
+
+  @override
+  ResetOnboardingRequestCopyWith<$R2, ResetOnboardingRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _ResetOnboardingRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 

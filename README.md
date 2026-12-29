@@ -2,7 +2,7 @@
 
 > **Dieses Dokument ist der Einstieg.** Es ist so geschrieben, dass es einer KI als Arbeitsauftrag gegeben werden kann, die das Projekt ohne Vorwissen übernimmt. Es sagt, worum es geht, was feststeht, was zu tun ist und in welcher Reihenfolge die übrigen Dokumente zu lesen sind.
 
-**Stand:** 26.12.2026 (Entwurf 3: Werkbank, Kettenbild, Sonderaufträge und Anmutung ergänzt; nach zwei unabhängigen Reviews überarbeitet). Das Spiel ist entworfen und dokumentiert. Umgesetzt ist der erste Meilenstein: Firmen lassen sich gründen und per Code betreten, die Lehrkraft führt im Leitstand durch die Spielzustände mit Rundenuhr, und Firmenansicht und Projektion folgen live. Vorgänge, Tutorial und Wertung gibt es noch nicht. Das Design ist noch nicht im Probespiel getestet.
+**Stand:** 26.12.2026 (Entwurf 3: Werkbank, Kettenbild, Sonderaufträge und Anmutung ergänzt; nach zwei unabhängigen Reviews überarbeitet). Das Spiel ist entworfen und dokumentiert. Umgesetzt sind die ersten beiden Meilensteine: Firmen lassen sich gründen und per Code betreten, die Lehrkraft führt im Leitstand durch die Spielzustände mit Rundenuhr, und Firmenansicht und Projektion folgen live. Firmen reichen ihren CSR ein, erhalten ihr Firmen-CA-Zertifikat von der TrustNet Root und erscheinen im Verzeichnis; der Verifikationskern prüft die vollständige Prüfliste. Mit echten XCA-Exporten ist das noch nicht erprobt. Vorgänge, Tutorial und Wertung gibt es noch nicht. Das Design ist noch nicht im Probespiel getestet.
 
 ---
 
@@ -103,7 +103,7 @@ Jeder Meilenstein baut auf dem vorigen auf. „Fertig, wenn" beschreibt, was dan
 | Nr. | Meilenstein | Inhalt | Fertig, wenn |
 |---|---|---|---|
 | **M1** | **Grundgerüst** | Projektaufbau nach Architektur §4; Server startet mit einem Befehl, nennt seine Adressen und öffnet den Leitstand im Browser; Projektion lässt sich vom Leitstand aus öffnen (Bildschirme §4); Firma gründen und beitreten (Spielregeln §3); Spielzustände und ihre Wechsel im Leitstand (Spielregeln §1); Live-Aktualisierung; Projektion zeigt Lobby mit Adresse und QR-Code; das eine Theme mit Palette, Schriften, Kanten und den Grundelementen Fenster, Schaltfläche, Papier (Bildschirme §5); Prüfpunkte zu Flutter Web am echten Grundgerüst (Architektur §11) | zwei Browser treten derselben Firma bei; der Leitstand schaltet durch alle Zustände, und Firmenansicht und Projektion (alle Zustände, zunächst mit Platzhaltern) folgen ohne Neuladen; der Client lädt ohne Internet über HTTP; Text lässt sich markieren, PEM-Text einfügen und eine Datei auswählen, hineinziehen und herunterladen |
-| **M2** | **PKI-Kern** | Root und Nachbarfirmen erzeugen (Spielregeln §2); Betriebsaufnahme; Verzeichnis; Verifikationskern mit vollständiger Prüfliste (Spielregeln §5.2) und Tests je Prüfpunkt; Zertifikatsansicht (Bildschirme §2.11) | eine Firma reicht einen in XCA erzeugten CSR ein, erhält Root- und Firmen-CA-Zertifikat und erscheint im Verzeichnis |
+| **M2** | **PKI-Kern** | Root und Nachbarfirmen erzeugen (Spielregeln §2); Betriebsaufnahme; Verzeichnis; Verifikationskern mit vollständiger Prüfliste (Spielregeln §5.2) und Tests je Prüfpunkt; Zertifikatsansicht (Bildschirme §2.11); im Leitstand je Firma „Beitrittscode anzeigen" und „Betriebsaufnahme zurücksetzen" (Bildschirme §4) | eine Firma reicht einen in XCA erzeugten CSR ein, erhält Root- und Firmen-CA-Zertifikat und erscheint im Verzeichnis |
 | **M3** | **Schalter, Runde 1** | Vorgänge mit Plätzen und Fristen (Spielregeln §4); Antrag A1 erzeugen (Katalog §2, §3); Hochladen mit Annahmeprüfung; stille Prüfung; Firmenpult (Bildschirme §2.4, §2.5) | eine Firma lädt einen CSR herunter, signiert in XCA, lädt das Zertifikat hoch; eine einfache Liste im Leitstand (Vorstufe der Übersicht je Firma) zeigt die gespeicherten Mängel |
 | **M4** | **Pforte, Runde 1** | Verbindungsanfragen aus drei Quellen (Spielregeln §4.4); Angriffe K1–K3; Prüfwerkzeuge „Einsehen" und „Signatur prüfen" (Bildschirme §2.9), dieses als Werkbank in den Betriebsarten „von Hand" und „Kurzprüfung" (Spielregeln §13.2, §13.3; Bildschirme §2.16; Architektur §7.1); Urteile mit Gründen; Reklamation (Spielregeln §6.3) | zwei Firmen prüfen gegenseitig ihre Zertifikate von Hand an der Werkbank; K3 liefert dort „kein lesbares Ergebnis"; ein absichtlich falsch signiertes Zertifikat führt zur Reklamation |
 | **M5** | **Wertung und Abrechnung** | Wertungsereignisse, Punkte, Netzvertrauen mit Umrechnung und Erholung (Spielregeln §6, §9; Game Design §8); Rundenende; Abrechnung in Firmenansicht und Projektion (Bildschirme §2.14, §3); Dienstanweisung, Einweisungsfall und Rundenbeginn (Spielregeln §7, §4.3); Dienstanweisungen nachlesen; Endstand; Netzausfall (Spielregeln §9); Übersicht je Firma im Leitstand; Tests zur Geheimhaltung (Architektur §9); Kettenbild in allen Auflösungen (Spielregeln §13.5; Bildschirme §2.17); Konfigurationsdatei (Spielregeln §12) | **Runde 1 ist vollständig spielbar** (noch ohne Hinweise und Sonderaufträge) – ab hier ist ein erstes Probespiel mit echten Personen möglich und erwünscht, am besten mit mindestens vier Firmen: Bei zwei Firmen wird jeder Schaden vervierfacht (Spielregeln §9), ein Netzausfall ist dann wahrscheinlich |
@@ -188,9 +188,10 @@ Befehle im Projektordner; einmal zu Beginn `dart pub get`:
 | `dart run melos run test` | Tests aller Pakete, die einen Ordner `test/` haben |
 | `dart run melos run build:client` | Client bauen, ohne Abhängigkeit vom Internet beim Spielen |
 | `dart run melos run build:server` | Server als Programmordner bauen |
+| `dart run build_runner build` | erzeugte Dateien neu schreiben, nach Änderungen an den Datentypen (in `packages/shared`) oder an den Datenbanktabellen (in `packages/server`) |
 | `dart run melos run start` | Server mit dem gebauten Client starten, http://localhost:4211; Startoptionen dahinter nach `--`, z. B. `dart run melos run start -- --port 4212` |
 
-Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion und Leitstand und das Kennwort für den Leitstand aus und öffnet den Leitstand im Standardbrowser. Beendet wird er mit Strg+C; der Spielstand liegt nur im Arbeitsspeicher und ist dann verloren.
+Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion und Leitstand und das Kennwort für den Leitstand aus und öffnet den Leitstand im Standardbrowser. Beendet wird er mit Strg+C; der Spielstand liegt nur im Arbeitsspeicher und ist dann verloren. Erhalten bleiben Root und Nachbarfirmen: Der Server erzeugt sie beim ersten Start und speichert sie samt ihren privaten Schlüsseln unverschlüsselt in `trustnet.sqlite`. Wer diese Datei löscht, macht alle bisher ausgestellten Zertifikate wertlos.
 
 | Startoption | Wirkung | Voreinstellung |
 |---|---|---|
@@ -199,5 +200,6 @@ Beim Start gibt der Server die Adressen des Spiels, die Adressen von Projektion 
 | `--no-open` | den Leitstand nicht im Browser öffnen | wird geöffnet |
 | `--client-dir <Ordner>` | Ordner mit dem gebauten Client | `../client/build/web` |
 | `--downloads-dir <Ordner>` | Ordner mit dem XCA-Paket; angeboten wird die erste ZIP-Datei darin | `downloads` |
+| `--data-file <Datei>` | Datei mit Root und Nachbarfirmen | `trustnet.sqlite` |
 
-Relative Ordner gelten ab dem Ordner, in dem der Server gestartet wird; mit melos ist das `packages/server`.
+Relative Ordner und Dateien gelten ab dem Ordner, in dem der Server gestartet wird; mit melos ist das `packages/server`.

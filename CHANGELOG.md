@@ -4,6 +4,10 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- Betriebsaufnahme: CSR einreichen, Zertifikate herunterladen, Import bestätigen; die Lehrkraft kann sie im Leitstand zurücksetzen und den Beitrittscode anzeigen
+- Verzeichnis mit Root, Schüler- und Nachbarfirmen und vollständiger Zertifikatsansicht
+- Verifikationskern: Zertifikate, Anträge und Sperrlisten lesen und bauen, Prüfliste mit allen zehn Punkten
+- TrustNet Root und Nachbarfirmen entstehen beim ersten Start und bleiben in einer SQLite-Datei erhalten
 - „Firma verlassen“: Wer versehentlich gegründet hat, kommt zurück zum Beitritt; eine leere Firma verschwindet vor der ersten Runde
 - Verlässlicher im Klassennetz: tote Verbindungen werden erkannt, langsame Netze zeigen Daten, der Leitstand sucht Adressen neu und schützt vor Doppelklicks
 - Firmenansicht mit Gründen und Beitreten, Projektion mit Adresse und QR-Code und Leitstand mit den Spielschritten, alle mit Live-Aktualisierung

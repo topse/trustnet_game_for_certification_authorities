@@ -7,10 +7,31 @@ import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/application/game_service.dart';
+import 'package:trustnet_server/domain/game/authorities.dart';
+import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 const password = 'kennwort';
 const addresses = ['http://192.168.1.20:4211', 'http://10.0.0.5:4211'];
+
+/// One of the committed test keys; generating keys would be slow.
+PrivateKey fixtureKey(String name) => _keys[name] ??= readPrivateKey(
+  File('test/pki/fixtures/key_$name.pem').readAsBytesSync(),
+);
+
+final _keys = <String, PrivateKey>{};
+
+/// Root and neighbour companies as a first start at [now] would make them.
+Authorities testAuthorities(DateTime now) => createAuthorities(
+  rootKey: fixtureKey('root'),
+  neighbourKeys: {
+    'alpentrust': fixtureKey('other_ca'),
+    'hansesign': fixtureKey('second'),
+    'rheincert': fixtureKey('other_root'),
+  },
+  now: now,
+  random: Random(3),
+);
 
 /// A service with deterministic clock and randomness behind its interface.
 class TestServer {
@@ -18,6 +39,7 @@ class TestServer {
     service = GameService(
       clock: clock ?? Clock(() => now),
       random: Random(7),
+      authorities: testAuthorities(now),
       password: password,
       addresses: (all: addresses, preselected: addresses.first),
       findAddresses: () async => inNetwork,
@@ -78,6 +100,27 @@ class TestServer {
         await post(ApiPaths.joinCompany, {'joinCode': joinCode}),
       );
 
+  /// The file is passed as its bytes.
+  Future<Response> submit(String token, List<int> file) => send(
+    'POST',
+    ApiPaths.submitCaRequest,
+    body: jsonEncode({'content': base64.encode(file)}),
+    token: token,
+  );
+
+  Future<CompanyView> submitted(String token, List<int> file) async =>
+      CompanyViewMapper.fromJson(await _ok(await submit(token, file)));
+
+  Future<CompanyView> confirm(String token, String fingerprint) async =>
+      CompanyViewMapper.fromJson(
+        await post(ApiPaths.confirmCaImport, {
+          'fingerprint': fingerprint,
+        }, token: token),
+      );
+
+  Future<DirectoryView> directory(String token) async =>
+      DirectoryViewMapper.fromJson(await get(ApiPaths.directory, token: token));
+
   Future<void> leave(String token) =>
       post(ApiPaths.leaveCompany, const {}, token: token);
 
@@ -117,3 +160,7 @@ Future<void> expectRefusal(
   expect(response.mimeType, 'application/json');
   expect(ApiErrorMapper.fromJson(body).code, code);
 }
+
+/// A file of the PKI samples (test/pki/fixtures).
+List<int> fixture(String name) =>
+    File('test/pki/fixtures/$name').readAsBytesSync();

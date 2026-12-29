@@ -32,10 +32,68 @@ GameStatus status(
         ),
 );
 
+/// A certificate with made-up but recognisable values.
+CertificateDetails certificate(
+  String commonName, {
+  bool isCa = true,
+  List<String>? nameConstraints,
+}) => CertificateDetails(
+  subject: 'CN=$commonName, O=$commonName',
+  issuer: 'CN=TrustNet Root, O=TrustNet',
+  serialNumber: '4A:01',
+  validFrom: DateTime(2026, 12, 28, 14, 30).toUtc(),
+  validUntil: DateTime(2028, 12, 28, 9, 5).toUtc(),
+  subjectAltNames: null,
+  basicConstraints: BasicConstraints(isCa: isCa, pathLength: isCa ? 0 : null),
+  keyUsage: const ['keyCertSign', 'cRLSign'],
+  extendedKeyUsage: null,
+  nameConstraints: nameConstraints,
+  subjectKeyId: 'AA:BB',
+  authorityKeyId: 'CC:DD',
+  fingerprint: 'FP:$commonName',
+  pem: '-----BEGIN CERTIFICATE-----\n$commonName\n-----END CERTIFICATE-----\n',
+);
+
+/// What the server tells about a company whose CSR it has signed.
+OnboardingView signed(
+  String company, {
+  bool nameChanged = false,
+  bool submissionPossible = true,
+  String? fingerprintSuffix,
+}) => OnboardingView(
+  state: OnboardingState.signed,
+  submissionPossible: submissionPossible,
+  issued: IssuedCa(
+    root: certificate('TrustNet Root'),
+    certificate: certificate('$company CA${fingerprintSuffix ?? ''}'),
+    nameChanged: nameChanged,
+  ),
+);
+
 /// Stands in for the server at the HTTP and the socket boundary.
 class FakeServer {
   GameStatus game = status(GameState.lobby);
   List<CompanySummary> companies = [];
+
+  /// Where each company stands; open if not named.
+  final onboarding = <String, OnboardingView>{};
+
+  /// Whether the next signed CSR asked for another name.
+  bool nameChanged = false;
+
+  /// Tells the next signed certificate apart from the one before.
+  String? fingerprintSuffix;
+
+  /// The files submitted, as Base64.
+  final submitted = <String>[];
+
+  /// The fingerprints of the imports confirmed.
+  final confirmed = <String>[];
+
+  /// The slugs whose onboarding the console has reset.
+  final resets = <String>[];
+
+  List<DirectoryEntry> directory = [];
   List<GameAction> possibleActions = [
     GameAction.openTutorial,
     GameAction.skipTutorial,
@@ -119,8 +177,34 @@ class FakeServer {
     consoleTokens.clear();
   }
 
+  static String slugOf(String name) => name
+      .toLowerCase()
+      .replaceAll('ä', 'ae')
+      .replaceAll('ö', 'oe')
+      .replaceAll('ü', 'ue')
+      .replaceAll('ß', 'ss')
+      .replaceAll(RegExp('[^a-z0-9]'), '');
+
+  void completeOnboarding(String name) =>
+      onboarding[name] = const OnboardingView(
+        state: OnboardingState.completed,
+        submissionPossible: true,
+        issued: null,
+      );
+
+  DirectoryEntry addToDirectory(String name, {bool own = false}) {
+    final entry = DirectoryEntry(
+      name: name,
+      namespace: '${slugOf(name)}.trustnet.game',
+      certificate: certificate('$name CA'),
+      own: own,
+    );
+    directory = [...directory, entry];
+    return entry;
+  }
+
   CompanyView companyView(String name) {
-    final slug = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+    final slug = slugOf(name);
     return CompanyView(
       name: name,
       slug: slug,
@@ -129,6 +213,13 @@ class FakeServer {
       vanishesOnLeaving:
           companyTokens.values.where((other) => other == name).length == 1 &&
           game.round?.remaining == null,
+      onboarding:
+          onboarding[name] ??
+          const OnboardingView(
+            state: OnboardingState.open,
+            submissionPossible: true,
+            issued: null,
+          ),
       game: game,
     );
   }
@@ -138,7 +229,28 @@ class FakeServer {
     possibleActions: possibleActions,
     gameAddresses: gameAddresses,
     selectedAddress: selectedAddress,
-    companies: companies,
+    companies: [
+      for (final company in companies)
+        ConsoleCompany(
+          name: company.name,
+          slug: slugOf(company.name),
+          joinCode: joinCodes.entries
+              .firstWhere(
+                (e) => e.value == company.name,
+                orElse: () => const MapEntry('000000', ''),
+              )
+              .key,
+          deviceCount: companyTokens.values
+              .where((name) => name == company.name)
+              .length,
+          operational: company.operational,
+          // The server's rule.
+          onboardingResettable:
+              company.operational &&
+              game.state != GameState.round &&
+              game.state != GameState.ended,
+        ),
+    ],
   );
 
   Future<http.Response> _answer(http.Request request) async {
@@ -185,6 +297,33 @@ class FakeServer {
         // The real server tells the browser before the answer arrives.
         change();
         return _ok('{}');
+      case ('POST', ApiPaths.submitCaRequest):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        submitted.add(body['content'] as String);
+        onboarding[company] = signed(
+          company,
+          nameChanged: nameChanged,
+          fingerprintSuffix: fingerprintSuffix,
+        );
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.confirmCaImport):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final fingerprint = body['fingerprint'] as String;
+        if (fingerprint !=
+            onboarding[company]?.issued?.certificate.fingerprint) {
+          return _refuse(ApiErrorCode.actionNotPossible);
+        }
+        confirmed.add(fingerprint);
+        completeOnboarding(company);
+        return _ok(companyView(company).toJson());
+      case ('GET', ApiPaths.directory):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        return _ok(
+          DirectoryView(
+            root: certificate('TrustNet Root'),
+            companies: directory,
+          ).toJson(),
+        );
       case ('GET', ApiPaths.projection):
         return _ok(
           ProjectionView(
@@ -214,6 +353,17 @@ class FakeServer {
       case ('POST', ApiPaths.consoleRefreshAddresses):
         if (!console) return _refuse(ApiErrorCode.unauthorized);
         gameAddresses = addressesInNetwork ?? gameAddresses;
+        return _ok(consoleView.toJson());
+      case ('POST', ApiPaths.consoleResetOnboarding):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        final slug = body['slug'] as String;
+        resets.add(slug);
+        companies = [
+          for (final c in companies)
+            slugOf(c.name) == slug
+                ? CompanySummary(name: c.name, operational: false)
+                : c,
+        ];
         return _ok(consoleView.toJson());
       default:
         return http.Response('Not found', 404);

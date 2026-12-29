@@ -19,6 +19,17 @@ abstract final class ApiPaths {
   /// afterwards.
   static const leaveCompany = '/api/company/leave';
 
+  /// POST [SubmitFileRequest] with the CSR for the company's CA, company:
+  /// [CompanyView].
+  static const submitCaRequest = '/api/company/ca-request';
+
+  /// POST [ConfirmCaImportRequest], company: [CompanyView]. Refused as not
+  /// possible if this isn't the certificate signed last.
+  static const confirmCaImport = '/api/company/ca-import';
+
+  /// GET, company: [DirectoryView].
+  static const directory = '/api/directory';
+
   /// GET, open: [ProjectionView].
   static const projection = '/api/projection';
 
@@ -37,6 +48,9 @@ abstract final class ApiPaths {
   /// POST without a body, console: [ConsoleView] with the addresses the server
   /// has now.
   static const consoleRefreshAddresses = '/api/console/addresses/refresh';
+
+  /// POST [ResetOnboardingRequest], console: [ConsoleView].
+  static const consoleResetOnboarding = '/api/console/onboarding/reset';
 
   /// WebSocket, open. Every message only says that something changed; the
   /// client then fetches its view again. It therefore carries no content.

@@ -6,6 +6,7 @@ import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../domain/game/game.dart';
+import 'certificate_details.dart';
 
 /// All addresses under which the server can be reached in the network, and the
 /// one most likely to be right.
@@ -23,11 +24,17 @@ class GameService {
     required this.password,
     required GameAddresses addresses,
     required this._findAddresses,
+    required Authorities authorities,
     GameConfig config = const GameConfig(),
   }) : _random = random,
        _gameAddresses = addresses.all,
        _selectedAddress = addresses.preselected,
-       _game = Game(clock: clock, random: random, config: config);
+       _game = Game(
+         clock: clock,
+         random: random,
+         authorities: authorities,
+         config: config,
+       );
 
   /// The console's password.
   final String password;
@@ -73,8 +80,40 @@ class GameService {
     _changes.add(null);
   }
 
-  CompanyView companyView(String? token) =>
-      _viewOf(_companyTokens[token] ?? _unauthorized());
+  CompanyView companyView(String? token) => _viewOf(_companyOf(token));
+
+  /// Takes the file with the request for the company's CA.
+  CompanyView submitCaRequest(String? token, List<int> file) {
+    final company = _companyOf(token);
+    _endRoundIfTimeUp();
+    _game.submitCaRequest(company, file);
+    _changes.add(null);
+    return _viewOf(company);
+  }
+
+  CompanyView confirmCaImport(String? token, String fingerprint) {
+    final company = _companyOf(token);
+    _endRoundIfTimeUp();
+    _game.confirmCaImport(company, fingerprint);
+    _changes.add(null);
+    return _viewOf(company);
+  }
+
+  DirectoryView directoryView(String? token) {
+    final own = _companyOf(token);
+    return DirectoryView(
+      root: certificateDetails(_game.rootCertificate),
+      companies: [
+        for (final listing in _game.directory)
+          DirectoryEntry(
+            name: listing.name,
+            namespace: listing.namespace,
+            certificate: certificateDetails(listing.certificate),
+            own: listing.slug == own.slug,
+          ),
+      ],
+    );
+  }
 
   ProjectionView projectionView() {
     _endRoundIfTimeUp();
@@ -118,6 +157,14 @@ class GameService {
     return _consoleView();
   }
 
+  ConsoleView resetOnboarding(String? token, String slug) {
+    _requireConsole(token);
+    _endRoundIfTimeUp();
+    _game.resetOnboarding(slug);
+    _changes.add(null);
+    return _consoleView();
+  }
+
   /// Looks for the addresses again, as the network may have changed since the
   /// start.
   Future<ConsoleView> refreshAddresses(String? token) async {
@@ -130,6 +177,11 @@ class GameService {
     _changes.add(null);
     return _consoleView();
   }
+
+  Company _companyOf(String? token) => _companyTokens[token] ?? _unauthorized();
+
+  int _deviceCount(Company company) =>
+      _companyTokens.values.where((other) => other == company).length;
 
   void _requireConsole(String? token) {
     if (!_consoleTokens.contains(token)) _unauthorized();
@@ -157,7 +209,17 @@ class GameService {
       possibleActions: _game.possibleActions,
       gameAddresses: _gameAddresses,
       selectedAddress: _selectedAddress,
-      companies: _summaries(),
+      companies: [
+        for (final company in _game.companies)
+          ConsoleCompany(
+            name: company.name,
+            slug: company.slug,
+            joinCode: company.joinCode,
+            deviceCount: _deviceCount(company),
+            operational: company.operational,
+            onboardingResettable: _game.onboardingResettable(company),
+          ),
+      ],
     );
   }
 
@@ -175,9 +237,24 @@ class GameService {
       namespace: company.namespace,
       joinCode: company.joinCode,
       vanishesOnLeaving:
-          _game.abandonedCompaniesVanish &&
-          _companyTokens.values.where((other) => other == company).length == 1,
+          _game.abandonedCompaniesVanish && _deviceCount(company) == 1,
+      onboarding: _onboardingOf(company),
       game: _game.status,
+    );
+  }
+
+  OnboardingView _onboardingOf(Company company) {
+    final pending = company.pendingCa;
+    return OnboardingView(
+      state: company.onboarding,
+      submissionPossible: _game.onboardingPossible(company),
+      issued: company.onboarding != OnboardingState.signed || pending == null
+          ? null
+          : IssuedCa(
+              root: certificateDetails(_game.rootCertificate),
+              certificate: certificateDetails(pending.certificate),
+              nameChanged: pending.nameChanged,
+            ),
     );
   }
 

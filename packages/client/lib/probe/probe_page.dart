@@ -1,10 +1,13 @@
 import 'dart:convert';
 
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../files/download.dart';
+import '../files/drop_area.dart';
+import '../files/file_texts.dart';
+import '../files/pem_text.dart';
 import '../theme/theme.dart';
 import '../widgets/copyable_area.dart';
 import 'elements_section.dart';
@@ -121,18 +124,11 @@ class _FileSection extends StatefulWidget {
 }
 
 class _FileSectionState extends State<_FileSection> {
-  final _shown = TextEditingController();
-  final _shownFocus = FocusNode();
+  /// The text on display, and a number that changes with every request for it.
+  ({int request, String text})? _shown;
 
   ({String name, Uint8List bytes})? _file;
   bool _readFailed = false;
-
-  @override
-  void dispose() {
-    _shown.dispose();
-    _shownFocus.dispose();
-    super.dispose();
-  }
 
   String get _pemText =>
       widget.pasted.text.isEmpty ? _sample : widget.pasted.text;
@@ -156,22 +152,9 @@ class _FileSectionState extends State<_FileSection> {
     }
   }
 
-  Future<void> _download() => FilePicker.saveFile(
-    fileName: 'probe.pem',
-    bytes: utf8.encode(_pemText),
-    mimeType: 'application/x-pem-file',
+  void _showPemText() => setState(
+    () => _shown = (request: (_shown?.request ?? 0) + 1, text: _pemText),
   );
-
-  void _showPemText() {
-    final text = _pemText;
-    setState(() {
-      _shown.value = TextEditingValue(
-        text: text,
-        selection: TextSelection(baseOffset: 0, extentOffset: text.length),
-      );
-    });
-    _shownFocus.requestFocus();
-  }
 
   @override
   Widget build(BuildContext context) => AppWindow(
@@ -184,69 +167,24 @@ class _FileSectionState extends State<_FileSection> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            AppButton(label: 'Datei auswählen', onPressed: _chooseFile),
+            AppButton(label: FileTexts.choose, onPressed: _chooseFile),
             AppButton.secondary(
               label: 'Datei herunterladen',
-              onPressed: _download,
+              onPressed: () => downloadPem('probe.pem', _pemText),
             ),
             AppButton.secondary(
-              label: 'PEM-Text anzeigen',
+              label: FileTexts.showPem,
               onPressed: _showPemText,
             ),
           ],
         ),
-        _DropArea(onFile: _show),
-        if (_readFailed)
-          const InlineMessage.error(
-            'Die Datei konnte nicht gelesen werden. Versuche es noch einmal.',
-          ),
+        DropArea(onFile: _show),
+        if (_readFailed) const InlineMessage.error(FileTexts.readFailed),
         if (_file case final file?)
           _FileInfo(name: file.name, bytes: file.bytes),
-        if (_shown.text.isNotEmpty)
-          AppTextField(
-            label: 'Kopiere den markierten Text mit Strg+C',
-            controller: _shown,
-            focusNode: _shownFocus,
-            autofocus: true,
-            readOnly: true,
-            maxLines: null,
-            data: true,
-          ),
+        if (_shown case final shown?)
+          PemText(key: ValueKey(shown.request), pem: shown.text),
       ],
-    ),
-  );
-}
-
-class _DropArea extends StatefulWidget {
-  const _DropArea({required this.onFile});
-
-  final void Function(String name, Future<Uint8List> Function() read) onFile;
-
-  @override
-  State<_DropArea> createState() => _DropAreaState();
-}
-
-class _DropAreaState extends State<_DropArea> {
-  bool _dragging = false;
-
-  @override
-  Widget build(BuildContext context) => DropTarget(
-    onDragEntered: (_) => setState(() => _dragging = true),
-    onDragExited: (_) => setState(() => _dragging = false),
-    onDragDone: (details) {
-      final file = details.files.firstOrNull;
-      if (file != null) widget.onFile(file.name, file.readAsBytes);
-    },
-    child: Bevel(
-      edge: _dragging ? AppEdge.sunken : AppEdge.flat,
-      color: _dragging ? Palette.paper : Palette.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
-      child: Text(
-        _dragging
-            ? 'Lass die Datei jetzt los.'
-            : 'Oder zieh eine Datei auf dieses Feld.',
-        textAlign: TextAlign.center,
-      ),
     ),
   );
 }

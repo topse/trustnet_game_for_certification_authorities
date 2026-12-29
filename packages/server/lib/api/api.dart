@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dart_mappable/dart_mappable.dart';
 import 'package:shelf/shelf.dart';
@@ -9,6 +11,9 @@ import '../application/game_service.dart';
 import '../domain/game/refusal.dart';
 import 'live_channel.dart';
 import 'xca_download.dart';
+
+/// Room for a file of 64 KB in Base64; nothing longer is read into memory.
+const _maxBodyBytes = 128 * 1024;
 
 /// Everything the server answers: the interface under `/api`, the XCA package
 /// and, for all other paths, the client.
@@ -41,6 +46,24 @@ Handler trustnetHandler({
       service.leave(_token(request));
       return _json('{}');
     })
+    ..post(ApiPaths.submitCaRequest, (Request request) async {
+      final file = await _read(
+        request,
+        (json) => base64.decode(SubmitFileRequestMapper.fromJson(json).content),
+      );
+      return _json(service.submitCaRequest(_token(request), file).toJson());
+    })
+    ..post(ApiPaths.confirmCaImport, (Request request) async {
+      final body = await _read(request, ConfirmCaImportRequestMapper.fromJson);
+      return _json(
+        service.confirmCaImport(_token(request), body.fingerprint).toJson(),
+      );
+    })
+    ..get(
+      ApiPaths.directory,
+      (Request request) =>
+          _json(service.directoryView(_token(request)).toJson()),
+    )
     ..get(
       ApiPaths.projection,
       (Request request) => _json(service.projectionView().toJson()),
@@ -67,6 +90,12 @@ Handler trustnetHandler({
       final view = await service.refreshAddresses(_token(request));
       return _json(view.toJson());
     })
+    ..post(ApiPaths.consoleResetOnboarding, (Request request) async {
+      final body = await _read(request, ResetOnboardingRequestMapper.fromJson);
+      return _json(
+        service.resetOnboarding(_token(request), body.slug).toJson(),
+      );
+    })
     ..get(ApiPaths.live, liveChannel(service))
     // Without these, unknown paths of the interface would reach the client.
     ..all('/api', _notFound)
@@ -87,7 +116,7 @@ Handler _interface(Handler inner) => (request) async {
       ApiError(refusal.code).toJson(),
       status: switch (refusal.code) {
         ApiErrorCode.unauthorized || ApiErrorCode.wrongPassword => 401,
-        ApiErrorCode.actionNotPossible => 409,
+        ApiErrorCode.actionNotPossible || ApiErrorCode.notDuringRound => 409,
         _ => 400,
       },
     );
@@ -100,7 +129,7 @@ Handler _interface(Handler inner) => (request) async {
 /// Reads the body as one of the interface's data types.
 Future<T> _read<T>(Request request, T Function(String) decode) async {
   try {
-    return decode(await request.readAsString());
+    return decode(await _body(request));
   } on FormatException {
     throw const Refusal(ApiErrorCode.invalidRequest);
   } on MapperException {
@@ -110,6 +139,18 @@ Future<T> _read<T>(Request request, T Function(String) decode) async {
   } on TypeError {
     throw const Refusal(ApiErrorCode.invalidRequest);
   }
+}
+
+/// The body as text, refused as soon as it grows beyond [_maxBodyBytes].
+Future<String> _body(Request request) async {
+  const tooLong = Refusal(ApiErrorCode.invalidRequest);
+  if ((request.contentLength ?? 0) > _maxBodyBytes) throw tooLong;
+  final bytes = BytesBuilder(copy: false);
+  await for (final chunk in request.read()) {
+    bytes.add(chunk);
+    if (bytes.length > _maxBodyBytes) throw tooLong;
+  }
+  return utf8.decode(bytes.takeBytes());
 }
 
 String? _token(Request request) {

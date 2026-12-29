@@ -9,11 +9,13 @@ class AppDialog extends StatelessWidget {
     required this.title,
     required this.child,
     required this.actions,
+    this.maxWidth = 480,
   });
 
   final String title;
   final Widget child;
   final List<Widget> actions;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => Dialog(
@@ -24,7 +26,7 @@ class AppDialog extends StatelessWidget {
       explicitChildNodes: true,
       label: title,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: SingleChildScrollView(
           child: AppWindow(
             title: title,

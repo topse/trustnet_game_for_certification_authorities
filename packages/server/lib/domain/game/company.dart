@@ -1,10 +1,14 @@
+import 'package:trustnet_shared/trustnet_shared.dart' show OnboardingState;
+
+import '../pki/pki.dart';
+import 'namespace.dart';
+
+/// A CA certificate the Root has signed and the company still has to import.
+typedef PendingCa = ({Certificate certificate, bool nameChanged});
+
 /// A certification authority in the game, run by a team of pupils.
 class Company {
-  const Company({
-    required this.name,
-    required this.slug,
-    required this.joinCode,
-  });
+  Company({required this.name, required this.slug, required this.joinCode});
 
   final String name;
 
@@ -13,9 +17,38 @@ class Company {
   /// Lets further devices join this company.
   final String joinCode;
 
-  String get namespace => '$slug.trustnet.game';
+  String get namespace => namespaceOf(slug);
 
-  /// Whether the TrustNet Root has signed the company's CA. The onboarding
-  /// which does that is not built yet.
-  bool get operational => false;
+  Certificate? _caCertificate;
+
+  /// The CA certificate the directory lists. It stays there while the company
+  /// replaces it.
+  Certificate? get caCertificate => _caCertificate;
+
+  PendingCa? _pendingCa;
+  PendingCa? get pendingCa => _pendingCa;
+
+  bool _operational = false;
+
+  /// Whether the onboarding is complete.
+  bool get operational => _operational;
+
+  OnboardingState get onboarding => switch (this) {
+    _ when _operational => OnboardingState.completed,
+    _ when _pendingCa != null => OnboardingState.signed,
+    _ => OnboardingState.open,
+  };
+
+  /// The Root has signed; an earlier signature that was not imported is void.
+  void receiveCa(PendingCa ca) => _pendingCa = ca;
+
+  /// The company has imported the certificate signed last.
+  void completeOnboarding() {
+    _caCertificate = _pendingCa!.certificate;
+    _pendingCa = null;
+    _operational = true;
+  }
+
+  /// Lets the company submit a new request.
+  void resetOnboarding() => _operational = false;
 }

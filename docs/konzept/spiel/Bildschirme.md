@@ -48,7 +48,7 @@ Die Ansicht mit dem Code bleibt nach dem Gründen bis **„Weiter"** stehen; dan
 - Je Schritt: Anleitung, einblendbare Hilfe, Feld zum Einreichen, sofortige Rückmeldung (bestanden oder Begründung).
 - Inhalt und Prüfkriterien: [`../unterricht/Tutorial.md`](../unterricht/Tutorial.md).
 - Zwei Schritte sind **Werkbank-Stationen** (A „Signieren von Hand" nach Schritt 0.5, B „Prüfen von Hand" nach Schritt 0.6). Sie öffnen die Werkbank (§2.16) im Stationsmodus. Sie sind immer offen und tragen den Vermerk „+5 Punkte ohne Fehlgriff", nach dem ersten Durchlauf „erledigt".
-- Der letzte Schritt ist die **Betriebsaufnahme**: CSR hochladen, danach zwei Schaltflächen „Root-Zertifikat herunterladen" und „Euer Firmen-CA-Zertifikat herunterladen" und die Bestätigung „Ihr seid betriebsbereit".
+- Der letzte Schritt ist die **Betriebsaufnahme**: CSR hochladen, danach zwei Schaltflächen „Root-Zertifikat herunterladen" und „Euer Firmen-CA-Zertifikat herunterladen" und die Bestätigung „Ihr seid betriebsbereit" mit dem Merksatz. Sie erscheint in jedem Spielzustand und bleibt, bis sie auf dem Gerät mit „Verstanden" geschlossen wird.
 
 ### 2.3 Dienstanweisung
 
@@ -152,6 +152,7 @@ Dieselbe Ansicht wird für Zertifikate im Verzeichnis, in Vorgängen und in der 
 - **TrustNet Root:** Name, Fingerabdruck, „Einsehen", „Herunterladen".
 - **Firmen** (Schülerfirmen und Nachbarfirmen in einer Liste, nicht unterschieden): Firmenname, Namensraum, Fingerabdruck des Sub-CA-Zertifikats, „Einsehen", „Herunterladen", ab Runde 4 „Sperrliste" mit Zeitpunkt der letzten Veröffentlichung.
 - Die eigene Firma ist gekennzeichnet.
+- Die Liste ist nach Namen sortiert. Erreichbar ist das Verzeichnis über die Kopfzeile, ab dem Zustand „Tutorial".
 
 ### 2.13 Dienstanweisungen
 

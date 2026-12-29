@@ -30,6 +30,11 @@ void main() {
       namespace: 'nordcert.trustnet.game',
       joinCode: '123456',
       vanishesOnLeaving: true,
+      onboarding: OnboardingView(
+        state: OnboardingState.open,
+        submissionPossible: false,
+        issued: null,
+      ),
       game: GameStatus(state: GameState.lobby),
     );
 

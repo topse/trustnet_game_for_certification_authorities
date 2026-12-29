@@ -1,0 +1,111 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:trustnet_shared/trustnet_shared.dart';
+import 'package:watch_it/watch_it.dart';
+
+import '../theme/theme.dart';
+import '../widgets/close_when.dart';
+import '../widgets/company_status.dart';
+import '../widgets/confirmation.dart';
+import '../widgets/copyable_area.dart';
+import 'console_model.dart';
+import 'console_texts.dart';
+
+/// What the facilitator sees and can do about one company. It follows the
+/// [model] and goes away with the company.
+class CompanyDialog extends WatchingWidget {
+  const CompanyDialog({super.key, required this.model, required this.slug});
+
+  final ConsoleModel model;
+  final String slug;
+
+  ConsoleCompany? _company(ConsoleModel model) => model
+      .feed
+      .data
+      ?.view
+      ?.companies
+      .where((company) => company.slug == slug)
+      .firstOrNull;
+
+  /// True of what the console knows: the server offers the reset for an
+  /// operational company outside of rounds, until the game ends.
+  String? _whyNotResettable(ConsoleCompany company, GameState state) =>
+      switch (state) {
+        _ when company.onboardingResettable => null,
+        GameState.round => ConsoleTexts.notResettableInRound,
+        GameState.ended => ConsoleTexts.notResettableAfterGame,
+        _ => ConsoleTexts.notResettableYet,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final codeShown = createOnce(
+      () => ValueNotifier(false),
+      dispose: (notifier) => notifier.dispose(),
+    );
+    final showCode = watch(codeShown).value;
+    watch(model);
+    closeRouteWhen(model, (model) => _company(model) == null);
+    final company = _company(model);
+    // Still built while the route leaves.
+    if (company == null) return const SizedBox.shrink();
+    final game = model.feed.data!.view!.game;
+
+    return AppDialog(
+      title: company.name,
+      actions: [
+        AppButton(
+          label: ConsoleTexts.close,
+          autofocus: true,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          Text(ConsoleTexts.devices(company.deviceCount)),
+          Text(
+            ConsoleTexts.companyState(operationalStatus(company.operational)),
+          ),
+          AppButton.secondary(
+            label: ConsoleTexts.showJoinCode,
+            onPressed: () => codeShown.value = true,
+          ),
+          if (showCode)
+            CopyableArea(
+              child: Text(
+                ConsoleTexts.joinCode(company.joinCode),
+                style: AppText.of(context).data,
+              ),
+            ),
+          AppButton.secondary(
+            label: ConsoleTexts.resetOnboarding,
+            onPressed: company.onboardingResettable && !model.busy
+                ? () => _reset(context)
+                : null,
+          ),
+          if (_whyNotResettable(company, game.state) case final reason?)
+            Text(reason),
+          if (model.companyFailure case (slug: final failed, :final failure)
+              when failed == slug)
+            InlineMessage.error(ConsoleTexts.failure(failure)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _reset(BuildContext context) async {
+    final confirmed = await confirm(
+      context,
+      caption: ConsoleTexts.resetOnboarding,
+      model: model,
+      consequence: (model) => switch (_company(model)) {
+        ConsoleCompany(onboardingResettable: true, :final name) =>
+          ConsoleTexts.resetConsequence(name),
+        _ => null,
+      },
+    );
+    if (confirmed) await model.resetOnboarding(slug);
+  }
+}

@@ -1,0 +1,223 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:clock/clock.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:test/test.dart';
+import 'package:trustnet_server/domain/game/authorities.dart';
+import 'package:trustnet_server/domain/pki/pki.dart';
+import 'package:trustnet_server/infrastructure/persistence/authority_database.dart';
+import 'package:trustnet_server/infrastructure/persistence/authority_store.dart';
+
+import 'support.dart';
+
+void main() {
+  // Tests open the file several times, each time with an executor of its own.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  late Directory folder;
+  late String path;
+  late int keysMade;
+
+  setUp(() {
+    folder = Directory.systemTemp.createTempSync('trustnet');
+    path = '${folder.path}/trustnet.sqlite';
+    keysMade = 0;
+  });
+  tearDown(() => folder.deleteSync(recursive: true));
+
+  Future<PrivateKey> newKey() async =>
+      fixtureKey(['root', 'other_ca', 'second', 'other_root'][keysMade++]);
+
+  Future<Authorities> open([DateTime? time]) => openAuthorities(
+    path,
+    clock: Clock.fixed(time ?? DateTime.utc(2027, 1, 11, 8)),
+    random: Random(1),
+    newKey: newKey,
+  );
+
+  Matcher unusable({required bool damaged}) => throwsA(
+    isA<AuthorityStoreException>()
+        .having((e) => e.damaged, 'damaged', damaged)
+        .having((e) => e.message, 'message', contains('trustnet.sqlite')),
+  );
+
+  /// Changes the stored data behind the server's back.
+  Future<void> tamper(String statement) async {
+    final database = AuthorityDatabase(
+      NativeDatabase(File(path)),
+      onUnusable: fail,
+    );
+    await database.customStatement(statement);
+    await database.close();
+  }
+
+  List<List<int>> contents(Authorities authorities) => [
+    for (final authority in [
+      authorities.root,
+      ...authorities.neighbours.values,
+    ]) ...[authority.certificate.encoded, authority.key.encoded],
+  ];
+
+  test('later starts load what the first one made', () async {
+    final first = await open();
+    final second = await open();
+
+    expect(keysMade, 4);
+    expect(contents(second), contents(first));
+    expect(first.neighbours.keys, ['alpentrust', 'hansesign', 'rheincert']);
+    expect(
+      verifySignature(
+        first.neighbours['rheincert']!.certificate,
+        first.root.certificate.publicKey,
+      ),
+      isTrue,
+    );
+  });
+
+  test('an expiring neighbour certificate is replaced for good', () async {
+    final first = await open();
+    final later = DateTime.utc(2028, 6);
+
+    final renewed = await open(later);
+    final again = await open(later);
+
+    final before = first.neighbours['hansesign']!;
+    final after = renewed.neighbours['hansesign']!;
+    expect(after.certificate.notAfter, DateTime.utc(2030, 6));
+    expect(after.certificate.publicKey, before.certificate.publicKey);
+    expect(contents(again), contents(renewed));
+    expect(keysMade, 4);
+  });
+
+  for (final (name, content) in [
+    ('text', List.filled(4096, 0x41)),
+    ('a single byte', [0x41]),
+  ]) {
+    test('a file holding $name is left as it is', () async {
+      File(path).writeAsBytesSync(content);
+
+      await expectLater(open(), unusable(damaged: true));
+
+      expect(File(path).readAsBytesSync(), content);
+      expect(keysMade, 0);
+    });
+  }
+
+  test('an empty file counts as a first start', () async {
+    File(path).writeAsBytesSync([]);
+
+    await open();
+
+    expect(keysMade, 4);
+  });
+
+  test('a first start that was interrupted is completed', () async {
+    await open();
+    await tamper('DELETE FROM authorities');
+    keysMade = 0;
+
+    final completed = await open();
+
+    expect(keysMade, 4);
+    expect(contents(await open()), contents(completed));
+  });
+
+  test('tables created without their version are completed', () async {
+    await open();
+    await tamper('DELETE FROM authorities');
+    await tamper('PRAGMA user_version = 0');
+    keysMade = 0;
+
+    await open();
+
+    expect(keysMade, 4);
+  });
+
+  test('two starts at once agree on one Root', () async {
+    // Neither gets its first key before both have found the file without any.
+    final bothLooked = Completer<void>();
+    var waiting = 0;
+    Future<Authorities> start(List<String> keys) {
+      var next = 0;
+      return openAuthorities(
+        path,
+        clock: Clock.fixed(DateTime.utc(2027, 1, 11, 8)),
+        random: Random(1),
+        newKey: () async {
+          if (next == 0 && ++waiting == 2) bothLooked.complete();
+          await bothLooked.future;
+          return fixtureKey(keys[next++]);
+        },
+      );
+    }
+
+    final [first, second] = await Future.wait([
+      start(['root', 'other_ca', 'second', 'other_root']),
+      start(['ca', 'attacker', 'customer', 'openssl']),
+    ]);
+
+    expect(contents(second), contents(first));
+    expect(contents(await open()), contents(first));
+  });
+
+  test('the database of another program is left alone', () async {
+    await open();
+    await tamper('DROP TABLE authorities');
+    await tamper('CREATE TABLE other (x)');
+    await tamper('PRAGMA user_version = 0');
+    final content = File(path).readAsBytesSync();
+
+    await expectLater(open(), unusable(damaged: true));
+
+    expect(File(path).readAsBytesSync(), content);
+  });
+
+  for (final (name, statement) in [
+    ('an entry is missing', "DELETE FROM authorities WHERE id = 'hansesign'"),
+    (
+      'a certificate is unreadable',
+      "UPDATE authorities SET certificate = x'00'",
+    ),
+    (
+      'a key belongs elsewhere',
+      'UPDATE authorities SET private_key = '
+          "(SELECT private_key FROM authorities WHERE id = 'root')",
+    ),
+    ('a newer program wrote it', 'PRAGMA user_version = 9'),
+    ('the table is missing', 'DROP TABLE authorities'),
+    ('a column holds text', "UPDATE authorities SET certificate = 'text'"),
+    ('a column holds a number', 'UPDATE authorities SET private_key = 7'),
+  ]) {
+    test('the file is rejected when $name', () async {
+      await open();
+      await tamper(statement);
+
+      await expectLater(open(), unusable(damaged: true));
+      expect(keysMade, 4);
+    });
+  }
+
+  test('a place that cannot be written is reported', () async {
+    Directory(path).createSync();
+
+    await expectLater(open(), unusable(damaged: false));
+  });
+
+  test('a read only file is reported at the start', () async {
+    await open();
+    final attribute = Platform.isWindows
+        ? Process.runSync('attrib', ['+R', File(path).absolute.path])
+        : Process.runSync('chmod', ['a-w', path]);
+    expect(attribute.exitCode, 0);
+    addTearDown(
+      () => Platform.isWindows
+          ? Process.runSync('attrib', ['-R', File(path).absolute.path])
+          : Process.runSync('chmod', ['u+w', path]),
+    );
+
+    await expectLater(open(), unusable(damaged: false));
+  });
+}

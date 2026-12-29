@@ -514,6 +514,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
   static CompanyViewMapper ensureInitialized() {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = CompanyViewMapper._());
+      OnboardingViewMapper.ensureInitialized();
       GameStatusMapper.ensureInitialized();
     }
     return _instance!;
@@ -541,6 +542,11 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     'vanishesOnLeaving',
     _$vanishesOnLeaving,
   );
+  static OnboardingView _$onboarding(CompanyView v) => v.onboarding;
+  static const Field<CompanyView, OnboardingView> _f$onboarding = Field(
+    'onboarding',
+    _$onboarding,
+  );
   static GameStatus _$game(CompanyView v) => v.game;
   static const Field<CompanyView, GameStatus> _f$game = Field('game', _$game);
 
@@ -551,6 +557,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #namespace: _f$namespace,
     #joinCode: _f$joinCode,
     #vanishesOnLeaving: _f$vanishesOnLeaving,
+    #onboarding: _f$onboarding,
     #game: _f$game,
   };
 
@@ -561,6 +568,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       namespace: data.dec(_f$namespace),
       joinCode: data.dec(_f$joinCode),
       vanishesOnLeaving: data.dec(_f$vanishesOnLeaving),
+      onboarding: data.dec(_f$onboarding),
       game: data.dec(_f$game),
     );
   }
@@ -625,6 +633,7 @@ extension CompanyViewValueCopy<$R, $Out>
 
 abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
+  OnboardingViewCopyWith<$R, OnboardingView, OnboardingView> get onboarding;
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game;
   $R call({
     String? name,
@@ -632,6 +641,7 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     String? namespace,
     String? joinCode,
     bool? vanishesOnLeaving,
+    OnboardingView? onboarding,
     GameStatus? game,
   });
   CompanyViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
@@ -646,6 +656,9 @@ class _CompanyViewCopyWithImpl<$R, $Out>
   late final ClassMapperBase<CompanyView> $mapper =
       CompanyViewMapper.ensureInitialized();
   @override
+  OnboardingViewCopyWith<$R, OnboardingView, OnboardingView> get onboarding =>
+      $value.onboarding.copyWith.$chain((v) => call(onboarding: v));
+  @override
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game =>
       $value.game.copyWith.$chain((v) => call(game: v));
   @override
@@ -655,6 +668,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     String? namespace,
     String? joinCode,
     bool? vanishesOnLeaving,
+    OnboardingView? onboarding,
     GameStatus? game,
   }) => $apply(
     FieldCopyWithData({
@@ -663,6 +677,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (namespace != null) #namespace: namespace,
       if (joinCode != null) #joinCode: joinCode,
       if (vanishesOnLeaving != null) #vanishesOnLeaving: vanishesOnLeaving,
+      if (onboarding != null) #onboarding: onboarding,
       if (game != null) #game: game,
     }),
   );
@@ -676,6 +691,7 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       #vanishesOnLeaving,
       or: $value.vanishesOnLeaving,
     ),
+    onboarding: data.get(#onboarding, or: $value.onboarding),
     game: data.get(#game, or: $value.game),
   );
 

@@ -270,6 +270,7 @@ void main() {
 
   testApp('follows the game without a reload', (app) async {
     await founded(app);
+    app.server.completeOnboarding('NordCert');
 
     final screens = {
       GameState.tutorial: 'TUTORIAL',
@@ -287,6 +288,7 @@ void main() {
 
   testApp('counts the round down between the server\'s answers', (app) async {
     await founded(app);
+    app.server.completeOnboarding('NordCert');
 
     await app.serverChanges(
       () => app.server.game = status(
@@ -304,6 +306,7 @@ void main() {
 
   testApp('the countdown stands still in a pause', (app) async {
     await founded(app);
+    app.server.completeOnboarding('NordCert');
     await app.serverChanges(
       () => app.server.game = status(
         GameState.round,

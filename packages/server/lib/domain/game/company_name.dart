@@ -1,10 +1,7 @@
 import 'package:trustnet_shared/trustnet_shared.dart';
 
+import 'authorities.dart';
 import 'refusal.dart';
-
-/// The companies the coordinator runs have their slugs from the start
-/// (Spielregeln §2).
-const _neighbourSlugs = ['alpentrust', 'hansesign', 'rheincert'];
 
 const _transcriptions = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss'};
 
@@ -26,7 +23,8 @@ const _transcriptions = {'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'ß': 'ss'};
       .replaceAllMapped(RegExp('[äöüß]'), (m) => _transcriptions[m[0]]!)
       .replaceAll(RegExp('[^a-z0-9]'), '');
   if (slug.length < 2) throw const Refusal(ApiErrorCode.companyNameUnusable);
-  if (_neighbourSlugs.contains(slug) || takenSlugs.contains(slug)) {
+  if (neighbourCompanies.any((neighbour) => neighbour.slug == slug) ||
+      takenSlugs.contains(slug)) {
     throw const Refusal(ApiErrorCode.companyNameTaken);
   }
   return (name: name, slug: slug);

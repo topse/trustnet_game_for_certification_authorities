@@ -17,11 +17,15 @@ class CompanyModel extends ChangeNotifier {
     feed = newFeed<CompanyData>(
       fetch: _fetch,
       roundOf: (data) => data.company?.game.round,
-    )..addListener(notifyListeners);
+    )..addListener(_followFeed);
     _restore();
   }
 
   static const _tokenKey = 'companyToken';
+
+  /// The company this device has seen onboarding and not yet acknowledged as
+  /// operational.
+  static const _noticeKey = 'onboardingNotice';
 
   final _api = di<TrustNetApi>();
   final _preferences = di<SharedPreferencesAsync>();
@@ -31,9 +35,10 @@ class CompanyModel extends ChangeNotifier {
   String? _token;
   bool _disposed = false;
 
-  /// A request to found, join or leave is on its way.
+  /// A request of this company is on its way.
   bool get busy => _busy;
   bool _busy = false;
+  bool _leaving = false;
 
   ApiException? get foundFailure => _foundFailure;
   ApiException? _foundFailure;
@@ -55,7 +60,52 @@ class CompanyModel extends ChangeNotifier {
   bool get codeShown => _codeShown;
   bool _codeShown = false;
 
+  String? _noticeFor;
+  bool _focusNotice = false;
+
+  /// There is still a company to show.
+  bool get joined => feed.data?.company != null;
+
+  /// The company has become operational, and this device has not said it has
+  /// read that.
+  bool get operationalNotice {
+    final company = feed.data?.company;
+    return company != null &&
+        company.onboarding.state == OnboardingState.completed &&
+        company.slug == _noticeFor;
+  }
+
+  /// The notice about to appear is the answer to what was just done here.
+  void focusNotice() => _focusNotice = true;
+
+  /// Whether the notice should take the focus; only the first time.
+  bool takeNoticeFocus() {
+    final focus = _focusNotice;
+    _focusNotice = false;
+    return focus;
+  }
+
+  Future<void> dismissNotice() async {
+    _noticeFor = null;
+    notifyListeners();
+    await _preferences.remove(_noticeKey);
+  }
+
+  /// Remembers that a company was not operational yet, so that the notice also
+  /// reaches the partner's device and outlasts a reload.
+  void _followFeed() {
+    final company = feed.data?.company;
+    if (company != null &&
+        company.onboarding.state != OnboardingState.completed &&
+        company.slug != _noticeFor) {
+      _noticeFor = company.slug;
+      _preferences.setString(_noticeKey, company.slug);
+    }
+    notifyListeners();
+  }
+
   Future<void> _restore() async {
+    _noticeFor = await _preferences.getString(_noticeKey);
     _token = await _preferences.getString(_tokenKey);
     if (!_disposed) feed.start();
   }
@@ -113,7 +163,7 @@ class CompanyModel extends ChangeNotifier {
   Future<void> leave() async {
     final token = _token;
     if (_busy || token == null) return;
-    _busy = true;
+    _busy = _leaving = true;
     _leaveFailure = null;
     notifyListeners();
     try {
@@ -124,8 +174,56 @@ class CompanyModel extends ChangeNotifier {
     } on ApiException catch (failure) {
       _leaveFailure = failure;
     } finally {
+      _busy = _leaving = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Sends a request in the company's name and shows the view it answers with.
+  /// Returns why it failed; the caller says it next to its cause. Only call it
+  /// while not [busy].
+  Future<ApiException?> send(
+    Future<CompanyView> Function(String token) request,
+  ) async {
+    final token = _token;
+    if (token == null) {
+      return const RefusedException(ApiErrorCode.unauthorized);
+    }
+    _busy = true;
+    _leaveFailure = null;
+    notifyListeners();
+    try {
+      final view = await request(token);
+      if (!_disposed && _token == token) {
+        feed.put((options: feed.data!.options, company: view));
+      }
+      return null;
+    } on RefusedException catch (refusal) {
+      if (refusal.code == ApiErrorCode.unauthorized) await _forget(token);
+      // Whatever was refused, what is shown is probably outdated.
+      if (!_disposed) await feed.refresh();
+      return refusal;
+    } on ApiException catch (failure) {
+      return failure;
+    } finally {
       _busy = false;
       if (!_disposed) notifyListeners();
+    }
+  }
+
+  Future<DirectoryView> directory() async {
+    final token = _token;
+    if (token == null) {
+      throw const RefusedException(ApiErrorCode.unauthorized);
+    }
+    try {
+      return await _api.directory(token);
+    } on RefusedException catch (refusal) {
+      if (refusal.code == ApiErrorCode.unauthorized) {
+        await _forget(token);
+        if (!_disposed) await feed.refresh();
+      }
+      rethrow;
     }
   }
 
@@ -141,7 +239,7 @@ class CompanyModel extends ChangeNotifier {
     _token = null;
     _welcome = _codeShown = false;
     // While leaving, the live channel may bring the refusal before the answer.
-    _sessionLost = !_busy;
+    _sessionLost = !_leaving;
     await _preferences.remove(_tokenKey);
   }
 

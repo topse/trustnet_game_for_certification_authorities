@@ -1,6 +1,5 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
-import 'company.dart';
 import 'game_status.dart';
 
 part 'console.mapper.dart';
@@ -72,5 +71,39 @@ class ConsoleView with ConsoleViewMappable {
   /// The one the projection shows.
   final String selectedAddress;
 
-  final List<CompanySummary> companies;
+  final List<ConsoleCompany> companies;
+}
+
+/// What the facilitator sees about a company.
+@MappableClass()
+class ConsoleCompany with ConsoleCompanyMappable {
+  const ConsoleCompany({
+    required this.name,
+    required this.slug,
+    required this.joinCode,
+    required this.deviceCount,
+    required this.operational,
+    required this.onboardingResettable,
+  });
+
+  final String name;
+
+  /// Identifies the company in requests.
+  final String slug;
+  final String joinCode;
+
+  /// How many devices are signed in.
+  final int deviceCount;
+  final bool operational;
+
+  /// Whether the company has a CA certificate it could replace, and no round is
+  /// running.
+  final bool onboardingResettable;
+}
+
+@MappableClass()
+class ResetOnboardingRequest with ResetOnboardingRequestMappable {
+  const ResetOnboardingRequest(this.slug);
+
+  final String slug;
 }

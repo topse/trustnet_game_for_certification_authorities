@@ -64,6 +64,26 @@ class TrustNetApi {
   Future<void> leave(String token) =>
       _post(ApiPaths.leaveCompany, '', (_) {}, token: token);
 
+  /// [content] is the file in Base64.
+  Future<CompanyView> submitCaRequest(String token, String content) => _post(
+    ApiPaths.submitCaRequest,
+    SubmitFileRequest(content).toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  /// [fingerprint] names the CA certificate the company has imported.
+  Future<CompanyView> confirmCaImport(String token, String fingerprint) =>
+      _post(
+        ApiPaths.confirmCaImport,
+        ConfirmCaImportRequest(fingerprint).toJson(),
+        CompanyViewMapper.fromJson,
+        token: token,
+      );
+
+  Future<DirectoryView> directory(String token) =>
+      _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);
+
   Future<ProjectionView> projection() =>
       _get(ApiPaths.projection, ProjectionViewMapper.fromJson);
 
@@ -93,6 +113,13 @@ class TrustNetApi {
   Future<ConsoleView> refreshAddresses(String token) => _post(
     ApiPaths.consoleRefreshAddresses,
     '',
+    ConsoleViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<ConsoleView> resetOnboarding(String token, String slug) => _post(
+    ApiPaths.consoleResetOnboarding,
+    ResetOnboardingRequest(slug).toJson(),
     ConsoleViewMapper.fromJson,
     token: token,
   );

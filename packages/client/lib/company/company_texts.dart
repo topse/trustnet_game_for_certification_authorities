@@ -55,8 +55,8 @@ abstract final class CompanyTexts {
     ),
     GameState.ready => (
       'Bereit',
-      'Warte, bis die Spielleitung die Runde startet. Verzeichnis und Werkbank '
-          'gibt es in dieser Version noch nicht.',
+      'Warte, bis die Spielleitung die Runde startet. Die Werkbank gibt es in '
+          'dieser Version noch nicht.',
     ),
     GameState.round => (
       'Firmenpult',
@@ -93,11 +93,33 @@ abstract final class CompanyTexts {
       ApiErrorCode.unknownJoinCode =>
         'Zu diesem Code gibt es keine Firma. Frag dein Team nach dem Code und '
             'gib ihn noch einmal ein.',
+      ApiErrorCode.notACsr =>
+        'Das ist kein lesbarer Antrag. Exportiere in XCA im Reiter „Certificate '
+            'signing requests“ genau einen Antrag als PEM (*.csr) und reiche '
+            'diese Datei ein.',
+      ApiErrorCode.csrSignatureInvalid =>
+        'Die Signatur des Antrags passt nicht zu seinem Inhalt, die Datei ist '
+            'wohl verändert worden. Exportiere den Antrag in XCA neu und reiche '
+            'ihn noch einmal ein.',
+      ApiErrorCode.csrKeyUnsuitable =>
+        'Der Schlüssel des Antrags ist nicht RSA mit mindestens 2048 Bit. '
+            'Erzeuge in XCA einen neuen RSA-Schlüssel mit 2048 Bit und damit '
+            'einen neuen Antrag.',
+      ApiErrorCode.containsPrivateKey =>
+        'Diese Datei enthält einen privaten Schlüssel. Der private Schlüssel '
+            'verlässt deine Firma nie. Exportiere nur den Antrag.',
+      ApiErrorCode.notDuringRound =>
+        'Ein Firmen-CA-Zertifikat lässt sich nicht während einer Runde '
+            'ersetzen. Versuche es nach der Runde noch einmal.',
+      ApiErrorCode.actionNotPossible =>
+        'Das geht gerade nicht, der Spielstand hat sich geändert. Sieh nach, '
+            'was die Seite jetzt anbietet, und versuche es noch einmal.',
+      ApiErrorCode.unknownCompany =>
+        'Deine Firma gibt es auf dem Server nicht mehr. Lade die Seite neu.',
       // The view offers nothing that could be refused this way.
       ApiErrorCode.invalidRequest ||
       ApiErrorCode.unauthorized ||
       ApiErrorCode.wrongPassword ||
-      ApiErrorCode.actionNotPossible ||
       ApiErrorCode.unknownAddress =>
         'Das hat nicht geklappt. Lade die Seite neu und versuche es noch '
             'einmal.',

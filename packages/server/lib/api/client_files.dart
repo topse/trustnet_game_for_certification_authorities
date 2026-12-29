@@ -35,11 +35,13 @@ Future<HttpServer> serveCompressed(
   InternetAddress address,
   int port,
 ) async {
-  final server = await shelf_io.serve(
-    handler,
-    address,
-    port,
-    poweredByHeader: null,
-  );
-  return server..autoCompress = true;
+  final server = await HttpServer.bind(address, port);
+  serveCompressedOn(server, handler);
+  return server;
+}
+
+/// The same for a server that is bound already.
+void serveCompressedOn(HttpServer server, Handler handler) {
+  server.autoCompress = true;
+  shelf_io.serveRequests(server, handler, poweredByHeader: null);
 }

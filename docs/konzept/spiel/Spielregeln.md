@@ -80,6 +80,14 @@ Alle Schlüssel in dieser Liste erzeugt und verwahrt der Server. Schlüsselart �
 
 Reicht eine Firma später einen neuen CSR ein (zum Beispiel nach Verlust der XCA-Datenbank), ersetzt das neue Sub-CA-Zertifikat das alte im Verzeichnis. Zertifikate, die mit dem alten Schlüssel ausgestellt wurden, gelten ab dann als fehlerhaft (Kette). Das ist nur außerhalb einer laufenden Runde möglich.
 
+**Einzelheiten:**
+
+- Einreichen und Bestätigen gehen ab dem Zustand „Tutorial" bis zur letzten Abrechnung, beim ersten Mal auch während einer Runde, aber wie jedes Hochladen nicht in einer Pause (§1).
+- Solange die Firma den Import noch nicht bestätigt hat, kann sie jederzeit einen anderen CSR einreichen, etwa weil sie den falschen Schlüssel erwischt hat.
+- Danach geht es erst wieder, wenn die Spielleitung die Betriebsaufnahme zurücksetzt ([`Bildschirme.md`](Bildschirme.md) §4). Die Firma ist dann nicht mehr betriebsbereit. Ihr altes Sub-CA-Zertifikat bleibt im Verzeichnis, bis das neue es mit der Bestätigung ersetzt.
+- Alle Zertifikate, die der Koordinator ausstellt, gelten rückwirkend ab dem Vortag, damit falsch gehende Uhren auf den Schülerrechnern nicht stören.
+- Läuft das Sub-CA-Zertifikat einer Nachbarfirma in weniger als einem Jahr ab, stellt der Server es beim Start mit demselben Schlüssel neu aus.
+
 ---
 
 ## 3. Firmen und Namensräume

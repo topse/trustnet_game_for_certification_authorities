@@ -1,0 +1,243 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:clock/clock.dart';
+import 'package:drift/native.dart';
+// Errors from the database isolate arrive wrapped in this type, which drift
+// still calls experimental.
+// ignore: experimental_member_use
+import 'package:drift/remote.dart';
+
+import '../../domain/game/authorities.dart';
+import '../../domain/pki/pki.dart';
+import 'authority_database.dart';
+
+const _rootId = 'root';
+
+/// SQLite's result codes for a file that is no database or a broken one. 1 is
+/// its general error, which here means a table or column is missing.
+const _damagedCodes = {1, 11, 26};
+
+/// How an SQLite database begins.
+const _sqliteHeader = 'SQLite format 3\u0000';
+
+/// How long to wait for another process that is writing the file.
+const _lockWaitMilliseconds = 10000;
+
+/// Why the data file can't be used, in words for the facilitator.
+class AuthorityStoreException implements Exception {
+  const AuthorityStoreException(this.message, {required this.damaged});
+
+  factory AuthorityStoreException.damaged(String path, String detail) =>
+      AuthorityStoreException(
+        'Die Datei "$path" mit Root und Nachbarfirmen ist beschädigt: '
+        '$detail.\n'
+        'Der Server legt sie nicht neu an. Sie aus einer Sicherung '
+        'wiederherstellen oder verschieben, um mit neuen Schlüsseln zu '
+        'beginnen – dann gelten alle bisherigen Zertifikate nicht mehr.',
+        damaged: true,
+      );
+
+  factory AuthorityStoreException.inaccessible(String path, String detail) =>
+      AuthorityStoreException(
+        'Die Datei "$path" lässt sich nicht lesen oder schreiben: $detail.\n'
+        'Rechte prüfen oder mit --data-file einen anderen Ort wählen.',
+        damaged: false,
+      );
+
+  final String message;
+
+  /// Whether the content is at fault, not the access.
+  final bool damaged;
+
+  @override
+  String toString() => message;
+}
+
+/// Reads Root and neighbour companies from the file at [path]. If it holds
+/// none they are made and stored, later a certificate of a neighbour that
+/// expires within a year is issued anew.
+///
+/// No file is ever deleted or replaced: anything wrong with it is an
+/// [AuthorityStoreException].
+Future<Authorities> openAuthorities(
+  String path, {
+  required Clock clock,
+  required Random random,
+  required Future<PrivateKey> Function() newKey,
+}) async {
+  final file = File(path).absolute;
+  try {
+    _requireDatabaseOrNothing(file);
+    final database = AuthorityDatabase(
+      // In an isolate of its own, so that waiting for a lock blocks nothing.
+      NativeDatabase.createInBackground(file, setup: _waitForLocks),
+      onUnusable: (detail) =>
+          throw AuthorityStoreException.damaged(file.path, detail),
+    );
+    try {
+      return await _readOrCreate(
+        database,
+        file.path,
+        clock: clock,
+        random: random,
+        newKey: newKey,
+      );
+    } finally {
+      // Rolls back whatever was not committed.
+      await database.close();
+    }
+  } on DriftRemoteException catch (error) {
+    Object cause = error;
+    while (cause is DriftRemoteException) {
+      cause = cause.remoteCause;
+    }
+    if (cause is AuthorityStoreException) throw cause;
+    if (cause is SqliteException) throw _sqliteFailure(file.path, cause);
+    rethrow;
+  } on SqliteException catch (error) {
+    throw _sqliteFailure(file.path, error);
+  } on FileSystemException catch (error) {
+    throw AuthorityStoreException.inaccessible(file.path, error.message);
+  }
+}
+
+// Sent to the database isolate, so it must not capture anything. A variable
+// because the type of its parameter belongs to a package we only use through
+// drift.
+// ignore: prefer_function_declarations_over_variables
+final DatabaseSetup _waitForLocks = (database) =>
+    database.execute('PRAGMA busy_timeout = $_lockWaitMilliseconds');
+
+AuthorityStoreException _sqliteFailure(String path, SqliteException error) =>
+    _damagedCodes.contains(error.resultCode)
+    ? AuthorityStoreException.damaged(path, error.message)
+    : AuthorityStoreException.inaccessible(path, error.message);
+
+/// SQLite takes some short files for empty databases and would write over them.
+void _requireDatabaseOrNothing(File file) {
+  if (!file.existsSync() || file.lengthSync() == 0) return;
+  final handle = file.openSync();
+  try {
+    final start = String.fromCharCodes(handle.readSync(_sqliteHeader.length));
+    if (start != _sqliteHeader) {
+      throw AuthorityStoreException.damaged(
+        file.path,
+        'sie ist keine SQLite-Datenbank',
+      );
+    }
+  } finally {
+    handle.closeSync();
+  }
+}
+
+Future<Authorities> _readOrCreate(
+  AuthorityDatabase database,
+  String path, {
+  required Clock clock,
+  required Random random,
+  required Future<PrivateKey> Function() newKey,
+}) async {
+  Future<List<Map<String, Object?>>> rows() async => [
+    for (final row
+        in await database
+            .customSelect(
+              'SELECT id, private_key, certificate FROM authorities',
+            )
+            .get())
+      row.data,
+  ];
+
+  // Keys take a while, so they are made before the file is locked.
+  final created = (await rows()).isEmpty
+      ? createAuthorities(
+          rootKey: await newKey(),
+          neighbourKeys: {
+            for (final (name: _, :slug) in neighbourCompanies)
+              slug: await newKey(),
+          },
+          now: clock.now(),
+          random: random,
+        )
+      : null;
+
+  // From here on no other process can write, so what is read now stays true.
+  await database.customStatement('BEGIN EXCLUSIVE');
+  final found = await rows();
+  final Authorities authorities;
+  if (found.isEmpty && created != null) {
+    authorities = created;
+    await _save(database, authorities);
+  } else {
+    // Also if another start was quicker: its authorities are the ones.
+    final stored = _decode(found, path);
+    authorities = renewExpiring(stored, now: clock.now(), random: random);
+    if (authorities != stored) await _save(database, authorities);
+  }
+  // Shows at the start, not in the middle of a game, that the file can't be
+  // written.
+  await database.customStatement(
+    'PRAGMA user_version = ${database.schemaVersion}',
+  );
+  await database.customStatement('COMMIT');
+  return authorities;
+}
+
+Future<void> _save(AuthorityDatabase database, Authorities authorities) async {
+  for (final MapEntry(key: id, value: authority) in {
+    _rootId: authorities.root,
+    ...authorities.neighbours,
+  }.entries) {
+    await database
+        .into(database.authorityTable)
+        .insertOnConflictUpdate(
+          AuthorityTableCompanion.insert(
+            id: id,
+            privateKey: authority.key.encoded,
+            certificate: authority.certificate.encoded,
+          ),
+        );
+  }
+}
+
+/// The columns are checked by hand: another program may have put anything
+/// into them.
+Authorities _decode(List<Map<String, Object?>> rows, String path) {
+  final byId = {for (final row in rows) row['id']: row};
+  Never damaged(String detail) =>
+      throw AuthorityStoreException.damaged(path, detail);
+
+  Authority read(String id) {
+    final row = byId[id] ?? damaged('der Eintrag "$id" fehlt');
+    final certificateBytes = row['certificate'];
+    final keyBytes = row['private_key'];
+    if (certificateBytes is! Uint8List || keyBytes is! Uint8List) {
+      damaged('der Eintrag "$id" hat den falschen Datentyp');
+    }
+    try {
+      final certificate = readCertificate(certificateBytes);
+      final key = readPrivateKey(keyBytes);
+      if (certificate.publicKey != key.publicKey) {
+        damaged('Zertifikat und Schlüssel von "$id" passen nicht zusammen');
+      }
+      return (certificate: certificate, key: key);
+    } on PkiException {
+      damaged('der Eintrag "$id" ist nicht lesbar');
+    }
+  }
+
+  final root = read(_rootId);
+  final authorities = Authorities(
+    root: root,
+    neighbours: {
+      for (final (name: _, :slug) in neighbourCompanies) slug: read(slug),
+    },
+  );
+  for (final authority in [root, ...authorities.neighbours.values]) {
+    if (!verifySignature(authority.certificate, root.key.publicKey)) {
+      damaged('ein Zertifikat ist nicht von der Root signiert');
+    }
+  }
+  return authorities;
+}

@@ -9,8 +9,8 @@
 | **Koordinator** | der Server in seiner Rolle als Leiter des Spiels: erzeugt Vorgänge, spielt Root, Kunden, Angreifer und Nachbarfirmen, wertet | `coordinator` |
 | **Spielleitung** | die Lehrkraft; steuert Runden und moderiert die Abrechnung | `facilitator` |
 | **Firma** | eine Zertifizierungsstelle im Spiel mit eigener Sub-CA und eigenem Namensraum | `Company` |
-| **Schülerfirma** | Firma, die von einem Team aus Lernenden geführt wird | `Company` mit `isNpc = false` |
-| **Nachbarfirma** | Firma, die der Koordinator führt | `Company` mit `isNpc = true` |
+| **Schülerfirma** | Firma, die von einem Team aus Lernenden geführt wird | `Company` |
+| **Nachbarfirma** | Firma, die der Koordinator führt | `neighbourCompanies`; ihre Schlüssel und Zertifikate in `Authorities` |
 | **Kunde** | vom Koordinator gespielter Auftraggeber einer Firma; besitzt einen Teilbaum im Namensraum der Firma | `Customer` |
 | **Angreifer** | vom Koordinator gespielte Gegenseite; tritt nie als Figur auf, nur durch Vorgänge | – |
 | **TrustNet Root** | der Vertrauensanker; vom Koordinator betrieben | `root` |
@@ -30,12 +30,12 @@
 | **Wirksamer Mangel** | Mangel, dessen Regel in der laufenden Runde schon eingeführt ist | `effectiveDefects` |
 | **Umlauf** | die Menge der Schülerzertifikate, die anderen Firmen an der Pforte vorgelegt werden können | `inCirculation` |
 | **Übungskette** | Root, Sub-CA und Server-Zertifikat, die eine Firma im Tutorial zum Üben baut; im Spiel wertlos | – |
-| **Firmen-CA** | die von der TrustNet Root signierte Sub-CA einer Firma | `CaCertificate` |
+| **Firmen-CA** | die von der TrustNet Root signierte Sub-CA einer Firma | `Company.caCertificate` |
 | **Namensraum** | die Namen, für die eine Firma ausstellen darf: `<kürzel>.trustnet.game` und darunter | `namespace` |
 | **Kürzel** | aus dem Firmennamen gebildeter Namensbestandteil | `slug` |
 | **Teilbaum** | die Namen, die einem Kunden gehören: `<kunde>.<kürzel>.trustnet.game` und darunter | `subtree` |
 | **Beitrittscode** | sechsstelliger Code, mit dem weitere Geräte einer Firma beitreten | `joinCode` |
-| **Verzeichnis** | öffentliche Liste: Root, Firmen-CAs, Namensräume, Sperrlisten | `Directory` |
+| **Verzeichnis** | öffentliche Liste: Root, Firmen-CAs, Namensräume, Sperrlisten | `Directory`; Stand für eine Prüfung: `DirectorySnapshot` |
 
 ## Arbeitsplätze und Vorgänge
 
@@ -96,6 +96,16 @@
 | **Abweisungsgrund** | Grund für „abweisen" an der Pforte | `RejectionReason` |
 | **Richtiges Urteil** | das Urteil, das der Koordinator für einen Vorgang als richtig kennt | `expectedDecision` |
 | **Mangel** | ein Verstoß gegen einen Punkt der Prüfliste; hat eine Kennung wie `KETTE` | `Defect` |
+| **KETTE** | Mangel: keine Kette gültiger Signaturen bis zur TrustNet Root | `Defect.chain` |
+| **SIGNATUR** | Mangel: der genannte Aussteller hat nicht signiert | `Defect.signature` |
+| **AUSSTELLER_KEINE_CA** | Mangel: ein Aussteller in der Kette ist keine Zertifizierungsstelle | `Defect.issuerNotCa` |
+| **CA_RECHT** | Mangel: Kundenzertifikat mit CA-Recht | `Defect.caRight` |
+| **ZWECK** | Mangel: die geforderte erweiterte Schlüsselverwendung fehlt | `Defect.purpose` |
+| **NAMENSRAUM** | Mangel: Name außerhalb des Namensraums des Ausstellers | `Defect.namespace` |
+| **NAME_ZIEL** | Mangel: kein Name passt zum Ziel | `Defect.targetName` |
+| **NAME_KUNDE** | Mangel: Namen gehören nicht dem Antragsteller oder weichen vom Anschreiben ab | `Defect.customerName` |
+| **GESPERRT** | Mangel: Seriennummer steht auf der Sperrliste | `Defect.revoked` |
+| **ZEIT** | Mangel: zeitlich nicht gültig | `Defect.time` |
 | **einwandfrei** | ohne Mangel | `defects.isEmpty` |
 | **Prüfliste** | die zehn Prüfungen für ein Kundenzertifikat | `checkCertificate` |
 | **Verifikationskern** | der Programmteil, der die Prüfliste ausführt | `packages/server/lib/domain/pki` |

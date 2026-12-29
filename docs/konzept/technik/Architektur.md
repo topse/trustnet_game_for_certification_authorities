@@ -136,6 +136,7 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
 ```
 
 - `server` und `client` hängen von `shared` ab, nie voneinander.
+- **Root und Nachbarfirmen** bekommt der `GameService` als Werte (`Authorities`); `domain` kennt weder Dateien noch Drift. Geladen und gespeichert werden sie in `infrastructure/persistence`, ihre Schlüssel entstehen in einem eigenen Isolate. Die Regeln der Betriebsaufnahme liegen in `domain/game`, die Abbildung eines Zertifikats auf die Felder der Zertifikatsansicht in `application`.
 - Innerhalb von `server` zeigen Abhängigkeiten nur nach innen. `domain` kennt weder `shelf` noch SQLite.
 - **`shared` enthält nur, was der Client sehen darf:** Anfragen, Antworten und Aufzählungen der Schnittstelle. Katalog, Prüflogik, richtige Urteile und Lösungen liegen ausschließlich in `server`. Alles, was in `client` oder `shared` steht, wird an jeden Browser ausgeliefert und lässt sich dort lesen (§8).
 
@@ -224,6 +225,9 @@ List<Defect> checkCertificate({
 - Die Funktion ist rein: gleiche Eingaben, gleiches Ergebnis. Sie liest nichts selbst.
 - Sie wird an vier Stellen benutzt: stille Prüfung am Schalter, Wertung an der Pforte, Sofortprüfung im Tutorial, Tests des Katalogs.
 - Die Werkzeuge der Pforte („Signatur prüfen", „Zertifikat zerlegen") sind eigene, kleinere Funktionen desselben Moduls.
+- **Verzeichnis:** `DirectorySnapshot` enthält die Root und je Firma CA-Zertifikat, Namensraum und Sperrliste (`DirectoryCompany`), `RequestContext` den Teilbaum des Antragstellers und die Namen aus dem Anschreiben. `checkCertificate` prüft immer alle zehn Punkte; welche Mängel in der laufenden Runde wirken, entscheidet der Aufrufer.
+- **Kettensuche:** Vertrauensanker ist nur die Root des Verzeichnisses. Ein Glied braucht passenden Namen und gültige Signatur. Es werden alle Wege durchsucht (höchstens acht Zertifikate lang, von den mitgeschickten zählen die ersten acht); `AUSSTELLER_KEINE_CA` entfällt, sobald ein vollständiger Weg in Ordnung ist. Die Signatur der Sperrliste prüft die Prüfliste nicht – das Verzeichnis enthält nur angenommene Listen.
+- **Namensregel:** `hostNames` und `namesLieWithin` sind für Namensraum, Teilbaum und Prüfungen außerhalb der Prüfliste dieselben Funktionen.
 
 ### 7.1 Werkbank und Kettenbild
 
@@ -275,6 +279,9 @@ Ein eigenes Modul in `domain/pki` baut und zerlegt Zertifikate, CSR und Sperrlis
 - **Inhalt unverändert behalten:** `tbsCertificateBytes` sind genau die Bytes aus der gelesenen Datei, nie eine Neukodierung. Sonst stimmt die Prüfsumme fremder Zertifikate nicht.
 - **Fehlerhafte Eingaben** (abgeschnitten, falsche Längen, kein DER) führen zu einer verständlichen Ablehnung, nie zum Absturz des Servers.
 - **Vorhandene Pakete:** `basic_utils` kann Teile davon, kennt aber in Version 5.8.2 keine Namensbeschränkung. Es darf als Hilfe dienen, aber nur hinter der Schnittstelle dieses Moduls.
+- **DER:** `asn1lib` liest und schreibt die Elemente, `pointycastle` liefert RSA, Prüfsummen und Schlüsselerzeugung. Gelesen wird Ebene für Ebene mit `ASN1Object`, nicht mit `ASN1Parser`: Dieser scheitert (1.6.9) an T61- und BMP-Zeichenketten mit Umlauten. Zeichenketten und Zeiten dekodiert das Modul deshalb selbst. Für jede unbrauchbare Eingabe gibt es genau eine Ausnahme, `PkiException`; mehr als 64 KB werden nicht gelesen.
+- **Fremde Verfahren:** SHA-1, SHA-384 und SHA-512 mit RSA werden geprüft, alle anderen Verfahren (PSS, EC) gelesen, ihre Signaturen gelten aber als nicht passend. Ebenso bei öffentlichen Exponenten über 32 Bit und Moduln über 8192 Bit, damit niemand den Server beschäftigen kann.
+- **Private Schlüssel** erkennt `containsPrivateKey` in PEM und DER, unabhängig vom Lesen der Datei.
 - **Schlüssel auf Vorrat:** Ein RSA-Schlüssel mit 2048 Bit braucht in Dart etwa 0,1 bis 0,3 Sekunden (gemessen am 28.12.2026). Der Server erzeugt Schlüssel deshalb im Hintergrund (eigenes Isolate) auf Vorrat, damit Vorgänge für 16 Firmen ohne Stocken erscheinen.
 
 ---
@@ -317,6 +324,8 @@ Zertifikate, wie XCA 2.9.0 sie tatsächlich erzeugt, weichen in Einzelheiten von
 
 ## 10. Speicher und Wiederanlauf
 
+- **Stand heute:** In der SQLite-Datei (Startoption `--data-file`, Vorgabe `trustnet.sqlite`) liegen nur Root und Nachbarfirmen (Drift, Tabelle `authorities`, Schemaversion 1). Firmen und Spiel sind im Arbeitsspeicher und nach einem Neustart verloren; die beiden nächsten Punkte gelten ab Meilenstein M10.
+- **Start:** Der Server belegt zuerst den Port und öffnet dann die Datei. Fehlt sie, ist sie leer oder ohne Einträge (abgebrochener erster Start), werden Root und Nachbarfirmen erzeugt und in einer exklusiven Transaktion gespeichert; war ein zweiter Start schneller, gelten dessen Einträge. Keine Datei wird je gelöscht oder ersetzt: Ist sie beschädigt, unvollständig oder aus einer neueren Version, endet der Server mit einer Meldung und Rückgabewert 65, lässt sie sich nicht lesen oder schreiben, mit 74. Das Zertifikat einer Nachbarfirma mit weniger als einem Jahr Restlaufzeit wird beim Start mit demselben Schlüssel neu ausgestellt.
 - Der gesamte Spielstand liegt in einer SQLite-Datei neben dem Programm.
 - Nach einem Absturz oder Neustart des Servers läuft das Spiel im gespeicherten Zustand weiter. Eine laufende Runde gilt nach dem Neustart als pausiert; die Lehrkraft setzt sie im Leitstand fort.
 - Root und Nachbarfirmen werden beim ersten Start erzeugt und bleiben über „Neues Spiel" hinweg erhalten.

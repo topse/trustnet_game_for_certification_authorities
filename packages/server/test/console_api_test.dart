@@ -29,18 +29,27 @@ void main() {
   );
 
   test('the password opens the console', () async {
-    await server.found('NordCert');
+    final company = await server.found('NordCert');
 
     final session = await server.login();
 
     expect(
       session.view,
-      const ConsoleView(
+      ConsoleView(
         game: GameStatus(state: GameState.lobby),
         possibleActions: [GameAction.openTutorial, GameAction.skipTutorial],
         gameAddresses: addresses,
         selectedAddress: 'http://192.168.1.20:4211',
-        companies: [CompanySummary(name: 'NordCert', operational: false)],
+        companies: [
+          ConsoleCompany(
+            name: 'NordCert',
+            slug: 'nordcert',
+            joinCode: company.view.joinCode,
+            deviceCount: 1,
+            operational: false,
+            onboardingResettable: false,
+          ),
+        ],
       ),
     );
     expect(

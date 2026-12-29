@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 import 'package:watch_it/watch_it.dart';
 
+import '../directory/directory_page.dart';
+import '../directory/directory_texts.dart';
 import '../services.dart';
 import '../theme/theme.dart';
 import '../widgets/centered_page.dart';
@@ -11,6 +13,8 @@ import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
 import 'company_model.dart';
 import 'company_texts.dart';
+import 'onboarding_step.dart';
+import 'onboarding_texts.dart';
 
 /// The pupils' view under `/`.
 class CompanyPage extends WatchingWidget {
@@ -63,10 +67,24 @@ class _Game extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = company.game.state;
+    final completed = company.onboarding.state == OnboardingState.completed;
+    final onboarding =
+        !completed &&
+        switch (state) {
+          GameState.tutorial ||
+          GameState.ready ||
+          GameState.round ||
+          GameState.settlement => true,
+          GameState.lobby || GameState.ended => false,
+        };
     final (title, text) = CompanyTexts.screen(
-      company.game.state,
+      state,
       paused: company.game.round?.paused ?? false,
     );
+    final downloadXca =
+        options.xcaAvailable &&
+        (state == GameState.lobby || state == GameState.tutorial);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -77,28 +95,94 @@ class _Game extends StatelessWidget {
           _JoinCode(company: company),
           _LeaveCompany(model: model),
         ],
-        AppWindow(
-          title: title,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 16,
+        if (model.operationalNotice) _OperationalNotice(model: model),
+        if (onboarding)
+          OnboardingStep(
+            // What was entered belongs to this company.
+            key: ValueKey(company.slug),
+            model: model,
+            company: company,
             children: [
-              if (company.game case GameStatus(
-                state: GameState.ready,
-                :final round?,
-              ))
-                Heading(CompanyTexts.round(round.number, round.topic)),
-              Text(text),
-              if (options.xcaAvailable &&
-                  (company.game.state == GameState.lobby ||
-                      company.game.state == GameState.tutorial))
-                const _DownloadXca(),
+              if (downloadXca) const Wrap(children: [_DownloadXca()]),
             ],
+          )
+        else
+          AppWindow(
+            title: title,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 16,
+              children: [
+                if (company.game case GameStatus(
+                  state: GameState.ready,
+                  :final round?,
+                ))
+                  Heading(CompanyTexts.round(round.number, round.topic)),
+                Text(text),
+                if (downloadXca) const _DownloadXca(),
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
+}
+
+/// Said once after the onboarding, on every screen until it is read.
+class _OperationalNotice extends StatefulWidget {
+  const _OperationalNotice({required this.model});
+
+  final CompanyModel model;
+
+  @override
+  State<_OperationalNotice> createState() => _OperationalNoticeState();
+}
+
+class _OperationalNoticeState extends State<_OperationalNotice> {
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.model.takeNoticeFocus()) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppWindow(
+    title: OnboardingTexts.title,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 16,
+      children: [
+        Semantics(
+          container: true,
+          liveRegion: true,
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 16,
+            children: [
+              Heading(OnboardingTexts.done),
+              Text(OnboardingTexts.lesson),
+            ],
+          ),
+        ),
+        AppButton.secondary(
+          label: OnboardingTexts.understood,
+          focusNode: _focus,
+          onPressed: widget.model.dismissNotice,
+        ),
+      ],
+    ),
+  );
 }
 
 /// The two ways into the game.
@@ -309,6 +393,16 @@ class _Header extends WatchingWidget {
               onPressed: model.toggleCode,
             ),
           ),
+          if (company.game.state != GameState.lobby)
+            AppButton.secondary(
+              label: DirectoryTexts.title,
+              icon: Icons.menu_book,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => DirectoryPage(company: model),
+                ),
+              ),
+            ),
           if (company.game.state == GameState.round && round != null) ...[
             Text(CompanyTexts.round(round.number, round.topic)),
             if (remaining != null) Counter(remaining),

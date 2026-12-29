@@ -74,6 +74,24 @@ abstract final class ConsoleTexts {
   static const companies = 'Firmen';
   static const noCompanies = 'Noch keine Firma.';
 
+  static String devices(int count) => 'Angemeldete Geräte: $count';
+  static String companyState(String state) => 'Zustand: $state';
+  static const showJoinCode = 'Beitrittscode anzeigen';
+  static String joinCode(String code) => 'Beitrittscode: $code';
+  static const resetOnboarding = 'Betriebsaufnahme zurücksetzen';
+  static const notResettableInRound =
+      'Während einer Runde lässt sich die Betriebsaufnahme nicht zurücksetzen.';
+  static const notResettableYet =
+      'Die Firma ist nicht betriebsbereit, es gibt deshalb keine '
+      'Betriebsaufnahme zurückzusetzen.';
+  static const notResettableAfterGame =
+      'Das Spiel ist zu Ende, die Betriebsaufnahme bleibt, wie sie ist.';
+  static String resetConsequence(String company) =>
+      '„$company“ ist dann nicht mehr betriebsbereit und kann einen neuen '
+      'Antrag einreichen. Das alte Firmen-CA-Zertifikat bleibt im Verzeichnis, '
+      'bis das neue es ersetzt. Mit dem alten Schlüssel ausgestellte '
+      'Zertifikate gelten dann als fehlerhaft.';
+
   static const info = 'Info';
   static String version(String version) => 'TrustNet, Version $version';
   static const licences = 'Lizenzen';
@@ -92,6 +110,10 @@ abstract final class ConsoleTexts {
       ApiErrorCode.unknownAddress =>
         'Unter dieser Adresse ist der Server nicht erreichbar. Wähle eine '
             'andere.',
+      ApiErrorCode.notDuringRound =>
+        'Während einer Runde lässt sich die Betriebsaufnahme nicht '
+            'zurücksetzen. Warte, bis die Runde beendet ist.',
+      ApiErrorCode.unknownCompany => 'Diese Firma gibt es nicht mehr.',
       // The console sends nothing that could be refused this way.
       ApiErrorCode.invalidRequest ||
       ApiErrorCode.unauthorized ||
@@ -99,7 +121,11 @@ abstract final class ConsoleTexts {
       ApiErrorCode.companyNameReserved ||
       ApiErrorCode.companyNameUnusable ||
       ApiErrorCode.companyNameTaken ||
-      ApiErrorCode.unknownJoinCode =>
+      ApiErrorCode.unknownJoinCode ||
+      ApiErrorCode.notACsr ||
+      ApiErrorCode.csrSignatureInvalid ||
+      ApiErrorCode.csrKeyUnsuitable ||
+      ApiErrorCode.containsPrivateKey =>
         'Das hat nicht geklappt. Lade die Seite neu und versuche es noch '
             'einmal.',
     },

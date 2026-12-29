@@ -7,14 +7,20 @@ import 'package:logging/logging.dart';
 import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/api/client_files.dart';
 import 'package:trustnet_server/application/game_service.dart';
+import 'package:trustnet_server/domain/game/authorities.dart';
 import 'package:trustnet_server/infrastructure/browser.dart';
+import 'package:trustnet_server/infrastructure/key_generation.dart';
 import 'package:trustnet_server/infrastructure/network_addresses.dart';
+import 'package:trustnet_server/infrastructure/persistence/authority_store.dart';
 
 /// TrustNet's own fixed port (Architektur.md §1).
 const _defaultPort = '4211';
 
 /// Where `flutter build web` puts the client, seen from packages/server.
 const _defaultClientDir = '../client/build/web';
+
+/// Root and neighbour companies (Architektur.md §10).
+const _defaultDataFile = 'trustnet.sqlite';
 
 /// Holds the XCA package (Architektur.md §2).
 const _defaultDownloadsDir = 'downloads';
@@ -35,6 +41,11 @@ Future<void> main(List<String> arguments) async {
       'downloads-dir',
       defaultsTo: _defaultDownloadsDir,
       help: 'Ordner mit dem XCA-Paket (ZIP)',
+    )
+    ..addOption(
+      'data-file',
+      defaultsTo: _defaultDataFile,
+      help: 'Datei mit Root und Nachbarfirmen',
     )
     ..addOption(
       'password',
@@ -73,27 +84,10 @@ Future<void> main(List<String> arguments) async {
     return;
   }
 
-  Future<GameAddresses> findAddresses() => findGameAddresses(port);
-  final addresses = await findAddresses();
-  final service = GameService(
-    clock: const Clock(),
-    random: random,
-    password: password,
-    addresses: addresses,
-    findAddresses: findAddresses,
-  );
-
+  // The port comes first: a second start must not get as far as the data file.
   final HttpServer server;
   try {
-    server = await serveCompressed(
-      trustnetHandler(
-        service: service,
-        downloadsDir: options.option('downloads-dir')!,
-        client: clientFilesHandler(clientDir),
-      ),
-      InternetAddress.anyIPv4,
-      port,
-    );
+    server = await HttpServer.bind(InternetAddress.anyIPv4, port);
   } on SocketException catch (error) {
     _fail(
       69,
@@ -102,6 +96,44 @@ Future<void> main(List<String> arguments) async {
     );
     return;
   }
+
+  final dataFile = options.option('data-file')!;
+  if (!File(dataFile).existsSync()) {
+    stdout.writeln('Erster Start: Root und Nachbarfirmen werden erzeugt …');
+  }
+  final Authorities authorities;
+  try {
+    authorities = await openAuthorities(
+      dataFile,
+      clock: const Clock(),
+      random: random,
+      newKey: generateKeyInIsolate,
+    );
+  } on AuthorityStoreException catch (error) {
+    await server.close(force: true);
+    _fail(error.damaged ? 65 : 74, error.message);
+    return;
+  }
+
+  Future<GameAddresses> findAddresses() => findGameAddresses(port);
+  final addresses = await findAddresses();
+  final service = GameService(
+    clock: const Clock(),
+    random: random,
+    password: password,
+    addresses: addresses,
+    findAddresses: findAddresses,
+    authorities: authorities,
+  );
+
+  serveCompressedOn(
+    server,
+    trustnetHandler(
+      service: service,
+      downloadsDir: options.option('downloads-dir')!,
+      client: clientFilesHandler(clientDir),
+    ),
+  );
 
   final console = 'http://localhost:$port/leitstand';
   // The preselected address comes first: it is the one the projection shows.

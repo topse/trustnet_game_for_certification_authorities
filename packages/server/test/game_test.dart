@@ -5,13 +5,19 @@ import 'package:test/test.dart';
 import 'package:trustnet_server/domain/game/game.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
+import 'support.dart';
+
 void main() {
   late DateTime now;
   late Game game;
 
   setUp(() {
     now = DateTime.utc(2027, 1, 11, 8);
-    game = Game(clock: Clock(() => now), random: Random(1));
+    game = Game(
+      clock: Clock(() => now),
+      random: Random(1),
+      authorities: testAuthorities(now),
+    );
   });
 
   void wait(Duration duration) => now = now.add(duration);

@@ -9,6 +9,7 @@ import '../widgets/company_status.dart';
 import '../widgets/confirmation.dart';
 import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
+import 'company_dialog.dart';
 import 'console_model.dart';
 import 'console_texts.dart';
 import 'info_dialog.dart';
@@ -51,7 +52,7 @@ class ConsolePage extends WatchingWidget {
         children: [
           if (view != null) ...[
             _Projection(model: model, view: view),
-            _Companies(companies: view.companies),
+            _Companies(model: model, companies: view.companies),
             Align(
               alignment: Alignment.centerRight,
               child: AppButton.secondary(
@@ -279,32 +280,49 @@ class _Projection extends StatelessWidget {
 /// The server offers this address only when it found no network.
 bool _isLocalhost(String address) => Uri.parse(address).host == 'localhost';
 
+/// The companies; a click on one opens its details.
 class _Companies extends StatelessWidget {
-  const _Companies({required this.companies});
+  const _Companies({required this.model, required this.companies});
 
-  final List<CompanySummary> companies;
+  final ConsoleModel model;
+  final List<ConsoleCompany> companies;
 
   @override
   Widget build(BuildContext context) => AppWindow(
     title: ConsoleTexts.companies,
-    child: companies.isEmpty
-        ? const Text(ConsoleTexts.noCompanies)
-        : CopyableArea(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 8,
-              children: [
-                for (final company in companies)
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 16,
-                    children: [
-                      Text(company.name),
-                      Text(operationalStatus(company.operational)),
-                    ],
-                  ),
-              ],
-            ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (companies.isEmpty) const Text(ConsoleTexts.noCompanies),
+        for (final company in companies)
+          Wrap(
+            key: ValueKey(company.slug),
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 8,
+            children: [
+              AppButton.secondary(
+                label: company.name,
+                onPressed: () => _open(context, company.slug),
+              ),
+              Text(operationalStatus(company.operational)),
+            ],
           ),
+        // A company that is gone has no dialog left to say this in.
+        if (model.companyFailure case (:final slug, :final failure)
+            when companies.every((company) => company.slug != slug))
+          InlineMessage.error(ConsoleTexts.failure(failure)),
+      ],
+    ),
   );
+
+  void _open(BuildContext context, String slug) {
+    model.forgetCompanyFailure();
+    showDialog<void>(
+      context: context,
+      builder: (context) => CompanyDialog(model: model, slug: slug),
+    );
+  }
 }

@@ -51,6 +51,10 @@ class ConsoleModel extends ChangeNotifier {
   ApiException? get addressFailure => _addressFailure;
   ApiException? _addressFailure;
 
+  /// Why the last request about a company was not carried out.
+  ({String slug, ApiException failure})? get companyFailure => _companyFailure;
+  ({String slug, ApiException failure})? _companyFailure;
+
   /// The server no longer knew this browser.
   bool get sessionLost => _sessionLost;
   bool _sessionLost = false;
@@ -77,6 +81,9 @@ class ConsoleModel extends ChangeNotifier {
     if (!feed.connectionLost && feed.data?.view != null) {
       if (_failure is NoConnectionException) _failure = null;
       if (_addressFailure is NoConnectionException) _addressFailure = null;
+      if (_companyFailure?.failure is NoConnectionException) {
+        _companyFailure = null;
+      }
     }
     notifyListeners();
   }
@@ -108,6 +115,16 @@ class ConsoleModel extends ChangeNotifier {
     onFailure: (failure) => _addressFailure = failure,
   );
 
+  Future<void> resetOnboarding(String slug) => _request(
+    (token) => _api.resetOnboarding(_signedIn(token), slug),
+    onFailure: (failure) => _companyFailure = (slug: slug, failure: failure),
+  );
+
+  void forgetCompanyFailure() {
+    _companyFailure = null;
+    notifyListeners();
+  }
+
   String _signedIn(String? token) =>
       token ?? (throw const RefusedException(ApiErrorCode.unauthorized));
 
@@ -119,6 +136,7 @@ class ConsoleModel extends ChangeNotifier {
     if (_busy) return;
     _busy = true;
     _failure = _addressFailure = null;
+    _companyFailure = null;
     notifyListeners();
     final token = _token;
     try {
