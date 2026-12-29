@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:fake_async/fake_async.dart';
 import 'package:test/test.dart';
+import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 
@@ -65,19 +66,24 @@ void main() {
   });
 
   Certificate sign(RequestCase request) =>
-      signRequest(request.csrPem, now: server.now);
+      signRequest(request.request.csrPem, now: server.now);
 
   test('the desk holds two requests with all a team needs', () async {
     final slots = await round.counter();
 
     expect(slots, hasLength(2));
     final request = slots.first.request!;
-    final host = readCsr(utf8.encode(request.csrPem)).subject.commonName!;
-    expect(request.purpose, CertificatePurpose.tlsServer);
-    expect(request.csrFileName, '$host.csr');
-    expect(request.coverLetter, contains(host));
-    expect(request.coverLetter, contains(request.customer.name));
-    expect(host, endsWith('.${request.customer.subtree}'));
+    final host = readCsr(utf8.encode(request.request.csrPem))
+        .subject
+        .commonName!;
+    expect(request.request.purpose, CertificatePurpose.tlsServer);
+    expect(request.request.csrFileName, '$host.csr');
+    expect(request.request.coverLetter, contains(host));
+    expect(
+      request.request.coverLetter,
+      contains(request.request.customer.name),
+    );
+    expect(host, endsWith('.${request.request.customer.subtree}'));
     expect(request.remaining, const Duration(minutes: 6));
   });
 
@@ -112,13 +118,13 @@ void main() {
     final issued = await round.issuedFor(request, sign(request));
 
     expect(issued.round, 1);
-    expect(issued.customerName, request.customer.name);
-    expect('${issued.hostName}.csr', request.csrFileName);
+    expect(issued.customerName, request.request.customer.name);
+    expect('${issued.hostName}.csr', request.request.csrFileName);
     expect(issued.defects, isEmpty);
     final slot = (await round.counter()).first;
     expect(slot.request, isNull);
     expect(slot.lastClosed!.outcome, CaseOutcome.issued);
-    expect(slot.lastClosed!.customerName, request.customer.name);
+    expect(slot.lastClosed!.customerName, request.request.customer.name);
     expect((await round.record()).open, 1);
   });
 
@@ -139,7 +145,7 @@ void main() {
       expect(
         await defects(
           (request) => signRequest(
-            request.csrPem,
+            request.request.csrPem,
             now: server.now,
             issuerName: 'Übungs-Root NordCert',
             signingKey: fixtureKey('second'),
@@ -153,10 +159,10 @@ void main() {
       final keys = ['customer', 'attacker'];
       expect(
         await defects((request) {
-          final host = request.csrFileName.replaceFirst('.csr', '');
-          final csr = readCsr(utf8.encode(request.csrPem));
+          final host = request.request.csrFileName.replaceFirst('.csr', '');
+          final csr = readCsr(utf8.encode(request.request.csrPem));
           return signRequest(
-            request.csrPem,
+            request.request.csrPem,
             now: server.now,
             issuerName: host,
             signingKey: keys
@@ -172,7 +178,7 @@ void main() {
       expect(
         await defects(
           (request) => signRequest(
-            request.csrPem,
+            request.request.csrPem,
             now: server.now,
             isCa: true,
             keyUsage: {KeyUsage.keyCertSign, KeyUsage.crlSign},
@@ -196,7 +202,7 @@ void main() {
       expect(
         await defects(
           (request) => signRequest(
-            request.csrPem,
+            request.request.csrPem,
             now: server.now,
             extendedKeyUsage: null,
           ),
@@ -211,12 +217,15 @@ void main() {
     });
 
     test('a name changed by hand', () async {
-      final host = (await round.first()).csrFileName.replaceFirst('.csr', '');
+      final host = (await round.first()).request.csrFileName.replaceFirst(
+        '.csr',
+        '',
+      );
 
       expect(
         await defects(
           (request) => signRequest(
-            request.csrPem,
+            request.request.csrPem,
             now: server.now,
             hostName: 'www.example.org',
           ),
@@ -276,7 +285,7 @@ void main() {
       final issued = await round.issuedFor(
         request,
         signRequest(
-          request.csrPem,
+          request.request.csrPem,
           now: server.now,
           issuerName: customer.subject.commonName,
           signingKey: customerKey,
@@ -301,7 +310,7 @@ void main() {
 
       await onboardOther('openssl');
       final request = await round.first();
-      final host = request.csrFileName.replaceFirst('.csr', '');
+      final host = request.request.csrFileName.replaceFirst('.csr', '');
       final expected = [
         DefectNote(
           text:
@@ -314,7 +323,7 @@ void main() {
       final issued = await round.issuedFor(
         request,
         signRequest(
-          request.csrPem,
+          request.request.csrPem,
           now: server.now,
           company: 'SuedCert',
           signingKey: fixtureKey('openssl'),
@@ -363,7 +372,7 @@ void main() {
 
     test('with a request instead of a certificate', () async {
       await refused(
-        (request) => utf8.encode(request.csrPem),
+        (request) => utf8.encode(request.request.csrPem),
         400,
         ApiErrorCode.notACertificate,
       );
@@ -440,8 +449,8 @@ void main() {
     await round.issuedFor(second, sign(second));
 
     expect((await round.record()).issued.map((i) => i.customerName), [
-      second.customer.name,
-      first.customer.name,
+      second.request.customer.name,
+      first.request.customer.name,
     ]);
   });
 
@@ -454,7 +463,7 @@ void main() {
       final other = await server.found('SuedCert');
       final request = await round.first();
       final certificate = signRequest(
-        request.csrPem,
+        request.request.csrPem,
         now: server.now,
         isCa: faulty,
         extendedKeyUsage: faulty ? null : {ExtendedKeyUsage.serverAuth},
@@ -526,6 +535,8 @@ void main() {
     fakeAsync((time) {
       final server = TestServer(
         clock: time.getClock(DateTime.utc(2027, 1, 11, 8)),
+        // Keeps the gate out of the way of what happens at the counter.
+        config: const GameConfig(connectionDeadline: Duration(minutes: 10)),
       );
       T done<T>(Future<T> future) {
         late T result;

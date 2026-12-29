@@ -1,5 +1,6 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
+import 'desk.dart';
 import 'game_status.dart';
 
 part 'console.mapper.dart';
@@ -85,6 +86,7 @@ class ConsoleCompany with ConsoleCompanyMappable {
     required this.operational,
     required this.onboardingResettable,
     required this.counter,
+    required this.gate,
   });
 
   final String name;
@@ -101,6 +103,7 @@ class ConsoleCompany with ConsoleCompanyMappable {
   /// running.
   final bool onboardingResettable;
   final CounterRecord counter;
+  final GateRecord gate;
 }
 
 /// What happened at a company's counter in the whole game. For the console
@@ -130,6 +133,7 @@ class IssuedRecord with IssuedRecordMappable {
     required this.customerName,
     required this.hostName,
     required this.defects,
+    required this.complaint,
   });
 
   final int round;
@@ -140,6 +144,63 @@ class IssuedRecord with IssuedRecordMappable {
 
   /// Empty for a flawless certificate.
   final List<DefectNote> defects;
+
+  /// Null if no company has rightly rejected the certificate.
+  final ComplaintState? complaint;
+}
+
+@MappableEnum()
+enum ComplaintState {
+  open,
+
+  /// A flawless certificate has replaced this one.
+  resolved,
+
+  /// The round ended before that.
+  discarded,
+}
+
+/// What happened at a company's gate in the whole game. For the console only,
+/// as [CounterRecord] is.
+@MappableClass()
+class GateRecord with GateRecordMappable {
+  const GateRecord({
+    required this.open,
+    required this.expired,
+    required this.verdicts,
+  });
+
+  /// How many connection requests are open now.
+  final int open;
+
+  /// How many have passed their deadline.
+  final int expired;
+
+  /// The latest first.
+  final List<GateVerdictRecord> verdicts;
+}
+
+@MappableClass()
+class GateVerdictRecord with GateVerdictRecordMappable {
+  const GateVerdictRecord({
+    required this.round,
+    required this.target,
+    required this.source,
+    required this.decision,
+    required this.decisionRight,
+    required this.reasonRight,
+  });
+
+  final int round;
+  final String target;
+
+  /// What was presented; in German, from the server's catalog.
+  final String source;
+  final Decision decision;
+  final bool decisionRight;
+
+  /// Null unless the certificate was rightly rejected.
+  final bool? reasonRight;
 }
 
 @MappableClass()

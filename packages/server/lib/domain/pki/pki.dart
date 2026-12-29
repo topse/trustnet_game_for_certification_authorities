@@ -27,3 +27,5 @@ export 'src/namespace.dart' show hostNames, namesLieWithin, normalizedName;
 export 'src/pki_exception.dart' show PkiException;
 export 'src/private_key_detection.dart' show containsPrivateKey;
 export 'src/signed.dart' show SignatureAlgorithm, SignedObject, verifySignature;
+export 'src/workbench.dart' show SignatureSteps, signatureSteps;
+export 'src/xca_profile.dart' show buildXcaServerCertificate;

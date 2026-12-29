@@ -19,7 +19,11 @@ class CertificateActions extends StatelessWidget {
     required this.company,
     this.downloadFocus,
     this.onDownload,
+    this.between = const [],
   });
+
+  /// Further actions on this certificate, between the two.
+  final List<Widget> between;
 
   /// The certificate window goes when this has no company any more.
   final CompanyModel company;
@@ -39,6 +43,7 @@ class CertificateActions extends StatelessWidget {
         label: CertificateTexts.show,
         onPressed: () => showCertificate(context, certificate, company),
       ),
+      ...between,
       AppButton.secondary(
         label: downloadLabel,
         icon: Icons.download,

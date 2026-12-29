@@ -3,12 +3,18 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:clock/clock.dart';
-import 'package:trustnet_shared/trustnet_shared.dart';
+import 'package:trustnet_shared/trustnet_shared.dart' hide SignatureSteps;
+import 'package:trustnet_shared/trustnet_shared.dart'
+    as shared
+    show SignatureSteps;
 
 import '../domain/catalog/defect_texts.dart';
-import '../domain/game/game.dart';
-import '../domain/pki/pki.dart' show Purpose, hostNames;
+import '../domain/catalog/gate_entries.dart';
+import '../domain/game/game.dart' hide ConnectionCase;
+import '../domain/game/game.dart' as game show ConnectionCase;
+import '../domain/pki/pki.dart' show Defect, Purpose, hostNames;
 import 'certificate_details.dart';
+import 'signature_steps.dart';
 
 /// All addresses under which the server can be reached in the network, and the
 /// one most likely to be right.
@@ -119,6 +125,40 @@ class GameService {
     _game.issueCertificate(company, caseId, file);
     _announce();
     return _viewOf(company);
+  }
+
+  /// The verdict of a company on a connection request.
+  CompanyView judgeConnection(
+    String? token,
+    String caseId,
+    Decision decision,
+    RejectionReason? reason,
+  ) {
+    final company = _companyOf(token);
+    _advance();
+    _game.judgeConnection(company, caseId, decision, reason);
+    _announce();
+    return _viewOf(company);
+  }
+
+  /// Checks one signature at the gate. A finished check is kept with the case
+  /// and shown to all devices of the company.
+  shared.SignatureSteps checkSignature(
+    String? token,
+    SignatureCheckRequest request,
+  ) {
+    final company = _companyOf(token);
+    _advance();
+    final (:signature, :steps) = _game.checkSignature(
+      company,
+      request.caseId,
+      certificate: request.certificate,
+      keyOrigin: request.keyOrigin,
+      keyCertificate: request.keyCertificate,
+      completed: request.completed,
+    );
+    if (request.completed) _announce();
+    return signatureStepsView(signature, steps);
   }
 
   DirectoryView directoryView(String? token) {
@@ -251,6 +291,7 @@ class GameService {
             operational: company.operational,
             onboardingResettable: _game.onboardingResettable(company),
             counter: _counterRecordOf(company),
+            gate: _gateRecordOf(company),
           ),
       ],
     );
@@ -263,62 +304,144 @@ class GameService {
       expired: expired,
       issued: [
         for (final certificate in issued.reversed)
-          _issuedRecord(company, certificate),
-      ],
-    );
-  }
-
-  IssuedRecord _issuedRecord(Company company, IssuedCertificate issued) {
-    final request = issued.answered.request;
-    final certificate = issued.certificate;
-    final signer = issued.signer;
-    return IssuedRecord(
-      round: issued.answered.round,
-      customerName: request.customer.name,
-      hostName: request.hostName,
-      defects: [
-        for (final defect in issued.defects)
-          DefectNote(
-            text: defectText(
-              defect,
-              purpose: request.purpose,
-              names: hostNames(
-                certificate.subject,
-                certificate.extensions.dnsNames,
-              ),
-              hostName: request.hostName,
-              subtree: request.customer.subtree,
-              namespace: signer?.namespace ?? company.namespace,
-              otherSigner: signer == null || signer.slug == company.slug
-                  ? null
-                  : signer.name,
-            ),
-            effectiveFromRound: effectiveFromRound(defect),
+          IssuedRecord(
+            round: certificate.round,
+            customerName: certificate.answered.request.customer.name,
+            hostName: certificate.answered.request.hostName,
+            defects: [
+              for (final defect in certificate.defects)
+                DefectNote(
+                  text: _defectText(company, certificate, defect),
+                  effectiveFromRound: effectiveFromRound(defect),
+                ),
+            ],
+            complaint: certificate.complaint,
           ),
       ],
     );
   }
 
+  GateRecord _gateRecordOf(Company company) {
+    final (:open, :expired, :verdicts) = _game.gateRecordOf(company);
+    return GateRecord(
+      open: open,
+      expired: expired,
+      verdicts: [
+        for (final verdict in verdicts.reversed)
+          GateVerdictRecord(
+            round: verdict.connection.round,
+            target: verdict.connection.target,
+            source: switch (verdict.connection.source) {
+              AttackSource(:final attack) => attack.title,
+              NeighbourSource() => neighbourSourceName,
+              StudentSource(:final issuer) => studentSourceName(issuer.name),
+            },
+            decision: verdict.decision,
+            decisionRight: verdict.decisionRight,
+            reasonRight: verdict.reasonRight,
+          ),
+      ],
+    );
+  }
+
+  /// What is wrong with [issued], a certificate of the [company].
+  String _defectText(Company company, IssuedCertificate issued, Defect defect) {
+    final request = issued.answered.request;
+    final certificate = issued.certificate;
+    final signer = issued.signer;
+    return defectText(
+      defect,
+      purpose: request.purpose,
+      names: hostNames(certificate.subject, certificate.extensions.dnsNames),
+      hostName: request.hostName,
+      subtree: request.customer.subtree,
+      namespace: signer?.namespace ?? company.namespace,
+      otherSigner: signer == null || signer.slug == company.slug
+          ? null
+          : signer.name,
+    );
+  }
+
   DeskView? _deskOf(Company company) {
     final slots = _game.deskOf(company);
-    if (slots == null) return null;
+    final places = _game.gateOf(company);
+    if (slots == null || places == null) return null;
     return DeskView(
       counter: [
         for (final (:open, :remaining, :lastClosed) in slots)
           CounterSlot(
             request: open == null || remaining == null
                 ? null
-                : _requestCase(open, remaining),
+                : RequestCase(
+                    id: open.id,
+                    request: _customerRequest(open),
+                    remaining: remaining,
+                  ),
             lastClosed: lastClosed,
           ),
+      ],
+      complaints: [
+        for (final complaint in _game.complaintsOf(company))
+          _complaintCase(company, complaint),
+      ],
+      gate: [
+        for (final (:open, :remaining, :lastClosed) in places)
+          GateSlot(
+            connection: open == null || remaining == null
+                ? null
+                : _connectionCase(open, remaining),
+            lastClosed: lastClosed,
+          ),
+      ],
+      rejectionReasons: _game.offeredReasons,
+      checksByHand: _game.checksByHand,
+    );
+  }
+
+  ComplaintCase _complaintCase(Company company, Complaint complaint) {
+    final retry = complaint.retry;
+    return ComplaintCase(
+      id: complaint.id,
+      rejectedBy: complaint.rejectedBy,
+      request: _customerRequest(complaint.rejected.answered),
+      certificate: certificateDetails(complaint.rejected.certificate),
+      defects: [
+        for (final defect in complaint.defects)
+          _defectText(company, complaint.rejected, defect),
+      ],
+      retryDefects: [
+        if (retry != null)
+          for (final defect in retry.defects)
+            _defectText(company, retry.attempt, defect),
       ],
     );
   }
 
-  RequestCase _requestCase(CounterCase open, Duration remaining) {
+  ConnectionCase _connectionCase(
+    game.ConnectionCase open,
+    Duration remaining,
+  ) => ConnectionCase(
+    id: open.id,
+    target: open.target,
+    chain: [for (final c in open.chain) certificateDetails(c)],
+    checks: [
+      for (final (:certificate, :keyOrigin, :keyCertificate, :matches)
+          in open.checks)
+        SignatureCheck(
+          certificate: hexWithColons(certificate.fingerprint),
+          certificateName: certificate.subject.commonName ?? '',
+          keyOrigin: keyOrigin,
+          keyCertificate: hexWithColons(keyCertificate.fingerprint),
+          keyName: keyCertificate.subject.commonName ?? '',
+          matches: matches,
+        ),
+    ],
+    remaining: remaining,
+  );
+
+  CustomerRequest _customerRequest(CounterCase open) {
     final request = open.request;
-    return RequestCase(
-      id: open.id,
+    return CustomerRequest(
       coverLetter: request.coverLetter,
       purpose: switch (request.purpose) {
         Purpose.tlsServer => CertificatePurpose.tlsServer,
@@ -329,9 +452,9 @@ class GameService {
         name: request.customer.name,
         subtree: request.customer.subtree,
       ),
+      hostName: request.hostName,
       csrPem: request.csr.toPem(),
       csrFileName: request.csrFileName,
-      remaining: remaining,
     );
   }
 

@@ -4,7 +4,16 @@ import 'text_styles.dart';
 
 /// Text shown in upper case but read aloud as written.
 class CapsText extends StatelessWidget {
-  const CapsText(this.text, {super.key, this.style, this.textAlign});
+  const CapsText(
+    this.text, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.semanticsLabel,
+  });
+
+  /// Read aloud instead of [text].
+  final String? semanticsLabel;
 
   final String text;
   final TextStyle? style;
@@ -13,7 +22,7 @@ class CapsText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text.toUpperCase(),
-    semanticsLabel: text,
+    semanticsLabel: semanticsLabel ?? text,
     style: style,
     textAlign: textAlign,
   );

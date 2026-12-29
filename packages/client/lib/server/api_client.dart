@@ -93,6 +93,24 @@ class TrustNetApi {
     token: token,
   );
 
+  Future<CompanyView> gateVerdict(String token, GateVerdictRequest verdict) =>
+      _post(
+        ApiPaths.gateVerdict,
+        verdict.toJson(),
+        CompanyViewMapper.fromJson,
+        token: token,
+      );
+
+  Future<SignatureSteps> signatureCheck(
+    String token,
+    SignatureCheckRequest check,
+  ) => _post(
+    ApiPaths.signatureCheck,
+    check.toJson(),
+    SignatureStepsMapper.fromJson,
+    token: token,
+  );
+
   Future<DirectoryView> directory(String token) =>
       _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);
 

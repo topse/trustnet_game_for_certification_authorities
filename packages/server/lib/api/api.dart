@@ -68,6 +68,23 @@ Handler trustnetHandler({
         service.issueCertificate(_token(request), caseId, file).toJson(),
       );
     })
+    ..post(ApiPaths.gateVerdict, (Request request) async {
+      final body = await _read(request, GateVerdictRequestMapper.fromJson);
+      return _json(
+        service
+            .judgeConnection(
+              _token(request),
+              body.caseId,
+              body.decision,
+              body.reason,
+            )
+            .toJson(),
+      );
+    })
+    ..post(ApiPaths.signatureCheck, (Request request) async {
+      final body = await _read(request, SignatureCheckRequestMapper.fromJson);
+      return _json(service.checkSignature(_token(request), body).toJson());
+    })
     ..get(
       ApiPaths.directory,
       (Request request) =>

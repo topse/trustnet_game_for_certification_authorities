@@ -3,6 +3,7 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../../server/api_client.dart';
+import '../../server/countdown.dart';
 import '../../theme/theme.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
@@ -24,15 +25,15 @@ class DeskWindow extends StatelessWidget {
       spacing: 16,
       children: [
         if (desk.paused) const InlineMessage.notice(DeskTexts.paused),
-        if (desk.delivered case (:final id, :final customer))
+        if (desk.done case (:final closed, :final decision))
           // A new node per case, so that each one is announced.
           _ReturnTarget(
-            key: ValueKey(id),
+            key: ValueKey(closed.id),
             desk: desk,
             target: DeskModel.deliveredTarget,
             builder: (context, focusNode) => _Focusable(
               focusNode: focusNode,
-              child: InlineMessage.done(DeskTexts.delivered(customer)),
+              child: _Done(closed: closed, decision: decision),
             ),
           ),
         LayoutBuilder(
@@ -44,7 +45,7 @@ class DeskWindow extends StatelessWidget {
                     spacing: 12,
                     children: [
                       Expanded(child: _Counter(desk: desk)),
-                      const Expanded(child: _Gate()),
+                      Expanded(child: _Gate(desk: desk)),
                     ],
                   )
                 : _Tabs(desk: desk);
@@ -62,7 +63,10 @@ class _Tabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final open = desk.counter.where((slot) => slot.request != null).length;
+    final atCounter =
+        desk.complaints.length +
+        desk.counter.where((slot) => slot.request != null).length;
+    final atGate = desk.gate.where((slot) => slot.connection != null).length;
     Widget tab(String station, int count, {required bool gate}) {
       final selected = desk.gateShown == gate;
       return AppButton.secondary(
@@ -81,11 +85,11 @@ class _Tabs extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: [
-            tab(DeskTexts.counter, open, gate: false),
-            tab(DeskTexts.gate, 0, gate: true),
+            tab(DeskTexts.counter, atCounter, gate: false),
+            tab(DeskTexts.gate, atGate, gate: true),
           ],
         ),
-        if (desk.gateShown) const _Gate() else _Counter(desk: desk),
+        if (desk.gateShown) _Gate(desk: desk) else _Counter(desk: desk),
       ],
     );
   }
@@ -108,25 +112,75 @@ class _Counter extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
+            for (final complaint in desk.complaints)
+              _Card(desk: desk, item: DeskComplaint(complaint)),
             for (final slot in desk.counter)
               if (slot.request case final request?)
-                _ReturnTarget(
-                  key: ValueKey(request.id),
-                  desk: desk,
-                  target: request.id,
-                  builder: (context, focusNode) => _CaseCard(
-                    desk: desk,
-                    request: request,
-                    focusNode: focusNode,
-                  ),
-                )
+                _Card(desk: desk, item: DeskRequest(request))
               else
-                _EmptySlot(slot.lastClosed),
+                _EmptySlot(
+                  name: slot.lastClosed?.customerName,
+                  outcome: switch (slot.lastClosed?.outcome) {
+                    CaseOutcome.issued => const Stamp(DeskTexts.issuedStamp),
+                    CaseOutcome.expired => const Text(DeskTexts.expired),
+                    null => null,
+                  },
+                ),
           ],
         ),
       ),
     ),
   );
+}
+
+class _Gate extends StatelessWidget {
+  const _Gate({required this.desk});
+
+  final DeskModel desk;
+
+  @override
+  Widget build(BuildContext context) => AppWindow(
+    title: DeskTexts.gate,
+    titleColor: Palette.green,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        for (final slot in desk.gate)
+          if (slot.connection case final connection?)
+            _Card(desk: desk, item: DeskConnection(connection))
+          else
+            _EmptySlot(
+              name: slot.lastClosed?.target,
+              isHost: true,
+              outcome: switch (slot.lastClosed?.outcome) {
+                GateOutcome.trusted => const Stamp(DeskTexts.trustedStamp),
+                GateOutcome.rejected => const Stamp(DeskTexts.rejectedStamp),
+                GateOutcome.expired => const Text(DeskTexts.expired),
+                null => null,
+              },
+            ),
+      ],
+    ),
+  );
+}
+
+/// What was just done.
+class _Done extends StatelessWidget {
+  const _Done({required this.closed, required this.decision});
+
+  final DeskCase closed;
+  final Decision? decision;
+
+  @override
+  Widget build(BuildContext context) => switch (closed) {
+    DeskRequest() => InlineMessage.done(DeskTexts.delivered(closed.subject)),
+    DeskComplaint() => InlineMessage.done(DeskTexts.resolved(closed.subject)),
+    // Neutral: it must not look like a verdict on the verdict.
+    DeskConnection() => InlineMessage.notice(
+      DeskTexts.judged(closed.subject, decision!),
+    ),
+  };
 }
 
 /// Takes the focus when the desk is shown again and this is where it returns.
@@ -192,89 +246,117 @@ class _FocusableState extends State<_Focusable> {
   );
 }
 
-class _Gate extends StatelessWidget {
-  const _Gate();
+/// A case that can be opened.
+class _Card extends StatelessWidget {
+  _Card({required this.desk, required this.item})
+    : super(key: ValueKey(item.id));
+
+  final DeskModel desk;
+  final DeskCase item;
 
   @override
-  Widget build(BuildContext context) => const AppWindow(
-    title: DeskTexts.gate,
-    titleColor: Palette.green,
-    child: Text(DeskTexts.gateClosed),
+  Widget build(BuildContext context) => _ReturnTarget(
+    desk: desk,
+    target: item.id,
+    builder: (context, focusNode) {
+      final failure = desk.failure(item.id);
+      final refused =
+          failure != null ||
+          desk.tooLarge(item.id) ||
+          switch (item) {
+            DeskComplaint(:final data) => data.retryDefects.isNotEmpty,
+            DeskRequest() || DeskConnection() => false,
+          };
+      final urgent = desk.urgent.containsKey(item.id);
+      final (kind, summary) = switch (item) {
+        DeskRequest(:final data) => (
+          DeskTexts.kind,
+          DeskTexts.summary(data.request),
+        ),
+        DeskComplaint(:final data) => (
+          DeskTexts.complaint,
+          DeskTexts.complaintSummary(data),
+        ),
+        DeskConnection(:final data) => (DeskTexts.connection, data.target),
+      };
+      return Pressable(
+        onPressed: () => desk.open(item),
+        focusNode: focusNode,
+        builder: (context, {required hovered, required pressed}) => UrgentFrame(
+          urgent: urgent,
+          child: Bevel(
+            edge: pressed ? AppEdge.sunken : AppEdge.raised,
+            color: hovered ? Palette.edgeLight : Palette.paper,
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    UrgentMark(
+                      urgent: urgent,
+                      label: DeskTexts.lastMinute,
+                      otherwise: CapsText(
+                        kind,
+                        style: AppText.of(context).button,
+                      ),
+                    ),
+                    if (desk.countdown(item.id) case final countdown?)
+                      _TimeLeft(countdown),
+                  ],
+                ),
+                if (item is DeskConnection)
+                  _HostName(summary)
+                else
+                  Text(summary),
+                if (refused)
+                  ColoredBox(
+                    color: Palette.red,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Text(
+                        failure is NoConnectionException
+                            ? DeskTexts.noAnswer
+                            : DeskTexts.notAccepted,
+                        style: const TextStyle(color: Palette.edgeLight),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 }
 
-class _CaseCard extends WatchingWidget {
-  const _CaseCard({
-    required this.desk,
-    required this.request,
-    required this.focusNode,
-  });
+class _TimeLeft extends WatchingWidget {
+  const _TimeLeft(this.countdown);
 
-  final DeskModel desk;
-  final RequestCase request;
-  final FocusNode focusNode;
+  final Countdown countdown;
 
   @override
-  Widget build(BuildContext context) {
-    final remaining = watch(desk.countdown(request.id)!).value!;
-    final failure = desk.failure(request.id);
-    final refused = failure != null || desk.tooLarge(request.id);
-    final urgent = desk.urgent.containsKey(request.id);
-    return Pressable(
-      onPressed: () => desk.open(request),
-      focusNode: focusNode,
-      builder: (context, {required hovered, required pressed}) => UrgentFrame(
-        urgent: urgent,
-        child: Bevel(
-          edge: pressed ? AppEdge.sunken : AppEdge.raised,
-          color: hovered ? Palette.edgeLight : Palette.paper,
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 12,
-                children: [
-                  UrgentMark(
-                    urgent: urgent,
-                    label: DeskTexts.lastMinute,
-                    otherwise: CapsText(
-                      DeskTexts.kind,
-                      style: AppText.of(context).button,
-                    ),
-                  ),
-                  Counter(remaining),
-                ],
-              ),
-              Text(DeskTexts.summary(request)),
-              if (refused)
-                ColoredBox(
-                  color: Palette.red,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: Text(
-                      failure is NoConnectionException
-                          ? DeskTexts.noAnswer
-                          : DeskTexts.notAccepted,
-                      style: const TextStyle(color: Palette.edgeLight),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Counter(watch(countdown).value!);
 }
 
 class _EmptySlot extends StatelessWidget {
-  const _EmptySlot(this.closed);
+  const _EmptySlot({
+    required this.name,
+    required this.outcome,
+    this.isHost = false,
+  });
 
-  final ClosedCase? closed;
+  /// [name] is a host name.
+  final bool isHost;
+
+  /// Of the case that stood here; null if there was none.
+  final String? name;
+  final Widget? outcome;
 
   @override
   Widget build(BuildContext context) => Bevel(
@@ -284,15 +366,25 @@ class _EmptySlot extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
       children: [
-        if (closed case final closed?) ...[
-          Text(closed.customerName),
-          switch (closed.outcome) {
-            CaseOutcome.issued => const Stamp(DeskTexts.issuedStamp),
-            CaseOutcome.expired => const Text(DeskTexts.expired),
-          },
-        ],
+        if (name case final name?) isHost ? _HostName(name) : Text(name),
+        ?outcome,
         const Text(DeskTexts.nextSoon),
       ],
     ),
   );
+}
+
+/// A host name that may wrap after a dot rather than within a word. What is
+/// read aloud stays the plain name.
+class _HostName extends StatelessWidget {
+  const _HostName(this.name);
+
+  final String name;
+
+  /// A zero-width space: a place to break that shows no glyph.
+  static const _breakHere = '\u200B';
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(name.replaceAll('.', '.$_breakHere'), semanticsLabel: name);
 }

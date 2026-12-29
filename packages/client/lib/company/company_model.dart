@@ -211,18 +211,28 @@ class CompanyModel extends ChangeNotifier {
     }
   }
 
-  Future<DirectoryView> directory() async {
+  Future<DirectoryView> directory() => _ask(_api.directory);
+
+  /// Asks for the values of one signature check. A completed one also changes
+  /// the case's list of results, which is fetched then.
+  Future<SignatureSteps> checkSignature(SignatureCheckRequest check) async {
+    final steps = await _ask((token) => _api.signatureCheck(token, check));
+    if (check.completed && !_disposed) await feed.refresh();
+    return steps;
+  }
+
+  /// Asks for something in the company's name that is not its view.
+  Future<T> _ask<T>(Future<T> Function(String token) request) async {
     final token = _token;
     if (token == null) {
       throw const RefusedException(ApiErrorCode.unauthorized);
     }
     try {
-      return await _api.directory(token);
+      return await request(token);
     } on RefusedException catch (refusal) {
-      if (refusal.code == ApiErrorCode.unauthorized) {
-        await _forget(token);
-        if (!_disposed) await feed.refresh();
-      }
+      if (refusal.code == ApiErrorCode.unauthorized) await _forget(token);
+      // Whatever was refused, what is shown is probably outdated.
+      if (!_disposed) await feed.refresh();
       rethrow;
     }
   }

@@ -17,6 +17,7 @@ class AppButton extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     this.selected,
+    this.semanticLabel,
   }) : primary = true;
 
   /// Every other action.
@@ -28,9 +29,13 @@ class AppButton extends StatelessWidget {
     this.focusNode,
     this.autofocus = false,
     this.selected,
+    this.semanticLabel,
   }) : primary = false;
 
   final String label;
+
+  /// Read aloud instead of [label], where that alone says too little.
+  final String? semanticLabel;
 
   /// Null disables the button.
   final VoidCallback? onPressed;
@@ -81,7 +86,9 @@ class AppButton extends StatelessWidget {
                 spacing: 8,
                 children: [
                   if (shownIcon != null) Icon(shownIcon),
-                  Flexible(child: CapsText(label)),
+                  Flexible(
+                    child: CapsText(label, semanticsLabel: semanticLabel),
+                  ),
                 ],
               ),
             ),

@@ -2,6 +2,7 @@ import 'package:trustnet_shared/trustnet_shared.dart' show OnboardingState;
 
 import '../pki/pki.dart';
 import 'counter.dart';
+import 'gate.dart';
 import 'namespace.dart';
 
 /// A CA certificate the Root has signed and the company still has to import.
@@ -14,6 +15,7 @@ class Company {
     required this.slug,
     required this.joinCode,
     required this.counter,
+    required this.gate,
   });
 
   final String name;
@@ -26,6 +28,7 @@ class Company {
   String get namespace => namespaceOf(slug);
 
   final Counter counter;
+  final Gate gate;
 
   Certificate? _caCertificate;
 

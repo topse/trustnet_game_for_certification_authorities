@@ -312,6 +312,10 @@ class _Companies extends StatelessWidget {
                 width: double.infinity,
                 child: Text(ConsoleTexts.counterLine(company.counter)),
               ),
+              SizedBox(
+                width: double.infinity,
+                child: Text(ConsoleTexts.gateLine(company.gate)),
+              ),
             ],
           ),
         // A company that is gone has no dialog left to say this in.

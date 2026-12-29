@@ -65,6 +65,7 @@
 | **Inhalt** (eines Zertifikats) | alle Angaben des Zertifikats ohne die Signatur; darüber wird signiert | `tbsCertificateBytes` |
 | **Prüfsumme** | SHA-256-Wert des Inhalts. Nicht zu verwechseln mit dem **Fingerabdruck**, der über das ganze Zertifikat samt Signatur gebildet wird | `digest` |
 | **Handgriff** | ein Einzelschritt an der Werkbank: Prüfsumme berechnen, Signatur öffnen, vergleichen | `WorkbenchAction` |
+| **Prüfergebnis** | Aussage, ob die Signatur eines Zertifikats zu einem gewählten Schlüssel passt; bleibt am Vorgang stehen | `SignatureCheck` |
 | **Prüfen von Hand** | Betriebsart von „Signatur prüfen" in Runde 1: Der Lernende führt die Handgriffe selbst aus | `manual` |
 | **Kurzprüfung** | Betriebsart von „Signatur prüfen" ab Runde 2: ein Klick, Einzelschritte aufklappbar | `quick` |
 | **Werkbank-Station** | Tutorialschritt an der Werkbank; A „Signieren von Hand", B „Prüfen von Hand" | `Station.sign` / `Station.verify` |

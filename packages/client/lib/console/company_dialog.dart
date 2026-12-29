@@ -95,6 +95,11 @@ class CompanyDialog extends WatchingWidget {
           if (company.counter.issued.isEmpty)
             const Text(ConsoleTexts.nothingIssued),
           for (final record in company.counter.issued) _Issued(record),
+          const Heading(ConsoleTexts.gate),
+          Text(ConsoleTexts.gateCounts(company.gate)),
+          if (company.gate.verdicts.isEmpty)
+            const Text(ConsoleTexts.noVerdicts),
+          for (final record in company.gate.verdicts) _Verdict(record),
         ],
       ),
     );
@@ -133,6 +138,32 @@ class _Issued extends StatelessWidget {
           if (record.defects.isEmpty) const Text(ConsoleTexts.flawless),
           for (final defect in record.defects)
             Text(ConsoleTexts.defect(defect, round: record.round)),
+          if (record.complaint case final state?)
+            Text(ConsoleTexts.complaint(state)),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One verdict the company has given at the gate.
+class _Verdict extends StatelessWidget {
+  const _Verdict(this.record);
+
+  final GateVerdictRecord record;
+
+  @override
+  Widget build(BuildContext context) => PaperSheet(
+    child: CopyableArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          Text(ConsoleTexts.verdict(record)),
+          Text(record.source),
+          Text(ConsoleTexts.decision(record)),
+          if (record.reasonRight case final right?)
+            Text(ConsoleTexts.reasonRight(right)),
         ],
       ),
     ),

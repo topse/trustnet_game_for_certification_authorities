@@ -165,7 +165,8 @@ void main() {
     });
 
     test('tells when something happens next', () {
-      expect(game.untilNextEvent, const Duration(minutes: 6));
+      // The deadline at the gate comes first.
+      expect(game.untilNextEvent, const Duration(minutes: 3));
       wait(const Duration(minutes: 6));
       expect(game.untilNextEvent, const Duration(seconds: 5));
     });

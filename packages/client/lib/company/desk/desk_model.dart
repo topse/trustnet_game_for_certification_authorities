@@ -10,6 +10,9 @@ import '../../files/upload_check.dart';
 import '../../server/api_client.dart';
 import '../../server/countdown.dart';
 import '../company_model.dart';
+import 'desk_case.dart';
+
+export 'desk_case.dart';
 
 /// Why a file was not sent although there is nothing wrong with it.
 enum Hold { paused, busy, gone }
@@ -49,10 +52,22 @@ class DeskModel extends ChangeNotifier {
   final _failures = <String, ApiException>{};
   final _tooLarge = <String>{};
   final _outcomes = <String, CaseOutcome>{};
+  final _gateOutcomes = <String, GateOutcome>{};
+  final _rejecting = <String>{};
+  final _reasons = <String, RejectionReason>{};
+  final _checkFailures = <(String, String), ApiException>{};
+  final _checking = <(String, String)>{};
+
+  /// What was sent for each case, as text: it was handed in, whatever became
+  /// of it.
+  final _sent = <String, Set<String>>{};
+
+  /// The desk of the round last seen.
+  DeskView? _round;
   final _holds = <String, Hold>{};
 
-  /// The cases for which a certificate was sent and no answer came: the server
-  /// may have taken it.
+  /// The cases for which a certificate or verdict was sent and no answer came:
+  /// the server may have taken it.
   final _unanswered = <String>{};
 
   String? _returnTo;
@@ -60,19 +75,19 @@ class DeskModel extends ChangeNotifier {
   String? _submitting;
   Timer? _noticeTimer;
 
-  /// The customers whose requests have just appeared.
-  List<String> get newCustomers => _newCustomers;
-  List<String> _newCustomers = const [];
+  /// What has just appeared on the desk.
+  List<DeskCase> get arrivals => _arrivals;
+  List<DeskCase> _arrivals = const [];
 
   /// The case looked at, as last seen; it stays when the server closes it.
-  RequestCase? get openCase => _openCase;
-  RequestCase? _openCase;
+  DeskCase? get openCase => _openCase;
+  DeskCase? _openCase;
 
-  /// The case whose certificate was just accepted.
-  ({String id, String customer})? get delivered => _delivered;
-  ({String id, String customer})? _delivered;
+  /// What was just done: a certificate accepted, or a verdict at the gate.
+  ({DeskCase closed, Decision? decision})? get done => _done;
+  ({DeskCase closed, Decision? decision})? _done;
 
-  /// The open cases in their last minute, with their customers.
+  /// The open cases in their last minute, with whom or what they are about.
   Map<String, String> get urgent => _urgent;
   final _urgent = <String, String>{};
 
@@ -84,6 +99,16 @@ class DeskModel extends ChangeNotifier {
 
   List<CounterSlot> get counter => _view?.desk?.counter ?? const [];
 
+  List<ComplaintCase> get complaints => _view?.desk?.complaints ?? const [];
+
+  List<GateSlot> get gate => _view?.desk?.gate ?? const [];
+
+  /// Of the round last seen; an open case stays readable after it.
+  List<RejectionReason> get rejectionReasons =>
+      _round?.rejectionReasons ?? const [];
+
+  bool get checksByHand => _round?.checksByHand ?? false;
+
   bool get paused => _view?.game.round?.paused ?? false;
 
   bool get roundRunning => _view?.game.state == GameState.round;
@@ -91,13 +116,23 @@ class DeskModel extends ChangeNotifier {
   /// The open case is not open at the server any more.
   bool get openCaseGone {
     final id = _openCase?.id;
-    return id != null && id != _submitting && _request(id) == null;
+    return id != null && id != _submitting && _find(id) == null;
   }
 
   /// What became of the open case; null if the server didn't say.
   CaseOutcome? get openOutcome => _outcomes[_openCase?.id];
 
+  GateOutcome? get openGateOutcome => _gateOutcomes[_openCase?.id];
+
   bool get openUnanswered => _unanswered.contains(_openCase?.id);
+
+  /// The text field of the open case holds something that was never sent.
+  bool get openUnsent {
+    final id = _openCase?.id;
+    if (id == null || openUnanswered) return false;
+    final entered = _pasted[id]?.text ?? '';
+    return entered.isNotEmpty && !(_sent[id]?.contains(entered) ?? false);
+  }
 
   Countdown? countdown(String id) => _countdowns[id];
 
@@ -110,6 +145,21 @@ class DeskModel extends ChangeNotifier {
 
   Hold? hold(String id) => _holds[id];
 
+  /// Whether a file or a verdict for this case is on its way.
+  bool submitting(String id) => _submitting == id;
+
+  /// Whether the reasons for a rejection are shown for this case.
+  bool rejecting(String id) => _rejecting.contains(id);
+
+  RejectionReason? reason(String id) => _reasons[id];
+
+  /// Why the last quick check of this certificate gave no result.
+  ApiException? checkFailure(String id, String certificate) =>
+      _checkFailures[(id, certificate)];
+
+  bool checking(String id, String certificate) =>
+      _checking.contains((id, certificate));
+
   /// Whether [target] is where the focus returns to; true only once.
   bool takeReturnFocus(String target) {
     if (_returnTo != target) return false;
@@ -117,28 +167,44 @@ class DeskModel extends ChangeNotifier {
     return true;
   }
 
-  RequestCase? _request(String id) => counter
-      .map((slot) => slot.request)
-      .whereType<RequestCase>()
-      .where((request) => request.id == id)
-      .firstOrNull;
+  Iterable<DeskCase> get _counterCases => [
+    for (final slot in counter)
+      if (slot.request case final request?) DeskRequest(request),
+  ];
 
-  void open(RequestCase request) {
-    _openCase = request;
-    _delivered = null;
+  Iterable<DeskCase> get _complaintCases => complaints.map(DeskComplaint.new);
+
+  Iterable<DeskCase> get _gateCases => [
+    for (final slot in gate)
+      if (slot.connection case final connection?) DeskConnection(connection),
+  ];
+
+  List<DeskCase> get _cases => [
+    ..._complaintCases,
+    ..._counterCases,
+    ..._gateCases,
+  ];
+
+  DeskCase? _find(String id) => _cases.where((c) => c.id == id).firstOrNull;
+
+  void open(DeskCase item) {
+    _openCase = item;
+    _done = null;
     notifyListeners();
   }
 
   void close() {
-    final id = _openCase?.id;
-    if (id == null) return;
+    final open = _openCase;
+    if (open == null) return;
     _openCase = null;
-    _returnTo = _request(id) != null
-        ? id
-        : _delivered?.id == id
+    final column = open is DeskConnection
+        ? _gateCases
+        : [..._complaintCases, ..._counterCases];
+    _returnTo = _find(open.id) != null
+        ? open.id
+        : _done?.closed.id == open.id
         ? deliveredTarget
-        : counter.map((slot) => slot.request?.id).nonNulls.firstOrNull ??
-              deskTarget;
+        : column.firstOrNull?.id ?? deskTarget;
     notifyListeners();
   }
 
@@ -149,6 +215,16 @@ class DeskModel extends ChangeNotifier {
 
   void toggleHelp() {
     _helpShown = !_helpShown;
+    notifyListeners();
+  }
+
+  void toggleRejecting(String id) {
+    _rejecting.contains(id) ? _rejecting.remove(id) : _rejecting.add(id);
+    notifyListeners();
+  }
+
+  void chooseReason(String id, RejectionReason reason) {
+    _reasons[id] = reason;
     notifyListeners();
   }
 
@@ -168,80 +244,93 @@ class DeskModel extends ChangeNotifier {
       return;
     }
 
-    final requests = <RequestCase>[];
+    _round = view.desk ?? _round;
     for (final slot in counter) {
       if (slot.lastClosed case final closed?) {
         _outcomes[closed.id] = closed.outcome;
       }
-      if (slot.request case final request?) requests.add(request);
     }
-    final ids = {for (final request in requests) request.id};
+    for (final slot in gate) {
+      if (slot.lastClosed case final closed?) {
+        _gateOutcomes[closed.id] = closed.outcome;
+      }
+    }
+    final cases = _cases;
+    final ids = {for (final item in cases) item.id};
     _countdowns.removeWhere((id, countdown) {
       if (ids.contains(id)) return false;
       countdown.dispose();
       _urgent.remove(id);
       return true;
     });
-    for (final request in requests) {
-      (_countdowns[request.id] ??= _newCountdown(
-        request,
-      )).show(request.remaining, paused: paused);
+    for (final item in cases) {
+      if (item.remaining case final remaining?) {
+        (_countdowns[item.id] ??= _newCountdown(
+          item,
+        )).show(remaining, paused: paused);
+      }
     }
+    // What the server says about the open case is newer than what was opened.
+    if (_openCase case final open?) _openCase = _find(open.id) ?? open;
 
     if (wasPaused && !paused) {
       _holds.removeWhere((_, hold) => hold == Hold.paused);
-      _failures.removeWhere(
-        (_, failure) => switch (failure) {
-          RefusedException(code: ApiErrorCode.actionNotPossible) => true,
-          _ => false,
-        },
-      );
+      bool refusedForPause(Object _, ApiException failure) => switch (failure) {
+        RefusedException(code: ApiErrorCode.actionNotPossible) => true,
+        _ => false,
+      };
+      _failures.removeWhere(refusedForPause);
+      _checkFailures.removeWhere(refusedForPause);
     }
     // The server answers again.
     if (!company.feed.connectionLost) {
-      _failures.removeWhere((_, failure) => failure is NoConnectionException);
+      bool unreachable(Object _, ApiException failure) =>
+          failure is NoConnectionException;
+      _failures.removeWhere(unreachable);
+      _checkFailures.removeWhere(unreachable);
     }
 
     if (_known case final known?) {
       _announce([
-        for (final request in requests)
-          if (!known.contains(request.id)) request.customer.name,
+        for (final item in cases)
+          if (!known.contains(item.id)) item,
       ]);
     }
     (_known ??= {}).addAll(ids);
 
-    if (view.desk == null) _delivered = null;
+    if (view.desk == null) _done = null;
     notifyListeners();
   }
 
-  Countdown _newCountdown(RequestCase request) {
+  Countdown _newCountdown(DeskCase item) {
     final countdown = Countdown(_clock);
     countdown.addListener(() {
       final left = countdown.value;
       if (left == null || left > _lastMinute) return;
-      if (_urgent.containsKey(request.id)) return;
-      _urgent[request.id] = request.customer.name;
+      if (_urgent.containsKey(item.id)) return;
+      _urgent[item.id] = item.subject;
       notifyListeners();
     });
     return countdown;
   }
 
-  void _announce(List<String> customers) {
-    if (customers.isEmpty) return;
-    _newCustomers = [..._newCustomers, ...customers];
+  void _announce(List<DeskCase> arrivals) {
+    if (arrivals.isEmpty) return;
+    _arrivals = [..._arrivals, ...arrivals];
     _noticeTimer?.cancel();
     _noticeTimer = Timer(_noticeTime, () {
-      _newCustomers = const [];
+      _arrivals = const [];
       notifyListeners();
     });
   }
 
-  /// Hands in the certificate for the open case. What is wrong with the file
-  /// itself is checked first, so that a private key is always warned about.
+  /// Hands in the certificate for the open request or complaint. What is wrong
+  /// with the file itself is checked first, so that a private key is always
+  /// warned about.
   Future<void> submit(List<int> bytes) async {
-    final request = _openCase;
-    if (request == null) return;
-    final id = request.id;
+    final item = _openCase;
+    if (item == null || item is DeskConnection) return;
+    final id = item.id;
     final problem = checkUpload(bytes, expected: isDerCertificate);
     final hold = problem == UploadProblem.privateKey
         ? null
@@ -252,7 +341,7 @@ class DeskModel extends ChangeNotifier {
         : company.busy
         ? Hold.busy
         : null;
-    _delivered = null;
+    _done = null;
     if (hold != null) {
       _holds[id] = hold;
       notifyListeners();
@@ -276,27 +365,78 @@ class DeskModel extends ChangeNotifier {
     notifyListeners();
     if (problem != null) return;
 
-    _submitting = id;
-    final failure = await company.send(
+    (_sent[id] ??= {}).add(utf8.decode(bytes, allowMalformed: true));
+    await _send(
+      item,
+      null,
       (token) => _api.issueCertificate(token, id, base64Encode(bytes)),
     );
+  }
+
+  /// Gives the verdict on the open connection request.
+  Future<void> judge(Decision decision) async {
+    final item = _openCase;
+    if (item is! DeskConnection || openCaseGone || paused || company.busy) {
+      return;
+    }
+    final reason = decision == Decision.reject ? _reasons[item.id] : null;
+    if (decision == Decision.reject && reason == null) return;
+    _done = null;
+    _failures.remove(item.id);
+    notifyListeners();
+    await _send(
+      item,
+      decision,
+      (token) => _api.gateVerdict(
+        token,
+        GateVerdictRequest(caseId: item.id, decision: decision, reason: reason),
+      ),
+    );
+  }
+
+  Future<void> _send(
+    DeskCase item,
+    Decision? decision,
+    Future<CompanyView> Function(String token) request,
+  ) async {
+    final id = item.id;
+    _submitting = id;
+    final failure = await company.send(request);
     if (_disposed) return;
     _submitting = null;
     _holds.removeWhere((_, hold) => hold == Hold.busy);
     failure is NoConnectionException
         ? _unanswered.add(id)
         : _unanswered.remove(id);
-    if (failure == null) {
-      _delivered = (id: id, customer: request.customer.name);
+    // A replacement with defects is answered with the complaint still open.
+    final rejected = item is DeskComplaint && _find(id) != null;
+    if (failure != null) {
+      _failures[id] = failure;
+    } else if (!rejected) {
+      _done = (closed: item, decision: decision);
       _pasted[id]?.clear();
       if (_openCase?.id == id) {
         _openCase = null;
         _returnTo = deliveredTarget;
       }
-    } else {
-      _failures[id] = failure;
     }
     notifyListeners();
+  }
+
+  /// Checks one signature without the workbench; the result comes with the
+  /// case.
+  Future<void> quickCheck(SignatureCheckRequest request) async {
+    final key = (request.caseId, request.certificate);
+    if (!_checking.add(key)) return;
+    _checkFailures.remove(key);
+    notifyListeners();
+    try {
+      await company.checkSignature(request);
+    } on ApiException catch (failure) {
+      _checkFailures[key] = failure;
+    }
+    _checking.remove(key);
+    if (!_disposed) notifyListeners();
   }
 
   /// What belongs to another company is of no use any more. The controllers are
@@ -304,16 +444,22 @@ class DeskModel extends ChangeNotifier {
   void _forget() {
     _known = null;
     _openCase = null;
-    _delivered = null;
+    _done = null;
+    _round = null;
     _submitting = _returnTo = null;
     _holds.clear();
     _unanswered.clear();
     _urgent.clear();
-    _newCustomers = const [];
+    _arrivals = const [];
     _noticeTimer?.cancel();
     _failures.clear();
     _tooLarge.clear();
     _outcomes.clear();
+    _gateOutcomes.clear();
+    _rejecting.clear();
+    _reasons.clear();
+    _checkFailures.clear();
+    _sent.clear();
     for (final controller in _pasted.values) {
       controller.clear();
     }

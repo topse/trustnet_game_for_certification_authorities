@@ -2,13 +2,13 @@ import 'package:drift/drift.dart';
 
 part 'authority_database.g.dart';
 
-/// Root and neighbour companies; the game itself is not stored yet.
+/// Root, neighbour companies and foreign CAs; the game itself is not stored yet.
 @DataClassName('AuthorityRow')
 class AuthorityTable extends Table {
   @override
   String get tableName => 'authorities';
 
-  /// `root` or the slug of a neighbour company.
+  /// `root`, the slug of a neighbour company, `foreign_root` or `foreign_ca`.
   TextColumn get id => text()();
 
   /// PKCS#8, unencrypted (Architektur.md §5).

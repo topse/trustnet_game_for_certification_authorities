@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 import 'package:watch_it/watch_it.dart';
 
+import '../../certificate/certificate_actions.dart';
 import '../../files/file_input.dart';
 import '../../files/pem_actions.dart';
 import '../../server/api_client.dart';
@@ -29,29 +30,182 @@ class CaseView extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
-    final language = watch(xca).language;
     final gone = desk.openCaseGone;
-    final busy = desk.company.busy || desk.paused || gone;
-    final pasted = desk.pasted(request.id);
-    final customer = request.customer;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        Wrap(
-          children: [
-            AppButton.secondary(
-              label: DeskTexts.back,
-              icon: Icons.arrow_back,
-              autofocus: true,
-              onPressed: desk.close,
-            ),
-          ],
+        BackToDesk(desk),
+        if (gone) InlineMessage.notice(_whyGone()),
+        RequestPapers(
+          id: request.id,
+          request: request.request,
+          tab: DeskTexts.folder(request.request.customer.name),
         ),
-        if (gone) InlineMessage.notice(_whyGone(pasted.text.isNotEmpty)),
+        _IssueWindow(
+          desk: desk,
+          id: request.id,
+          purpose: request.request.purpose,
+          companyName: companyName,
+          xca: xca,
+          error: _fileError(desk, request.id, gone: gone),
+        ),
+      ],
+    );
+  }
+
+  String _whyGone() {
+    final why = switch (desk.openOutcome) {
+      CaseOutcome.issued when desk.openUnanswered => DeskTexts.goneArrived,
+      CaseOutcome.issued => DeskTexts.goneIssued,
+      CaseOutcome.expired => DeskTexts.goneExpired,
+      null when !desk.roundRunning => DeskTexts.goneRoundOver,
+      null => DeskTexts.gone,
+    };
+    return _withUnsent(desk, why);
+  }
+}
+
+/// A complaint about a certificate with the way to replace it
+/// (Bildschirme.md §2.6).
+class ComplaintView extends WatchingWidget {
+  const ComplaintView({
+    super.key,
+    required this.desk,
+    required this.complaint,
+    required this.companyName,
+    required this.xca,
+  });
+
+  final DeskModel desk;
+  final ComplaintCase complaint;
+  final String companyName;
+  final XcaLanguageModel xca;
+
+  @override
+  Widget build(BuildContext context) {
+    final gone = desk.openCaseGone;
+    final id = complaint.id;
+    final request = complaint.request;
+    final retry = complaint.retryDefects;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        BackToDesk(desk),
+        if (gone)
+          InlineMessage.notice(
+            _withUnsent(
+              desk,
+              desk.roundRunning
+                  ? DeskTexts.goneComplaint
+                  : DeskTexts.goneComplaintRoundOver,
+            ),
+          ),
+        PaperSheet(
+          child: CopyableArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    DeskTexts.complaintHeading(
+                      complaint.rejectedBy,
+                      request.hostName,
+                    ),
+                    style: AppText.of(context).data,
+                  ),
+                ),
+                const Divider(),
+                const Heading(DeskTexts.defects),
+                for (final defect in complaint.defects)
+                  Text(DeskTexts.defect(defect)),
+              ],
+            ),
+          ),
+        ),
+        // Directly on the page background.
+        DefaultTextStyle.merge(
+          style: const TextStyle(color: Palette.edgeLight),
+          child: const Heading(DeskTexts.originalRequest),
+        ),
+        RequestPapers(
+          id: id,
+          request: request,
+          tab: DeskTexts.complaintFolder(request.customer.name),
+        ),
+        AppWindow(
+          title: DeskTexts.complainedCertificate,
+          child: CertificateActions(
+            certificate: complaint.certificate,
+            fileName: '${request.hostName}.crt',
+            downloadLabel: DeskTexts.downloadCertificate,
+            company: desk.company,
+          ),
+        ),
+        _IssueWindow(
+          desk: desk,
+          id: id,
+          purpose: request.purpose,
+          companyName: companyName,
+          xca: xca,
+          error:
+              _fileError(desk, id, gone: gone) ??
+              // Not while the next one is on its way, so that the answer is
+              // brought into view even if it is the same.
+              (retry.isEmpty || gone || desk.submitting(id)
+                  ? null
+                  : DeskTexts.retryRejected(retry)),
+        ),
+      ],
+    );
+  }
+}
+
+/// The way back, and what takes the focus when a case is opened.
+class BackToDesk extends StatelessWidget {
+  const BackToDesk(this.desk, {super.key});
+
+  final DeskModel desk;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    children: [
+      AppButton.secondary(
+        label: DeskTexts.back,
+        icon: Icons.arrow_back,
+        autofocus: true,
+        onPressed: desk.close,
+      ),
+    ],
+  );
+}
+
+/// What the customer has handed in.
+class RequestPapers extends StatelessWidget {
+  const RequestPapers({
+    super.key,
+    required this.id,
+    required this.request,
+    required this.tab,
+  });
+
+  /// Of the case; what is shown belongs to it.
+  final String id;
+  final CustomerRequest request;
+  final String tab;
+
+  @override
+  Widget build(BuildContext context) {
+    final customer = request.customer;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
         Folder(
-          tab: DeskTexts.folder(customer.name),
+          tab: tab,
           child: CopyableArea(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,8 +224,7 @@ class CaseView extends WatchingWidget {
         AppWindow(
           title: DeskTexts.csr,
           child: PemActions(
-            // What was shown belongs to this request.
-            key: ValueKey(request.id),
+            key: ValueKey(id),
             pem: request.csrPem,
             download: (
               label: DeskTexts.downloadCsr,
@@ -79,100 +232,113 @@ class CaseView extends WatchingWidget {
             ),
           ),
         ),
-        AppWindow(
-          title: DeskTexts.issue,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [
-              if (desk.paused) const InlineMessage.notice(DeskTexts.paused),
-              Wrap(
-                children: [
-                  AppButton.secondary(
-                    label: DeskTexts.signingHelp,
-                    icon: desk.helpShown
-                        ? Icons.expand_less
-                        : Icons.expand_more,
-                    onPressed: desk.toggleHelp,
-                  ),
-                ],
-              ),
-              if (desk.helpShown) ...[
-                XcaLanguageSwitch(xca),
-                CopyableArea(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 8,
-                    children: [
-                      for (final step in DeskTexts.signingSteps(
-                        companyName,
-                        request.purpose,
-                        language,
-                      ))
-                        Text(step),
-                    ],
-                  ),
-                ),
-              ],
-              FileInput(
-                key: ValueKey(request.id),
-                pasted: pasted,
-                textLabel: DeskTexts.pasteLabel,
-                busy: busy,
-                error: _error(gone: gone),
-                onFile: desk.submit,
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
-
-  /// What is said at the input about the last file.
-  String? _error({required bool gone}) {
-    final failure = desk.failure(request.id);
-    final warning = switch (failure) {
-      RefusedException(code: ApiErrorCode.containsPrivateKey) => true,
-      _ => false,
-    };
-    return switch (desk.hold(request.id)) {
-      Hold.paused => DeskTexts.heldPaused,
-      Hold.busy => DeskTexts.heldBusy,
-      Hold.gone => DeskTexts.heldGone,
-      // Once the case is gone, the message above says the rest.
-      null when gone && !warning => null,
-      null when desk.tooLarge(request.id) => DeskTexts.fileTooLarge,
-      null => failure == null ? null : DeskTexts.failure(failure),
-    };
-  }
-
-  String _whyGone(bool entered) {
-    final why = switch (desk.openOutcome) {
-      CaseOutcome.issued when desk.openUnanswered => DeskTexts.goneArrived,
-      CaseOutcome.issued => DeskTexts.goneIssued,
-      CaseOutcome.expired => DeskTexts.goneExpired,
-      null when !desk.roundRunning => DeskTexts.goneRoundOver,
-      null => DeskTexts.gone,
-    };
-    return entered && !desk.openUnanswered
-        ? '$why ${DeskTexts.notHandedIn}'
-        : why;
-  }
 }
 
-/// The time left for the open case. It stands below the header, so that it
-/// stays in sight down to the upload.
-class CaseDeadline extends WatchingWidget {
-  const CaseDeadline({super.key, required this.desk, required this.request});
+/// The upload of the certificate, with the help for XCA.
+class _IssueWindow extends WatchingWidget {
+  const _IssueWindow({
+    required this.desk,
+    required this.id,
+    required this.purpose,
+    required this.companyName,
+    required this.xca,
+    required this.error,
+  });
 
   final DeskModel desk;
-  final RequestCase request;
+  final String id;
+  final CertificatePurpose purpose;
+  final String companyName;
+  final XcaLanguageModel xca;
+  final String? error;
 
   @override
   Widget build(BuildContext context) {
-    final remaining = watch(desk.countdown(request.id)!).value!;
-    final urgent = desk.urgent.containsKey(request.id);
+    final language = watch(xca).language;
+    return AppWindow(
+      title: DeskTexts.issue,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (desk.paused) const InlineMessage.notice(DeskTexts.paused),
+          Wrap(
+            children: [
+              AppButton.secondary(
+                label: DeskTexts.signingHelp,
+                icon: desk.helpShown ? Icons.expand_less : Icons.expand_more,
+                onPressed: desk.toggleHelp,
+              ),
+            ],
+          ),
+          if (desk.helpShown) ...[
+            XcaLanguageSwitch(xca),
+            CopyableArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [
+                  for (final step in DeskTexts.signingSteps(
+                    companyName,
+                    purpose,
+                    language,
+                  ))
+                    Text(step),
+                ],
+              ),
+            ),
+          ],
+          FileInput(
+            key: ValueKey(id),
+            pasted: desk.pasted(id),
+            textLabel: DeskTexts.pasteLabel,
+            busy: desk.company.busy || desk.paused || desk.openCaseGone,
+            error: error,
+            onFile: desk.submit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What is said at the input about the last file.
+String? _fileError(DeskModel desk, String id, {required bool gone}) {
+  final failure = desk.failure(id);
+  final warning = switch (failure) {
+    RefusedException(code: ApiErrorCode.containsPrivateKey) => true,
+    _ => false,
+  };
+  return switch (desk.hold(id)) {
+    Hold.paused => DeskTexts.heldPaused,
+    Hold.busy => DeskTexts.heldBusy,
+    Hold.gone => DeskTexts.heldGone,
+    // Once the case is gone, the message above says the rest.
+    null when gone && !warning => null,
+    null when desk.tooLarge(id) => DeskTexts.fileTooLarge,
+    null => failure == null ? null : DeskTexts.failure(failure),
+  };
+}
+
+/// Adds that the entered text was not handed in, where that is known.
+String _withUnsent(DeskModel desk, String why) =>
+    desk.openUnsent ? '$why ${DeskTexts.notHandedIn}' : why;
+
+/// The time left for the open case. It stands below the header, so that it
+/// stays in sight down to the upload or the verdict.
+class CaseDeadline extends WatchingWidget {
+  const CaseDeadline({super.key, required this.desk, required this.item});
+
+  final DeskModel desk;
+  final DeskCase item;
+
+  @override
+  Widget build(BuildContext context) {
+    final remaining = watch(desk.countdown(item.id)!).value!;
+    final urgent = desk.urgent.containsKey(item.id);
     return UrgentFrame(
       urgent: urgent,
       child: Bevel(
@@ -181,7 +347,7 @@ class CaseDeadline extends WatchingWidget {
           spacing: 12,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text(DeskTexts.deadline(request.customer.name)),
+            Text(DeskTexts.deadline(item.subject)),
             Counter(remaining),
             UrgentMark(urgent: urgent, label: DeskTexts.lastMinute),
           ],

@@ -65,6 +65,7 @@ Alle Schlüssel in dieser Liste erzeugt und verwahrt der Server. Schlüsselart �
 | **Sub-CA einer Schülerfirma** | `CN=<Firmenname> CA, O=<Firmenname>` – vom Koordinator gesetzt, gleich was im CSR steht | TrustNet Root | `CA:TRUE`, `pathlen:0`, KeyUsage `keyCertSign`, `cRLSign`; **Namensbeschränkung** (Name Constraints, nicht kritisch): erlaubt ist nur `<kürzel>.trustnet.game` und darunter; 2 Jahre gültig; Subject Key Identifier und Authority Key Identifier gesetzt |
 | **Sub-CA einer Nachbarfirma** | `CN=<Firmenname> CA, O=<Firmenname>` | TrustNet Root | wie Schülerfirma; Schlüssel beim Server |
 | **Kundenzertifikat einer Nachbarfirma** | `CN=<Hostname>, O=<Kundenname>` | Sub-CA der Nachbarfirma | je nach Zweck, siehe §5 |
+| **Fremde Root und fremde Sub-CA** | `CN=Global Trust Root` und `CN=SecureSign CA` | die fremde Root | nur für Angriffe ([`Katalog.md`](Katalog.md) K2), nie im Verzeichnis; Schlüssel beim Server |
 
 **Die drei Nachbarfirmen** (fest): `AlpenTrust` (Kürzel `alpentrust`), `HanseSign` (`hansesign`), `RheinCert` (`rheincert`). Sie werden beim ersten Serverstart angelegt.
 
@@ -182,6 +183,16 @@ Jeder Arbeitsplatz hat **zwei Plätze**. Wird ein Platz frei (Vorgang erledigt o
    - **Schülerzertifikat:** ein Zertifikat, das eine *andere* Schülerfirma in diesem Spiel ausgestellt hat, das dieser Firma noch nicht vorgelegt wurde und das insgesamt weniger als zweimal vorgelegt wurde. Ältere zuerst.
    - **Nachbarzertifikat:** ein einwandfreies Kundenzertifikat einer Nachbarfirma, frisch erzeugt.
 3. Ist die gewürfelte Quelle leer (kein passendes Schülerzertifikat vorhanden), nimmt der Koordinator ein Nachbarzertifikat.
+
+**Einzelheiten zur Pforte:**
+
+- Angriffe benutzen nur Hostnamen anderer Firmen, nie die eigenen Kunden: Zulässige Verbindungsanfragen kommen nie aus dem eigenen Namensraum, ein eigener Hostname wäre also schon die Auflösung.
+- Wessen Hostnamen ein Angriff benutzt, würfelt der Koordinator im Verhältnis der Anteile von Schüler- und Nachbarzertifikaten (§10). Einen Namen aus dem Namensraum einer Schülerfirma nimmt er nur, wenn dieser Firma gerade auch ein echtes Schülerzertifikat vorgelegt werden könnte. So verrät der Namensraum nichts: Vor dem ersten hochgeladenen Zertifikat wäre sonst jeder Name einer Schülerfirma ein sicherer Angriff.
+- Die Wiederholungsregel läuft in Durchgängen: Jeder wählbare Angriff kommt je Durchgang einmal vor, in zufälliger Reihenfolge und nie zweimal direkt hintereinander. Eine strenge Auslegung ergäbe nach dem ersten Durchgang eine feste, vorhersagbare Folge.
+- Ein Schülerzertifikat gilt als vorgelegt, sobald die Verbindungsanfrage erscheint – auch wenn sie abläuft oder die Runde endet.
+- Die zwei offenen Verbindungsanfragen haben verschiedene Ziele.
+- Die Nachbarfirmen haben wie die Schülerfirmen je Spiel sechs feste Kunden.
+- Für Fristen, Pausen, das Rundenende und zwei Geräte mit demselben Vorgang gilt an der Pforte dasselbe wie am Schalter (§4.3).
 
 Das Ziel einer Verbindungsanfrage ist der Hostname, für den das vorgelegte Zertifikat gedacht ist – außer bei Angriffen, die genau diese Übereinstimmung brechen (N5).
 
@@ -312,7 +323,9 @@ Eine Reklamation entsteht, wenn eine Firma an der Pforte ein Zertifikat einer **
 - Das fehlerhafte Zertifikat wird ab der Reklamation keiner weiteren Firma mehr vorgelegt.
 - Weist eine Firma ein *einwandfreies* Schülerzertifikat ab, entsteht keine Reklamation. Der Aussteller erfährt davon nichts.
 - Der Mangel `GESPERRT` löst nie eine Reklamation aus und führt nie zum Abzug „fehlerhaft ausgestellt": Ein gesperrtes Zertifikat abzuweisen, ist der gewollte Verlauf.
-- Maßgeblich sind nur wirksame Mängel (§5.2).
+- Maßgeblich sind nur wirksame Mängel (§5.2). Auch die Reklamation nennt nur diese; Mängel späterer Runden verrät sie nicht. Aufgeführt sind die Mängel aus der Prüfung an der Pforte und aus der stillen Prüfung am Schalter, damit die Firma alles sieht, was das neue Zertifikat erfüllen muss.
+- Ist die ausstellende Firma beim Rundenende noch nicht fertig, ist die Reklamation verworfen; das alte Zertifikat bleibt aus dem Umlauf.
+- Ein neues Zertifikat, das wieder wirksame Mängel hat, wird nicht angenommen und kommt nicht in den Umlauf.
 
 ### 6.4 Hinweise
 

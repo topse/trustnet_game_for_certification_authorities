@@ -78,12 +78,14 @@ void main() {
           DefectNote(text: 'Name außerhalb', effectiveFromRound: 3),
           DefectNote(text: 'Kette fehlt', effectiveFromRound: 1),
         ],
+        complaint: ComplaintState.open,
       ),
       IssuedRecord(
         round: 1,
         customerName: 'Müller GmbH',
         hostName: 'www.mueller.nordcert.trustnet.game',
         defects: [],
+        complaint: null,
       ),
     ],
   );
@@ -119,6 +121,75 @@ void main() {
     );
     expect(find.text('Mangel: Kette fehlt'), findsOneWidget);
     expect(find.text('ohne Mangel'), findsOneWidget);
+  });
+
+  testApp('the details say how each complaint stands', (app) async {
+    app.server.counterRecords['NordCert'] = CounterRecord(
+      open: 0,
+      expired: 0,
+      issued: [
+        for (final state in ComplaintState.values)
+          IssuedRecord(
+            round: 1,
+            customerName: 'Müller GmbH',
+            hostName: 'www.mueller.nordcert.trustnet.game',
+            defects: const [],
+            complaint: state,
+          ),
+      ],
+    );
+    await opened(app);
+
+    for (final state in ['offen', 'behoben', 'verworfen']) {
+      expect(find.text('Reklamation: $state'), findsOneWidget);
+    }
+  });
+
+  const gate = GateRecord(
+    open: 1,
+    expired: 3,
+    verdicts: [
+      GateVerdictRecord(
+        round: 1,
+        target: 'shop.a.trustnet.game',
+        source: 'Falsche Signatur',
+        decision: Decision.reject,
+        decisionRight: true,
+        reasonRight: false,
+      ),
+      GateVerdictRecord(
+        round: 1,
+        target: 'shop.b.trustnet.game',
+        source: 'Einwandfrei',
+        decision: Decision.trust,
+        decisionRight: false,
+        reasonRight: null,
+      ),
+    ],
+  );
+
+  testApp('each company has a line about its gate', (app) async {
+    app.server
+      ..addCompany('NordCert')
+      ..gateRecords['NordCert'] = gate;
+    await signedIn(app);
+
+    expect(
+      find.text('Pforte: 1 offen · 2 beurteilt, davon 1 falsch · 3 abgelaufen'),
+      findsOneWidget,
+    );
+  });
+
+  testApp('the details list the verdicts at the gate', (app) async {
+    app.server.gateRecords['NordCert'] = gate;
+    await opened(app);
+
+    expect(find.text('Offen: 1 · Abgelaufen: 3'), findsOneWidget);
+    expect(find.text('Runde 1 · shop.a.trustnet.game'), findsOneWidget);
+    expect(find.text('Falsche Signatur'), findsOneWidget);
+    expect(find.text('abgewiesen: richtig'), findsOneWidget);
+    expect(find.text('Grund falsch'), findsOneWidget);
+    expect(find.text('vertraut: falsch'), findsOneWidget);
   });
 
   testApp('says why a reset is not possible', (app) async {

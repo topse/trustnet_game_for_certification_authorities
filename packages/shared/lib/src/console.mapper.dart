@@ -90,6 +90,56 @@ extension GameActionMapperExtension on GameAction {
   }
 }
 
+class ComplaintStateMapper extends EnumMapper<ComplaintState> {
+  ComplaintStateMapper._();
+
+  static ComplaintStateMapper? _instance;
+  static ComplaintStateMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ComplaintStateMapper._());
+    }
+    return _instance!;
+  }
+
+  static ComplaintState fromValue(dynamic value) {
+    ensureInitialized();
+    return MapperContainer.globals.fromValue(value);
+  }
+
+  @override
+  ComplaintState decode(dynamic value) {
+    switch (value) {
+      case r'open':
+        return ComplaintState.open;
+      case r'resolved':
+        return ComplaintState.resolved;
+      case r'discarded':
+        return ComplaintState.discarded;
+      default:
+        throw MapperException.unknownEnumValue(value);
+    }
+  }
+
+  @override
+  dynamic encode(ComplaintState self) {
+    switch (self) {
+      case ComplaintState.open:
+        return r'open';
+      case ComplaintState.resolved:
+        return r'resolved';
+      case ComplaintState.discarded:
+        return r'discarded';
+    }
+  }
+}
+
+extension ComplaintStateMapperExtension on ComplaintState {
+  String toValue() {
+    ComplaintStateMapper.ensureInitialized();
+    return MapperContainer.globals.toValue<ComplaintState>(this) as String;
+  }
+}
+
 class ConsoleLoginRequestMapper extends ClassMapperBase<ConsoleLoginRequest> {
   ConsoleLoginRequestMapper._();
 
@@ -563,6 +613,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = ConsoleCompanyMapper._());
       CounterRecordMapper.ensureInitialized();
+      GateRecordMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -600,6 +651,11 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     'counter',
     _$counter,
   );
+  static GateRecord _$gate(ConsoleCompany v) => v.gate;
+  static const Field<ConsoleCompany, GateRecord> _f$gate = Field(
+    'gate',
+    _$gate,
+  );
 
   @override
   final MappableFields<ConsoleCompany> fields = const {
@@ -610,6 +666,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     #operational: _f$operational,
     #onboardingResettable: _f$onboardingResettable,
     #counter: _f$counter,
+    #gate: _f$gate,
   };
 
   static ConsoleCompany _instantiate(DecodingData data) {
@@ -621,6 +678,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       operational: data.dec(_f$operational),
       onboardingResettable: data.dec(_f$onboardingResettable),
       counter: data.dec(_f$counter),
+      gate: data.dec(_f$gate),
     );
   }
 
@@ -687,6 +745,7 @@ extension ConsoleCompanyValueCopy<$R, $Out>
 abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   CounterRecordCopyWith<$R, CounterRecord, CounterRecord> get counter;
+  GateRecordCopyWith<$R, GateRecord, GateRecord> get gate;
   $R call({
     String? name,
     String? slug,
@@ -695,6 +754,7 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     bool? operational,
     bool? onboardingResettable,
     CounterRecord? counter,
+    GateRecord? gate,
   });
   ConsoleCompanyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -713,6 +773,9 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
   CounterRecordCopyWith<$R, CounterRecord, CounterRecord> get counter =>
       $value.counter.copyWith.$chain((v) => call(counter: v));
   @override
+  GateRecordCopyWith<$R, GateRecord, GateRecord> get gate =>
+      $value.gate.copyWith.$chain((v) => call(gate: v));
+  @override
   $R call({
     String? name,
     String? slug,
@@ -721,6 +784,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     bool? operational,
     bool? onboardingResettable,
     CounterRecord? counter,
+    GateRecord? gate,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -731,6 +795,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       if (onboardingResettable != null)
         #onboardingResettable: onboardingResettable,
       if (counter != null) #counter: counter,
+      if (gate != null) #gate: gate,
     }),
   );
   @override
@@ -745,6 +810,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       or: $value.onboardingResettable,
     ),
     counter: data.get(#counter, or: $value.counter),
+    gate: data.get(#gate, or: $value.gate),
   );
 
   @override
@@ -916,6 +982,7 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = IssuedRecordMapper._());
       DefectNoteMapper.ensureInitialized();
+      ComplaintStateMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -940,6 +1007,11 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
     'defects',
     _$defects,
   );
+  static ComplaintState? _$complaint(IssuedRecord v) => v.complaint;
+  static const Field<IssuedRecord, ComplaintState> _f$complaint = Field(
+    'complaint',
+    _$complaint,
+  );
 
   @override
   final MappableFields<IssuedRecord> fields = const {
@@ -947,6 +1019,7 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
     #customerName: _f$customerName,
     #hostName: _f$hostName,
     #defects: _f$defects,
+    #complaint: _f$complaint,
   };
 
   static IssuedRecord _instantiate(DecodingData data) {
@@ -955,6 +1028,7 @@ class IssuedRecordMapper extends ClassMapperBase<IssuedRecord> {
       customerName: data.dec(_f$customerName),
       hostName: data.dec(_f$hostName),
       defects: data.dec(_f$defects),
+      complaint: data.dec(_f$complaint),
     );
   }
 
@@ -1027,6 +1101,7 @@ abstract class IssuedRecordCopyWith<$R, $In extends IssuedRecord, $Out>
     String? customerName,
     String? hostName,
     List<DefectNote>? defects,
+    ComplaintState? complaint,
   });
   IssuedRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -1052,12 +1127,14 @@ class _IssuedRecordCopyWithImpl<$R, $Out>
     String? customerName,
     String? hostName,
     List<DefectNote>? defects,
+    Object? complaint = $none,
   }) => $apply(
     FieldCopyWithData({
       if (round != null) #round: round,
       if (customerName != null) #customerName: customerName,
       if (hostName != null) #hostName: hostName,
       if (defects != null) #defects: defects,
+      if (complaint != $none) #complaint: complaint,
     }),
   );
   @override
@@ -1066,6 +1143,7 @@ class _IssuedRecordCopyWithImpl<$R, $Out>
     customerName: data.get(#customerName, or: $value.customerName),
     hostName: data.get(#hostName, or: $value.hostName),
     defects: data.get(#defects, or: $value.defects),
+    complaint: data.get(#complaint, or: $value.complaint),
   );
 
   @override
@@ -1201,6 +1279,347 @@ class _DefectNoteCopyWithImpl<$R, $Out>
   DefectNoteCopyWith<$R2, DefectNote, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _DefectNoteCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class GateRecordMapper extends ClassMapperBase<GateRecord> {
+  GateRecordMapper._();
+
+  static GateRecordMapper? _instance;
+  static GateRecordMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = GateRecordMapper._());
+      GateVerdictRecordMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'GateRecord';
+
+  static int _$open(GateRecord v) => v.open;
+  static const Field<GateRecord, int> _f$open = Field('open', _$open);
+  static int _$expired(GateRecord v) => v.expired;
+  static const Field<GateRecord, int> _f$expired = Field('expired', _$expired);
+  static List<GateVerdictRecord> _$verdicts(GateRecord v) => v.verdicts;
+  static const Field<GateRecord, List<GateVerdictRecord>> _f$verdicts = Field(
+    'verdicts',
+    _$verdicts,
+  );
+
+  @override
+  final MappableFields<GateRecord> fields = const {
+    #open: _f$open,
+    #expired: _f$expired,
+    #verdicts: _f$verdicts,
+  };
+
+  static GateRecord _instantiate(DecodingData data) {
+    return GateRecord(
+      open: data.dec(_f$open),
+      expired: data.dec(_f$expired),
+      verdicts: data.dec(_f$verdicts),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static GateRecord fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<GateRecord>(map);
+  }
+
+  static GateRecord fromJson(String json) {
+    return ensureInitialized().decodeJson<GateRecord>(json);
+  }
+}
+
+mixin GateRecordMappable {
+  String toJson() {
+    return GateRecordMapper.ensureInitialized().encodeJson<GateRecord>(
+      this as GateRecord,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return GateRecordMapper.ensureInitialized().encodeMap<GateRecord>(
+      this as GateRecord,
+    );
+  }
+
+  GateRecordCopyWith<GateRecord, GateRecord, GateRecord> get copyWith =>
+      _GateRecordCopyWithImpl<GateRecord, GateRecord>(
+        this as GateRecord,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return GateRecordMapper.ensureInitialized().stringifyValue(
+      this as GateRecord,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return GateRecordMapper.ensureInitialized().equalsValue(
+      this as GateRecord,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return GateRecordMapper.ensureInitialized().hashValue(this as GateRecord);
+  }
+}
+
+extension GateRecordValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, GateRecord, $Out> {
+  GateRecordCopyWith<$R, GateRecord, $Out> get $asGateRecord =>
+      $base.as((v, t, t2) => _GateRecordCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class GateRecordCopyWith<$R, $In extends GateRecord, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    GateVerdictRecord,
+    GateVerdictRecordCopyWith<$R, GateVerdictRecord, GateVerdictRecord>
+  >
+  get verdicts;
+  $R call({int? open, int? expired, List<GateVerdictRecord>? verdicts});
+  GateRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _GateRecordCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, GateRecord, $Out>
+    implements GateRecordCopyWith<$R, GateRecord, $Out> {
+  _GateRecordCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<GateRecord> $mapper =
+      GateRecordMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    GateVerdictRecord,
+    GateVerdictRecordCopyWith<$R, GateVerdictRecord, GateVerdictRecord>
+  >
+  get verdicts => ListCopyWith(
+    $value.verdicts,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(verdicts: v),
+  );
+  @override
+  $R call({int? open, int? expired, List<GateVerdictRecord>? verdicts}) =>
+      $apply(
+        FieldCopyWithData({
+          if (open != null) #open: open,
+          if (expired != null) #expired: expired,
+          if (verdicts != null) #verdicts: verdicts,
+        }),
+      );
+  @override
+  GateRecord $make(CopyWithData data) => GateRecord(
+    open: data.get(#open, or: $value.open),
+    expired: data.get(#expired, or: $value.expired),
+    verdicts: data.get(#verdicts, or: $value.verdicts),
+  );
+
+  @override
+  GateRecordCopyWith<$R2, GateRecord, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _GateRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class GateVerdictRecordMapper extends ClassMapperBase<GateVerdictRecord> {
+  GateVerdictRecordMapper._();
+
+  static GateVerdictRecordMapper? _instance;
+  static GateVerdictRecordMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = GateVerdictRecordMapper._());
+      DecisionMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'GateVerdictRecord';
+
+  static int _$round(GateVerdictRecord v) => v.round;
+  static const Field<GateVerdictRecord, int> _f$round = Field('round', _$round);
+  static String _$target(GateVerdictRecord v) => v.target;
+  static const Field<GateVerdictRecord, String> _f$target = Field(
+    'target',
+    _$target,
+  );
+  static String _$source(GateVerdictRecord v) => v.source;
+  static const Field<GateVerdictRecord, String> _f$source = Field(
+    'source',
+    _$source,
+  );
+  static Decision _$decision(GateVerdictRecord v) => v.decision;
+  static const Field<GateVerdictRecord, Decision> _f$decision = Field(
+    'decision',
+    _$decision,
+  );
+  static bool _$decisionRight(GateVerdictRecord v) => v.decisionRight;
+  static const Field<GateVerdictRecord, bool> _f$decisionRight = Field(
+    'decisionRight',
+    _$decisionRight,
+  );
+  static bool? _$reasonRight(GateVerdictRecord v) => v.reasonRight;
+  static const Field<GateVerdictRecord, bool> _f$reasonRight = Field(
+    'reasonRight',
+    _$reasonRight,
+  );
+
+  @override
+  final MappableFields<GateVerdictRecord> fields = const {
+    #round: _f$round,
+    #target: _f$target,
+    #source: _f$source,
+    #decision: _f$decision,
+    #decisionRight: _f$decisionRight,
+    #reasonRight: _f$reasonRight,
+  };
+
+  static GateVerdictRecord _instantiate(DecodingData data) {
+    return GateVerdictRecord(
+      round: data.dec(_f$round),
+      target: data.dec(_f$target),
+      source: data.dec(_f$source),
+      decision: data.dec(_f$decision),
+      decisionRight: data.dec(_f$decisionRight),
+      reasonRight: data.dec(_f$reasonRight),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static GateVerdictRecord fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<GateVerdictRecord>(map);
+  }
+
+  static GateVerdictRecord fromJson(String json) {
+    return ensureInitialized().decodeJson<GateVerdictRecord>(json);
+  }
+}
+
+mixin GateVerdictRecordMappable {
+  String toJson() {
+    return GateVerdictRecordMapper.ensureInitialized()
+        .encodeJson<GateVerdictRecord>(this as GateVerdictRecord);
+  }
+
+  Map<String, dynamic> toMap() {
+    return GateVerdictRecordMapper.ensureInitialized()
+        .encodeMap<GateVerdictRecord>(this as GateVerdictRecord);
+  }
+
+  GateVerdictRecordCopyWith<
+    GateVerdictRecord,
+    GateVerdictRecord,
+    GateVerdictRecord
+  >
+  get copyWith =>
+      _GateVerdictRecordCopyWithImpl<GateVerdictRecord, GateVerdictRecord>(
+        this as GateVerdictRecord,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return GateVerdictRecordMapper.ensureInitialized().stringifyValue(
+      this as GateVerdictRecord,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return GateVerdictRecordMapper.ensureInitialized().equalsValue(
+      this as GateVerdictRecord,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return GateVerdictRecordMapper.ensureInitialized().hashValue(
+      this as GateVerdictRecord,
+    );
+  }
+}
+
+extension GateVerdictRecordValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, GateVerdictRecord, $Out> {
+  GateVerdictRecordCopyWith<$R, GateVerdictRecord, $Out>
+  get $asGateVerdictRecord => $base.as(
+    (v, t, t2) => _GateVerdictRecordCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class GateVerdictRecordCopyWith<
+  $R,
+  $In extends GateVerdictRecord,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({
+    int? round,
+    String? target,
+    String? source,
+    Decision? decision,
+    bool? decisionRight,
+    bool? reasonRight,
+  });
+  GateVerdictRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _GateVerdictRecordCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, GateVerdictRecord, $Out>
+    implements GateVerdictRecordCopyWith<$R, GateVerdictRecord, $Out> {
+  _GateVerdictRecordCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<GateVerdictRecord> $mapper =
+      GateVerdictRecordMapper.ensureInitialized();
+  @override
+  $R call({
+    int? round,
+    String? target,
+    String? source,
+    Decision? decision,
+    bool? decisionRight,
+    Object? reasonRight = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (round != null) #round: round,
+      if (target != null) #target: target,
+      if (source != null) #source: source,
+      if (decision != null) #decision: decision,
+      if (decisionRight != null) #decisionRight: decisionRight,
+      if (reasonRight != $none) #reasonRight: reasonRight,
+    }),
+  );
+  @override
+  GateVerdictRecord $make(CopyWithData data) => GateVerdictRecord(
+    round: data.get(#round, or: $value.round),
+    target: data.get(#target, or: $value.target),
+    source: data.get(#source, or: $value.source),
+    decision: data.get(#decision, or: $value.decision),
+    decisionRight: data.get(#decisionRight, or: $value.decisionRight),
+    reasonRight: data.get(#reasonRight, or: $value.reasonRight),
+  );
+
+  @override
+  GateVerdictRecordCopyWith<$R2, GateVerdictRecord, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _GateVerdictRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {

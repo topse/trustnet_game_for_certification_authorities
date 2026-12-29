@@ -14,6 +14,8 @@ import '../../domain/pki/pki.dart';
 import 'authority_database.dart';
 
 const _rootId = 'root';
+const _foreignRootId = 'foreign_root';
+const _foreignCaId = 'foreign_ca';
 
 /// SQLite's result codes for a file that is no database or a broken one. 1 is
 /// its general error, which here means a table or column is missing.
@@ -55,8 +57,9 @@ class AuthorityStoreException implements Exception {
   String toString() => message;
 }
 
-/// Reads Root and neighbour companies from the file at [path]. If it holds
-/// none they are made and stored, later a certificate of a neighbour that
+/// Reads Root, neighbour companies and foreign CAs from the file at [path]. If
+/// it holds none they are made and stored; a file from before the foreign CAs
+/// gets them added. Later a certificate of a neighbour or of the foreign CA that
 /// expires within a year is issued anew.
 ///
 /// No file is ever deleted or replaced: anything wrong with it is an
@@ -150,16 +153,22 @@ Future<Authorities> _readOrCreate(
   ];
 
   // Keys take a while, so they are made before the file is locked.
-  final created = (await rows()).isEmpty
+  final before = await rows();
+  final created = before.isEmpty
       ? createAuthorities(
           rootKey: await newKey(),
           neighbourKeys: {
             for (final (name: _, :slug) in neighbourCompanies)
               slug: await newKey(),
           },
+          foreignRootKey: await newKey(),
+          foreignCaKey: await newKey(),
           now: clock.now(),
           random: random,
         )
+      : null;
+  final foreignKeys = before.isNotEmpty && !_hasForeign(before)
+      ? (root: await newKey(), ca: await newKey())
       : null;
 
   // From here on no other process can write, so what is read now stays true.
@@ -171,9 +180,19 @@ Future<Authorities> _readOrCreate(
     await _save(database, authorities);
   } else {
     // Also if another start was quicker: its authorities are the ones.
-    final stored = _decode(found, path);
+    final added = foreignKeys != null && !_hasForeign(found)
+        ? createForeignAuthorities(
+            rootKey: foreignKeys.root,
+            caKey: foreignKeys.ca,
+            now: clock.now(),
+            random: random,
+          )
+        : null;
+    final stored = _decode(found, path, added: added);
     authorities = renewExpiring(stored, now: clock.now(), random: random);
-    if (authorities != stored) await _save(database, authorities);
+    if (added != null || authorities != stored) {
+      await _save(database, authorities);
+    }
   }
   // Shows at the start, not in the middle of a game, that the file can't be
   // written.
@@ -184,10 +203,15 @@ Future<Authorities> _readOrCreate(
   return authorities;
 }
 
+bool _hasForeign(List<Map<String, Object?>> rows) =>
+    rows.any((row) => row['id'] == _foreignRootId || row['id'] == _foreignCaId);
+
 Future<void> _save(AuthorityDatabase database, Authorities authorities) async {
   for (final MapEntry(key: id, value: authority) in {
     _rootId: authorities.root,
     ...authorities.neighbours,
+    _foreignRootId: authorities.foreignRoot,
+    _foreignCaId: authorities.foreignCa,
   }.entries) {
     await database
         .into(database.authorityTable)
@@ -202,8 +226,12 @@ Future<void> _save(AuthorityDatabase database, Authorities authorities) async {
 }
 
 /// The columns are checked by hand: another program may have put anything
-/// into them.
-Authorities _decode(List<Map<String, Object?>> rows, String path) {
+/// into them. [added] stands for the foreign CAs a file does not have yet.
+Authorities _decode(
+  List<Map<String, Object?>> rows,
+  String path, {
+  ({Authority foreignRoot, Authority foreignCa})? added,
+}) {
   final byId = {for (final row in rows) row['id']: row};
   Never damaged(String detail) =>
       throw AuthorityStoreException.damaged(path, detail);
@@ -230,6 +258,8 @@ Authorities _decode(List<Map<String, Object?>> rows, String path) {
   final root = read(_rootId);
   final authorities = Authorities(
     root: root,
+    foreignRoot: added?.foreignRoot ?? read(_foreignRootId),
+    foreignCa: added?.foreignCa ?? read(_foreignCaId),
     neighbours: {
       for (final (name: _, :slug) in neighbourCompanies) slug: read(slug),
     },
@@ -237,6 +267,12 @@ Authorities _decode(List<Map<String, Object?>> rows, String path) {
   for (final authority in [root, ...authorities.neighbours.values]) {
     if (!verifySignature(authority.certificate, root.key.publicKey)) {
       damaged('ein Zertifikat ist nicht von der Root signiert');
+    }
+  }
+  final foreignKey = authorities.foreignRoot.key.publicKey;
+  for (final authority in [authorities.foreignRoot, authorities.foreignCa]) {
+    if (!verifySignature(authority.certificate, foreignKey)) {
+      damaged('ein Zertifikat ist nicht von der fremden Root signiert');
     }
   }
   return authorities;

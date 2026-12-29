@@ -49,6 +49,7 @@ void main() {
             operational: false,
             onboardingResettable: false,
             counter: const CounterRecord(open: 0, expired: 0, issued: []),
+            gate: const GateRecord(open: 0, expired: 0, verdicts: []),
           ),
         ],
       ),

@@ -28,8 +28,16 @@ void main() {
   });
   tearDown(() => folder.deleteSync(recursive: true));
 
-  Future<PrivateKey> newKey() async =>
-      fixtureKey(['root', 'other_ca', 'second', 'other_root'][keysMade++]);
+  Future<PrivateKey> newKey() async => fixtureKey(
+    [
+      'root',
+      'other_ca',
+      'second',
+      'other_root',
+      'openssl',
+      'attacker',
+    ][keysMade++],
+  );
 
   Future<Authorities> open([DateTime? time]) => openAuthorities(
     path,
@@ -58,6 +66,8 @@ void main() {
     for (final authority in [
       authorities.root,
       ...authorities.neighbours.values,
+      authorities.foreignRoot,
+      authorities.foreignCa,
     ]) ...[authority.certificate.encoded, authority.key.encoded],
   ];
 
@@ -65,7 +75,7 @@ void main() {
     final first = await open();
     final second = await open();
 
-    expect(keysMade, 4);
+    expect(keysMade, 6);
     expect(contents(second), contents(first));
     expect(first.neighbours.keys, ['alpentrust', 'hansesign', 'rheincert']);
     expect(
@@ -75,6 +85,53 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test(
+    'the foreign CAs differ from the real ones only in name and key',
+    () async {
+      final made = await open();
+
+      final root = made.foreignRoot.certificate;
+      final ca = made.foreignCa.certificate;
+      expect('${root.subject}', 'CN=Global Trust Root');
+      expect('${ca.subject}', 'CN=SecureSign CA');
+      expect(ca.issuer, root.subject);
+      expect(verifySignature(root, root.publicKey), isTrue);
+      expect(verifySignature(ca, root.publicKey), isTrue);
+      for (final (foreign, real) in [
+        (root, made.root.certificate),
+        (ca, made.neighbours['rheincert']!.certificate),
+      ]) {
+        expect(foreign.notBefore, real.notBefore);
+        expect(foreign.notAfter, real.notAfter);
+        expect(
+          foreign.extensions.basicConstraints!.isCa,
+          real.extensions.basicConstraints!.isCa,
+        );
+        expect(
+          foreign.extensions.basicConstraints!.pathLength,
+          real.extensions.basicConstraints!.pathLength,
+        );
+        expect(foreign.extensions.keyUsage, real.extensions.keyUsage);
+      }
+      expect(ca.extensions.nameConstraints!.permittedDnsNames, [
+        'trustnet.game',
+      ]);
+    },
+  );
+
+  test('a file without foreign CAs keeps its own and gets them', () async {
+    final first = await open();
+    await tamper("DELETE FROM authorities WHERE id LIKE 'foreign%'");
+    keysMade = 4;
+
+    final migrated = await open();
+
+    expect(keysMade, 6);
+    expect(contents(migrated).take(8), contents(first).take(8));
+    expect('${migrated.foreignCa.certificate.subject}', 'CN=SecureSign CA');
+    expect(contents(await open()), contents(migrated));
   });
 
   test('an expiring neighbour certificate is replaced for good', () async {
@@ -88,8 +145,9 @@ void main() {
     final after = renewed.neighbours['hansesign']!;
     expect(after.certificate.notAfter, DateTime.utc(2030, 6));
     expect(after.certificate.publicKey, before.certificate.publicKey);
+    expect(renewed.foreignCa.certificate.notAfter, DateTime.utc(2030, 6));
     expect(contents(again), contents(renewed));
-    expect(keysMade, 4);
+    expect(keysMade, 6);
   });
 
   for (final (name, content) in [
@@ -111,7 +169,7 @@ void main() {
 
     await open();
 
-    expect(keysMade, 4);
+    expect(keysMade, 6);
   });
 
   test('a first start that was interrupted is completed', () async {
@@ -121,7 +179,7 @@ void main() {
 
     final completed = await open();
 
-    expect(keysMade, 4);
+    expect(keysMade, 6);
     expect(contents(await open()), contents(completed));
   });
 
@@ -133,7 +191,7 @@ void main() {
 
     await open();
 
-    expect(keysMade, 4);
+    expect(keysMade, 6);
   });
 
   test('two starts at once agree on one Root', () async {
@@ -155,8 +213,8 @@ void main() {
     }
 
     final [first, second] = await Future.wait([
-      start(['root', 'other_ca', 'second', 'other_root']),
-      start(['ca', 'attacker', 'customer', 'openssl']),
+      start(['root', 'other_ca', 'second', 'other_root', 'openssl', 'ca']),
+      start(['ca', 'attacker', 'customer', 'openssl', 'root', 'second']),
     ]);
 
     expect(contents(second), contents(first));
@@ -178,6 +236,10 @@ void main() {
   for (final (name, statement) in [
     ('an entry is missing', "DELETE FROM authorities WHERE id = 'hansesign'"),
     (
+      'one of the foreign CAs is missing',
+      "DELETE FROM authorities WHERE id = 'foreign_ca'",
+    ),
+    (
       'a certificate is unreadable',
       "UPDATE authorities SET certificate = x'00'",
     ),
@@ -196,7 +258,7 @@ void main() {
       await tamper(statement);
 
       await expectLater(open(), unusable(damaged: true));
-      expect(keysMade, 4);
+      expect(keysMade, 6);
     });
   }
 

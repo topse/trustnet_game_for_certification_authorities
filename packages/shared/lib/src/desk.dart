@@ -1,5 +1,6 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
+import 'certificate.dart';
 import 'duration_mapper.dart';
 
 part 'desk.mapper.dart';
@@ -13,10 +14,29 @@ enum CertificatePurpose { tlsServer, tlsClient }
 /// Nothing here may tell whether a verdict was right (Architektur §8).
 @MappableClass()
 class DeskView with DeskViewMappable {
-  const DeskView({required this.counter});
+  const DeskView({
+    required this.counter,
+    required this.complaints,
+    required this.gate,
+    required this.rejectionReasons,
+    required this.checksByHand,
+  });
 
   /// The places of the counter; their number and order stay the same.
   final List<CounterSlot> counter;
+
+  /// The open complaints, the oldest first. They stay until the round ends.
+  final List<ComplaintCase> complaints;
+
+  /// The places of the gate; their number and order stay the same.
+  final List<GateSlot> gate;
+
+  /// What the round offers as reasons for [Decision.reject].
+  final List<RejectionReason> rejectionReasons;
+
+  /// Whether a signature is checked step by step at the workbench; otherwise
+  /// the result appears at once (Spielregeln §13.3).
+  final bool checksByHand;
 }
 
 /// One place at the counter. Without [request] the next one is on its way.
@@ -35,26 +55,40 @@ class CounterSlot with CounterSlotMappable {
 class RequestCase with RequestCaseMappable {
   const RequestCase({
     required this.id,
-    required this.coverLetter,
-    required this.purpose,
-    required this.customer,
-    required this.csrPem,
-    required this.csrFileName,
+    required this.request,
     required this.remaining,
   });
 
   /// Random; nothing can be read from it.
   final String id;
 
-  final String coverLetter;
-  final CertificatePurpose purpose;
-  final CustomerFile customer;
-  final String csrPem;
-  final String csrFileName;
+  final CustomerRequest request;
 
   /// Time left until the deadline when the server answered. It stands still
   /// while the round is paused.
   final Duration remaining;
+}
+
+/// What a customer has handed in.
+@MappableClass()
+class CustomerRequest with CustomerRequestMappable {
+  const CustomerRequest({
+    required this.coverLetter,
+    required this.purpose,
+    required this.customer,
+    required this.hostName,
+    required this.csrPem,
+    required this.csrFileName,
+  });
+
+  final String coverLetter;
+  final CertificatePurpose purpose;
+  final CustomerFile customer;
+
+  /// The name the cover letter asks for.
+  final String hostName;
+  final String csrPem;
+  final String csrFileName;
 }
 
 @MappableClass()
@@ -94,10 +128,216 @@ class ClosedCase with ClosedCaseMappable {
   final CaseOutcome outcome;
 }
 
+/// Another company has rightly rejected a certificate of this one (Spielregeln
+/// §6.3). It is answered as a request is, with a new certificate.
+@MappableClass()
+class ComplaintCase with ComplaintCaseMappable {
+  const ComplaintCase({
+    required this.id,
+    required this.rejectedBy,
+    required this.request,
+    required this.certificate,
+    required this.defects,
+    required this.retryDefects,
+  });
+
+  /// Random; nothing can be read from it.
+  final String id;
+
+  /// The name of the company that rejected the certificate.
+  final String rejectedBy;
+
+  /// The one the certificate was issued for.
+  final CustomerRequest request;
+
+  /// The one complained about.
+  final CertificateDetails certificate;
+
+  /// What is wrong with [certificate]; in German, from the server's catalog.
+  final List<String> defects;
+
+  /// What is wrong with the replacement handed in last; empty if there was
+  /// none yet. A flawless one closes the complaint.
+  final List<String> retryDefects;
+}
+
+/// One place at the gate. Without [connection] the next one is on its way.
+@MappableClass()
+class GateSlot with GateSlotMappable {
+  const GateSlot({this.connection, this.lastClosed});
+
+  final ConnectionCase? connection;
+
+  /// What stood here until just now; null as soon as the next case is there.
+  final ClosedConnection? lastClosed;
+}
+
+/// A customer wants to connect to [target]; the other side presents [chain].
+@MappableClass(includeCustomMappers: [DurationMapper()])
+class ConnectionCase with ConnectionCaseMappable {
+  const ConnectionCase({
+    required this.id,
+    required this.target,
+    required this.chain,
+    required this.checks,
+    required this.remaining,
+  });
+
+  /// Random; nothing can be read from it.
+  final String id;
+
+  /// The host name the customer wants to reach.
+  final String target;
+
+  /// Always two: the certificate of the other side and the one it sends along.
+  final List<CertificateDetails> chain;
+
+  /// The results of all signature checks so far, the oldest first.
+  final List<SignatureCheck> checks;
+
+  /// As for [RequestCase.remaining].
+  final Duration remaining;
+}
+
+@MappableEnum()
+enum GateOutcome { trusted, rejected, expired }
+
+@MappableClass()
+class ClosedConnection with ClosedConnectionMappable {
+  const ClosedConnection({
+    required this.id,
+    required this.target,
+    required this.outcome,
+  });
+
+  final String id;
+  final String target;
+  final GateOutcome outcome;
+}
+
+/// The verdicts at the gate.
+@MappableEnum()
+enum Decision { trust, reject }
+
+/// Why a certificate is rejected at the gate (Spielregeln §5.3).
+@MappableEnum()
+enum RejectionReason {
+  chain,
+  signature,
+  issuerNotCa,
+  caRight,
+  purpose,
+  targetName,
+  namespace,
+  revoked,
+}
+
+@MappableClass()
+class GateVerdictRequest with GateVerdictRequestMappable {
+  const GateVerdictRequest({
+    required this.caseId,
+    required this.decision,
+    this.reason,
+  });
+
+  final String caseId;
+  final Decision decision;
+
+  /// One of [DeskView.rejectionReasons] for [Decision.reject], else null.
+  final RejectionReason? reason;
+}
+
+/// Where the certificate comes from whose key a signature is checked with.
+@MappableEnum()
+enum KeyOrigin { directory, sentAlong, itself }
+
+/// Asks for the check of one signature.
+@MappableClass()
+class SignatureCheckRequest with SignatureCheckRequestMappable {
+  const SignatureCheckRequest({
+    required this.caseId,
+    required this.certificate,
+    required this.keyOrigin,
+    required this.keyCertificate,
+    required this.completed,
+  });
+
+  final String caseId;
+
+  /// The fingerprint of the certificate in [ConnectionCase.chain] whose
+  /// signature is checked.
+  final String certificate;
+
+  final KeyOrigin keyOrigin;
+
+  /// The fingerprint of the certificate with the key.
+  final String keyCertificate;
+
+  /// Whether the result goes into [ConnectionCase.checks]. By hand that is only
+  /// after both steps; who stops before has no result.
+  final bool completed;
+}
+
+/// The values the workbench shows (Spielregeln §13.2). They state facts and
+/// never whether to trust. All of them are hexadecimal without separators.
+@MappableClass()
+class SignatureSteps with SignatureStepsMappable {
+  const SignatureSteps({
+    required this.available,
+    required this.signature,
+    required this.digestOfContent,
+    required this.digestFromSignature,
+    required this.rawOpened,
+    required this.matches,
+  });
+
+  /// False for any other method than SHA-256 with RSA (PKCS#1 v1.5): then there
+  /// is only [matches].
+  final bool available;
+
+  final String signature;
+
+  /// SHA-256 over the content.
+  final String digestOfContent;
+
+  /// Null if the key does not open the signature.
+  final String? digestFromSignature;
+
+  /// What the key makes of the signature, readable or not.
+  final String rawOpened;
+
+  final bool matches;
+}
+
+/// The result of one signature check, for the sentence of Spielregeln §13.2.
+@MappableClass()
+class SignatureCheck with SignatureCheckMappable {
+  const SignatureCheck({
+    required this.certificate,
+    required this.certificateName,
+    required this.keyOrigin,
+    required this.keyCertificate,
+    required this.keyName,
+    required this.matches,
+  });
+
+  /// Fingerprints as in [SignatureCheckRequest].
+  final String certificate;
+  final String keyCertificate;
+
+  /// The common names of the holders.
+  final String certificateName;
+  final String keyName;
+
+  final KeyOrigin keyOrigin;
+  final bool matches;
+}
+
 @MappableClass()
 class IssueCertificateRequest with IssueCertificateRequestMappable {
   const IssueCertificateRequest({required this.caseId, required this.content});
 
+  /// Of a request or a complaint.
   final String caseId;
 
   /// The bytes of the certificate file in Base64: files may be PEM or DER.

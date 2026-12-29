@@ -13,7 +13,7 @@ const _authorityKeyId = '2.5.29.35';
 const _extendedKeyUsage = '2.5.29.37';
 
 /// Context tag of a DNS name within a GeneralName.
-final _dnsNameTag = Tag.primitive(2);
+final _dnsTag = Tag.primitive(2);
 
 /// In the order of their bits.
 enum KeyUsage {
@@ -97,7 +97,7 @@ class CertificateExtensions {
         case _subjectAltName:
           dnsNames = [
             for (final name in value().expect(Tag.sequence).children)
-              if (name.tag == _dnsNameTag) latin1.decode(name.content),
+              if (name.tag == _dnsTag) latin1.decode(name.content),
           ];
         case _basicConstraints:
           basicConstraints = _readBasicConstraints(value());
@@ -172,7 +172,7 @@ class CertificateExtensions {
           critical: true,
         ),
       if (keyUsage case final usages?)
-        extension(_keyUsage, _writeKeyUsage(usages), critical: true),
+        extension(_keyUsage, writeKeyUsage(usages), critical: true),
       if (extendedKeyUsage case final usages?)
         extension(
           _extendedKeyUsage,
@@ -181,7 +181,7 @@ class CertificateExtensions {
       if (dnsNames.isNotEmpty)
         extension(
           _subjectAltName,
-          derSequence([for (final name in dnsNames) _dnsName(name)]),
+          derSequence([for (final name in dnsNames) writeDnsName(name)]),
         ),
       if (nameConstraints case final constraints?)
         extension(
@@ -193,7 +193,7 @@ class CertificateExtensions {
             ])
               if (names.isNotEmpty)
                 derSequence(tag: tag, [
-                  for (final name in names) derSequence([_dnsName(name)]),
+                  for (final name in names) derSequence([writeDnsName(name)]),
                 ]),
           ]),
           critical: constraints.isCritical,
@@ -211,7 +211,7 @@ class CertificateExtensions {
 }
 
 /// A DNS name is an IA5String; other characters are a programming error.
-Uint8List _dnsName(String name) => derValue(_dnsNameTag, ascii.encode(name));
+Uint8List writeDnsName(String name) => derValue(_dnsTag, ascii.encode(name));
 
 BasicConstraints _readBasicConstraints(DerValue value) {
   final reader = value.expect(Tag.sequence).reader;
@@ -235,7 +235,7 @@ Set<KeyUsage> _readKeyUsage(DerValue value) {
   };
 }
 
-Uint8List _writeKeyUsage(Set<KeyUsage> usages) {
+Uint8List writeKeyUsage(Set<KeyUsage> usages) {
   // DER drops trailing zero bits.
   final highest = usages.fold(-1, (h, u) => u.index > h ? u.index : h);
   final bytes = List.filled(highest ~/ 8 + (highest < 0 ? 0 : 1), 0);
@@ -250,7 +250,7 @@ NameConstraints _readNameConstraints(DerValue value, bool critical) {
   List<String> names(int tag) => [
     for (final subtree in reader.optional(tag)?.children ?? const <DerValue>[])
       if (subtree.expect(Tag.sequence).reader.next() case final base
-          when base.tag == _dnsNameTag)
+          when base.tag == _dnsTag)
         latin1.decode(base.content),
   ];
   final permitted = names(Tag.constructed(0));

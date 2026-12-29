@@ -37,9 +37,10 @@ CertificateDetails certificate(
   String commonName, {
   bool isCa = true,
   List<String>? nameConstraints,
+  String issuer = 'TrustNet Root',
 }) => CertificateDetails(
   subject: 'CN=$commonName, O=$commonName',
-  issuer: 'CN=TrustNet Root, O=TrustNet',
+  issuer: 'CN=$issuer, O=$issuer',
   serialNumber: '4A:01',
   validFrom: DateTime(2026, 12, 28, 14, 30).toUtc(),
   validUntil: DateTime(2028, 12, 28, 9, 5).toUtc(),
@@ -70,14 +71,12 @@ OnboardingView signed(
   ),
 );
 
-/// A request at the counter with recognisable values.
-RequestCase requestCase(
+/// What a customer has handed in, with recognisable values.
+CustomerRequest customerRequest(
   String id,
   String customer, {
-  Duration remaining = const Duration(minutes: 6),
   CertificatePurpose purpose = CertificatePurpose.tlsServer,
-}) => RequestCase(
-  id: id,
+}) => CustomerRequest(
   coverLetter: 'Guten Tag, hier schreibt $customer.',
   purpose: purpose,
   customer: CustomerFile(
@@ -85,9 +84,82 @@ RequestCase requestCase(
     name: customer,
     subtree: '$id.nordcert.trustnet.game',
   ),
+  hostName: 'www.$id.nordcert.trustnet.game',
   csrPem: '-----BEGIN CERTIFICATE REQUEST-----\n$id\n',
   csrFileName: '$id.csr',
+);
+
+/// A request at the counter.
+RequestCase requestCase(
+  String id,
+  String customer, {
+  Duration remaining = const Duration(minutes: 6),
+  CertificatePurpose purpose = CertificatePurpose.tlsServer,
+}) => RequestCase(
+  id: id,
+  request: customerRequest(id, customer, purpose: purpose),
   remaining: remaining,
+);
+
+ComplaintCase complaintCase(
+  String id,
+  String customer, {
+  List<String> retryDefects = const [],
+}) => ComplaintCase(
+  id: id,
+  rejectedBy: 'SüdCert',
+  request: customerRequest(id, customer),
+  certificate: certificate(
+    'www.$id.nordcert.trustnet.game',
+    isCa: false,
+    issuer: 'NordCert CA',
+  ),
+  defects: const ['Das Zertifikat darf selbst Zertifikate ausstellen.'],
+  retryDefects: retryDefects,
+);
+
+/// A connection request to `shop.<id>.trustnet.game`.
+ConnectionCase connectionCase(
+  String id, {
+  Duration remaining = const Duration(minutes: 3),
+  List<SignatureCheck> checks = const [],
+}) => ConnectionCase(
+  id: id,
+  target: 'shop.$id.trustnet.game',
+  chain: [
+    certificate('shop.$id.trustnet.game', isCa: false, issuer: 'SüdCert CA'),
+    certificate('SüdCert CA'),
+  ],
+  checks: checks,
+  remaining: remaining,
+);
+
+/// The result of checking the first certificate of [connection] against the
+/// second.
+SignatureCheck signatureCheck(
+  ConnectionCase connection, {
+  KeyOrigin origin = KeyOrigin.sentAlong,
+  bool matches = true,
+}) => SignatureCheck(
+  certificate: connection.chain.first.fingerprint,
+  certificateName: connection.target,
+  keyOrigin: origin,
+  keyCertificate: connection.chain.last.fingerprint,
+  keyName: 'SüdCert CA',
+  matches: matches,
+);
+
+const digest =
+    '9f3a41c708de55b29f3a41c708de55b29f3a41c708de55b29f3a41c708de55b2';
+
+/// The values of a check that succeeds.
+const matchingSteps = SignatureSteps(
+  available: true,
+  signature: '6b02e19c7f4a11226b02e19c7f4a1122',
+  digestOfContent: digest,
+  digestFromSignature: digest,
+  rawOpened: digest,
+  matches: true,
 );
 
 /// Stands in for the server at the HTTP and the socket boundary.
@@ -112,6 +184,34 @@ class FakeServer {
 
   /// The counter of every operational company during a round.
   List<CounterSlot> counter = const [CounterSlot(), CounterSlot()];
+
+  /// The open complaints of every operational company during a round.
+  List<ComplaintCase> complaints = const [];
+
+  /// The gate of every operational company during a round.
+  List<GateSlot> gate = const [GateSlot(), GateSlot()];
+
+  List<RejectionReason> rejectionReasons = const [
+    RejectionReason.chain,
+    RejectionReason.signature,
+  ];
+
+  bool checksByHand = true;
+
+  /// The verdicts given at the gate.
+  final verdicts = <GateVerdictRequest>[];
+
+  /// The signature checks asked for.
+  final checksAsked = <SignatureCheckRequest>[];
+
+  /// What a signature check answers.
+  SignatureSteps steps = matchingSteps;
+
+  /// What is wrong with the next replacement for a complaint.
+  List<String> replacementDefects = const [];
+
+  /// What the console tells about a company's gate; nothing if not named.
+  final gateRecords = <String, GateRecord>{};
 
   /// The certificates handed in and accepted.
   final issued = <IssueCertificateRequest>[];
@@ -232,7 +332,22 @@ class FakeServer {
         CounterSlot(
           lastClosed: ClosedCase(
             id: id,
-            customerName: request.customer.name,
+            customerName: request.request.customer.name,
+            outcome: outcome,
+          ),
+        )
+      else
+        slot,
+  ];
+
+  /// Takes a connection request off its place.
+  void closeConnection(String id, GateOutcome outcome) => gate = [
+    for (final slot in gate)
+      if (slot.connection case final connection? when connection.id == id)
+        GateSlot(
+          lastClosed: ClosedConnection(
+            id: id,
+            target: connection.target,
             outcome: outcome,
           ),
         )
@@ -272,7 +387,13 @@ class FakeServer {
       desk:
           game.state == GameState.round &&
               onboarding[name]?.state == OnboardingState.completed
-          ? DeskView(counter: counter)
+          ? DeskView(
+              counter: counter,
+              complaints: complaints,
+              gate: gate,
+              rejectionReasons: rejectionReasons,
+              checksByHand: checksByHand,
+            )
           : null,
     );
   }
@@ -300,6 +421,9 @@ class FakeServer {
           counter:
               counterRecords[company.name] ??
               const CounterRecord(open: 0, expired: 0, issued: []),
+          gate:
+              gateRecords[company.name] ??
+              const GateRecord(open: 0, expired: 0, verdicts: []),
           // The server's rule.
           onboardingResettable:
               company.operational &&
@@ -378,12 +502,49 @@ class FakeServer {
       case ('POST', ApiPaths.issueCertificate):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         final handedIn = IssueCertificateRequestMapper.fromJson(request.body);
+        if (complaints.any((c) => c.id == handedIn.caseId)) {
+          issued.add(handedIn);
+          complaints = [
+            for (final complaint in complaints)
+              if (complaint.id != handedIn.caseId)
+                complaint
+              else if (replacementDefects.isNotEmpty)
+                complaint.copyWith(retryDefects: replacementDefects),
+          ];
+          return _ok(companyView(company).toJson());
+        }
         if (counter.every((slot) => slot.request?.id != handedIn.caseId)) {
           return _refuse(ApiErrorCode.caseClosed);
         }
         issued.add(handedIn);
         close(handedIn.caseId, CaseOutcome.issued);
         return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.gateVerdict):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final verdict = GateVerdictRequestMapper.fromJson(request.body);
+        if (gate.every((slot) => slot.connection?.id != verdict.caseId)) {
+          return _refuse(ApiErrorCode.caseClosed);
+        }
+        verdicts.add(verdict);
+        closeConnection(
+          verdict.caseId,
+          verdict.decision == Decision.trust
+              ? GateOutcome.trusted
+              : GateOutcome.rejected,
+        );
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.signatureCheck):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final check = SignatureCheckRequestMapper.fromJson(request.body);
+        final connection = gate
+            .map((slot) => slot.connection)
+            .nonNulls
+            .where((c) => c.id == check.caseId)
+            .firstOrNull;
+        if (connection == null) return _refuse(ApiErrorCode.caseClosed);
+        checksAsked.add(check);
+        if (check.completed) _record(connection, check);
+        return _ok(steps.toJson());
       case ('GET', ApiPaths.directory):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         return _ok(
@@ -436,6 +597,33 @@ class FakeServer {
       default:
         return http.Response('Not found', 404);
     }
+  }
+
+  void _record(ConnectionCase connection, SignatureCheckRequest check) {
+    String name(String fingerprint) => [
+      ...connection.chain,
+      certificate('TrustNet Root'),
+      for (final entry in directory) entry.certificate,
+    ].firstWhere((c) => c.fingerprint == fingerprint).fingerprint.substring(3);
+    final result = SignatureCheck(
+      certificate: check.certificate,
+      certificateName: name(check.certificate),
+      keyOrigin: check.keyOrigin,
+      keyCertificate: check.keyCertificate,
+      keyName: name(check.keyCertificate),
+      matches: steps.matches,
+    );
+    gate = [
+      for (final slot in gate)
+        if (slot.connection?.id == connection.id)
+          GateSlot(
+            connection: slot.connection!.copyWith(
+              checks: [...slot.connection!.checks, result],
+            ),
+          )
+        else
+          slot,
+    ];
   }
 
   http.Response _session(String name) {

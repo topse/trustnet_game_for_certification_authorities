@@ -67,7 +67,6 @@ void main() {
 
     expect(find.text('SCHALTER'), findsOneWidget);
     expect(find.text('PFORTE'), findsOneWidget);
-    expect(find.textContaining('Die Pforte öffnet'), findsOneWidget);
     expect(find.text(mueller), findsOneWidget);
     expect(find.text(schmidt), findsOneWidget);
     expect(find.text('06:00'), findsNWidgets(2));
@@ -148,7 +147,8 @@ void main() {
     expect(find.text('Müller GmbH'), findsOneWidget);
     expect(find.text('Frist abgelaufen'), findsOneWidget);
     expect(find.text('Bäckerei Schmidt'), findsOneWidget);
-    expect(find.text('Nächster Vorgang kommt gleich'), findsNWidgets(2));
+    // Both places of the counter and both of the gate.
+    expect(find.text('Nächster Vorgang kommt gleich'), findsNWidgets(4));
   });
 
   testApp('a card opens the request with its CSR', (app) async {
@@ -301,6 +301,22 @@ void main() {
       );
       await expectGone(app, 'Die Runde ist vorbei');
     });
+  });
+
+  testApp('a text that was sent is not called not handed in', (app) async {
+    await atDesk(app);
+    await app.tap(mueller);
+    await app.enter(pasteLabel, pem);
+    app.server.refuseNext = ApiErrorCode.certificateKeyMismatch;
+    await app.tap('TEXT EINREICHEN');
+    // Nor after another file has been sent since.
+    app.server.refuseNext = ApiErrorCode.certificateKeyMismatch;
+    await choose(app, 'etwas anderes');
+
+    await app.serverChanges(() => app.server.close('a', CaseOutcome.expired));
+
+    expect(find.textContaining('Die Frist ist abgelaufen'), findsOneWidget);
+    expect(find.textContaining('nicht eingereicht'), findsNothing);
   });
 
   testApp('a new request is announced, but not after a reload', (app) async {
@@ -583,7 +599,6 @@ void main() {
     expect(find.text('SCHALTER (2)'), findsOneWidget);
 
     await app.tap('PFORTE (0)');
-    expect(find.textContaining('Die Pforte öffnet'), findsOneWidget);
     expect(find.text(mueller), findsNothing);
 
     await app.tap('SCHALTER (2)');

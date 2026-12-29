@@ -10,7 +10,6 @@ abstract final class DeskTexts {
   static const counter = 'Schalter';
   static const gate = 'Pforte';
   static String tab(String station, int open) => '$station ($open)';
-  static const gateClosed = 'Die Pforte öffnet in einer späteren Version.';
   static const nextSoon = 'Nächster Vorgang kommt gleich';
   static const issuedStamp = 'Ausgestellt';
   static const expired = 'Frist abgelaufen';
@@ -20,18 +19,24 @@ abstract final class DeskTexts {
       'nichts einreichen.';
   static String delivered(String customer) =>
       '$customer: Zertifikat ist beim Kunden.';
+  static String resolved(String customer) => '$customer: Reklamation behoben.';
+  static String judged(String target, Decision decision) =>
+      '$target: Ihr habt ${decision == Decision.trust ? 'vertraut' : 'abgewiesen'}.';
   static String deadline(String customer) => 'Frist für $customer';
   static String lastMinuteOf(String customer) => '$lastMinute: $customer';
   static const notAccepted = 'Nicht angenommen';
   static const noAnswer = 'Keine Antwort vom Server';
   static String newRequest(String customer) => 'Neuer Antrag: $customer';
+  static String newComplaint(String customer) => 'Neue Reklamation: $customer';
+  static String newConnection(String target) =>
+      'Neue Verbindungsanfrage: $target';
 
   static const kind = 'Antrag';
   static String purpose(CertificatePurpose purpose) => switch (purpose) {
     CertificatePurpose.tlsServer => 'TLS-Server',
     CertificatePurpose.tlsClient => 'TLS-Client',
   };
-  static String summary(RequestCase request) =>
+  static String summary(CustomerRequest request) =>
       '${request.customer.name} · ${purpose(request.purpose)}';
   static String folder(String customer) => '$kind · $customer';
 
@@ -123,4 +128,138 @@ abstract final class DeskTexts {
     RefusedException(code: ApiErrorCode.caseClosed) => gone,
     _ => CompanyTexts.failure(failure),
   };
+
+  static const complaint = 'Reklamation';
+  static String complaintSummary(ComplaintCase complaint) =>
+      '${complaint.request.customer.name} · abgewiesen von '
+      '${complaint.rejectedBy}';
+  static String complaintFolder(String customer) => '$complaint · $customer';
+  static String complaintHeading(String company, String hostName) =>
+      '$complaint: $company hat euer Zertifikat für $hostName abgewiesen.';
+  static const defects = 'Mängel';
+  static String defect(String text) => '· $text';
+  static const originalRequest = 'Ursprünglicher Antrag';
+  static const complainedCertificate = 'Beanstandetes Zertifikat';
+  static const downloadCertificate = 'Zertifikat herunterladen';
+  static String retryRejected(List<String> defects) =>
+      'Das neue Zertifikat wurde nicht angenommen.\n'
+      '${defects.map(defect).join('\n')}';
+  static const goneComplaint = 'Die Reklamation ist erledigt.';
+  static const goneComplaintRoundOver =
+      'Die Runde ist vorbei, die Reklamation ist nicht mehr offen.';
+
+  static const connection = 'Verbindungsanfrage';
+  static String target(String host) =>
+      'Dein Kunde will sich mit $host verbinden. Die Gegenseite legt vor:';
+  static const chain = 'Vorgelegte Kette';
+  static String holder(String name) => 'Inhaber: $name';
+  static String issuer(String name) => 'Aussteller: $name';
+  static const checkSignature = 'Signatur prüfen';
+  static const download = 'Herunterladen';
+  static const checking = 'Wird geprüft …';
+  static const gatePaused =
+      'Die Runde ist pausiert. Die Fristen stehen still, und es lässt sich '
+      'weder prüfen noch urteilen.';
+
+  static const chooseKey = 'Gegen welches Zertifikat prüfen?';
+  static String keyOption(String name, KeyOrigin keyOrigin) =>
+      '$name (${origin(keyOrigin)})';
+  static const fromDirectory = 'Aus dem Verzeichnis';
+  static const sentAlong = 'Mitgeschickt';
+  static const itself = 'Dieses Zertifikat selbst';
+  static const cancel = 'Abbrechen';
+  static const loading = 'Wird geladen …';
+  static const retry = 'Noch einmal versuchen';
+
+  static const results = 'Prüfergebnisse';
+  static const noResults = 'Noch nichts geprüft.';
+  static const showSteps = 'Schritte zeigen';
+
+  static String origin(KeyOrigin origin) => switch (origin) {
+    KeyOrigin.directory => 'aus dem Verzeichnis',
+    KeyOrigin.sentAlong => 'mitgeschickt',
+    KeyOrigin.itself => 'das Zertifikat selbst',
+  };
+
+  /// The sentence of Spielregeln.md §13.2, in the parts before, at and after
+  /// the word that carries the result.
+  static (String, String, String) checkSentence({
+    required String certificate,
+    required String key,
+    required KeyOrigin keyOrigin,
+    required bool matches,
+  }) => (
+    'Die Signatur von $certificate passt ',
+    matches ? '' : 'nicht ',
+    'zum Schlüssel von $key (${origin(keyOrigin)}).',
+  );
+
+  static const verdict = 'Urteil';
+  static const trust = 'Vertrauen';
+  static const reject = 'Abweisen';
+  static const chooseReason = 'Warum weist ihr ab?';
+  static const reasonMissing = 'Wähle zuerst einen Grund.';
+  static const sendRejection = 'Abweisung absenden';
+
+  /// Spielregeln.md §5.3.
+  static String reason(RejectionReason reason) => switch (reason) {
+    RejectionReason.chain => 'Kette führt nicht zur TrustNet Root',
+    RejectionReason.signature =>
+      'Signatur passt nicht zum angegebenen Aussteller',
+    RejectionReason.issuerNotCa => 'Aussteller ist keine Zertifizierungsstelle',
+    RejectionReason.caRight => 'unzulässiges CA-Recht',
+    RejectionReason.purpose => 'Verwendungszweck passt nicht',
+    RejectionReason.targetName => 'Name passt nicht zum Ziel',
+    RejectionReason.namespace =>
+      'Name liegt außerhalb des Namensraums des Ausstellers',
+    RejectionReason.revoked => 'Zertifikat ist gesperrt',
+  };
+
+  static const trustedStamp = 'Vertraut';
+  static const rejectedStamp = 'Abgewiesen';
+
+  static const goneTrusted =
+      'Für diese Verbindungsanfrage ist ein Urteil angekommen: vertraut.';
+  static const goneRejected =
+      'Für diese Verbindungsanfrage ist ein Urteil angekommen: abgewiesen.';
+
+  static const workbench = 'Werkbank';
+  static const close = 'Schließen';
+  static const certificate = 'Zertifikat';
+  static const content = 'Inhalt';
+  static const signature = 'Signatur';
+  static const allFields = 'Alle Felder';
+  static const subject = 'Inhaber';
+  static const issuerField = 'Aussteller';
+  static const serialNumber = 'Seriennummer';
+  static const ca = 'CA';
+  static const yes = 'Ja';
+  static const no = 'Nein';
+  static const names = 'Namen';
+  static const none = 'keine';
+  static const key = 'Schlüssel';
+  static String publicKeyOf(String name, KeyOrigin keyOrigin) =>
+      'öffentlicher Schlüssel von $name (${origin(keyOrigin)})';
+  static const digestOfContent = 'Prüfsumme des Inhalts';
+  static const digestFromSignature = 'Prüfsumme aus der Signatur';
+  static const computeDigest = 'Prüfsumme berechnen';
+  static const openSignature = 'Signatur öffnen';
+  static const notComputed = 'noch nicht berechnet';
+  static const notOpened = 'noch nicht geöffnet';
+  static const unreadable = 'kein lesbares Ergebnis';
+  static const showAll = 'ganzen Wert zeigen';
+  static const showLess = 'Wert kürzen';
+  static const compare = 'Vergleich';
+  static const compareHint =
+      'Oben aus dem Inhalt, darunter aus der Signatur. ^ zeigt einen '
+      'Unterschied.';
+  static const same = 'gleich';
+  static const different = 'verschieden';
+  static String compared(String content, String signature) =>
+      'Prüfsumme des Inhalts $content, aus der Signatur $signature';
+  static const noSteps =
+      'Für dieses Signaturverfahren gibt es keine '
+      'Einzelschritte.';
+  static const notRecorded =
+      'Ob das Ergebnis in der Liste steht, siehst du beim Vorgang.';
 }

@@ -8,3 +8,9 @@ int effectiveFromRound(Defect defect) => switch (defect) {
   Defect.namespace || Defect.targetName || Defect.customerName => 3,
   Defect.revoked => 4,
 };
+
+/// Those of the [defects] that count in the [round].
+List<Defect> effectiveDefects(List<Defect> defects, int round) => [
+  for (final defect in defects)
+    if (effectiveFromRound(defect) <= round) defect,
+];

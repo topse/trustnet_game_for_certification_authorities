@@ -200,16 +200,10 @@ bool verifyRsa(
   Uint8List content,
   Uint8List signature,
 ) {
-  if (!key.canVerify) return false;
+  // pointycastle expects a signature of exactly this shape and fails otherwise.
+  if (!isSignatureFor(key, signature)) return false;
   final modulus = key.modulus!;
   final exponent = key.exponent!;
-  // pointycastle expects a signature of exactly this shape and fails otherwise.
-  if (signature.length != (modulus.bitLength + 7) ~/ 8) return false;
-  final value = signature.fold(
-    BigInt.zero,
-    (sum, byte) => sum << 8 | BigInt.from(byte),
-  );
-  if (value >= modulus) return false;
   final signer = hash.signer
     ..init(
       false,
@@ -219,3 +213,32 @@ bool verifyRsa(
     );
   return signer.verifySignature(content, pc.RSASignature(signature));
 }
+
+/// Whether [signature] is well formed for [key], whatever it says: as long as
+/// the modulus and, read as a number, below it.
+bool isSignatureFor(PublicKey key, Uint8List signature) =>
+    key.canVerify &&
+    signature.length == _length(key) &&
+    _number(signature) < key.modulus!;
+
+int _length(PublicKey key) => (key.modulus!.bitLength + 7) ~/ 8;
+
+/// What the key makes of [signature], as long as the modulus; empty if nothing
+/// is calculated with this key or the signature is longer than any could be.
+Uint8List openRsa(PublicKey key, Uint8List signature) {
+  if (!key.canVerify || signature.length > _maxModulusBits ~/ 8) {
+    return Uint8List(0);
+  }
+  var value = _number(signature).modPow(key.exponent!, key.modulus!);
+  final opened = Uint8List(_length(key));
+  for (var i = opened.length - 1; i >= 0; i--) {
+    opened[i] = (value & _byte).toInt();
+    value >>= 8;
+  }
+  return opened;
+}
+
+final _byte = BigInt.from(0xff);
+
+BigInt _number(Uint8List bytes) =>
+    bytes.fold(BigInt.zero, (sum, byte) => sum << 8 | BigInt.from(byte));

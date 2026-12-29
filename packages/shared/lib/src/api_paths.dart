@@ -28,8 +28,14 @@ abstract final class ApiPaths {
   static const confirmCaImport = '/api/company/ca-import';
 
   /// POST [IssueCertificateRequest], company: [CompanyView]. The verdict
-  /// "issue" on a request at the counter.
+  /// "issue" on a request at the counter, or the replacement for a complaint.
   static const issueCertificate = '/api/company/issue';
+
+  /// POST [GateVerdictRequest], company: [CompanyView].
+  static const gateVerdict = '/api/company/gate-verdict';
+
+  /// POST [SignatureCheckRequest], company: [SignatureSteps].
+  static const signatureCheck = '/api/company/signature-check';
 
   /// GET, company: [DirectoryView].
   static const directory = '/api/directory';

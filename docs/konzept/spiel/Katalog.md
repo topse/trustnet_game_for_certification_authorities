@@ -82,10 +82,11 @@ Vom Koordinator mit dem Schlüssel der Nachbarfirma ausgestellt:
 - Subject: `CN=<Hostname>, O=<Kundenname>`
 - alternativer Name: `DNS:<Hostname>`
 - `CA:FALSE`
-- KeyUsage: `digitalSignature`, `keyEncipherment`
 - erweiterte Schlüsselverwendung: `serverAuth` (Zweck TLS-Server) oder `clientAuth` (Zweck TLS-Client)
-- gültig ab jetzt minus 5 Minuten, für 1 Jahr
-- Seriennummer zufällig
+- alles Übrige wie ein Zertifikat, das XCA mit der Vorlage TLS_server aus einem Kundenantrag macht: KeyUsage `digitalSignature`, `nonRepudiation`, `keyEncipherment`, `keyAgreement`, Schlüsselkennungen, Netscape-Erweiterungen samt Kommentar, dieselbe Reihenfolge und Kodierung, Seriennummer aus 8 zufälligen Bytes
+- gültig ab einer vollen Minute, 1 bis 10 Minuten vor jetzt, für 1 Jahr
+
+Diese Form gilt auch für die Kundenzertifikate der Angriffe (§5), soweit der Angriff nichts anderes verlangt. Sonst wäre an der Pforte schon an der Machart zu erkennen, ob ein Zertifikat von einer Schülerfirma stammt – und eines im Namensraum einer Schülerfirma, das nicht aus XCA kommt, wäre immer ein Angriff.
 
 ### 2.5 Vorgelegte Kette an der Pforte
 
@@ -176,7 +177,7 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | | |
 |---|---|
 | **Runde / Platz** | 1 / Pforte |
-| **Bauanleitung** | Neues Schlüsselpaar. Kundenzertifikat nach §2.4 für einen Hostnamen eines Kunden einer beliebigen Firma, aber mit sich selbst als Aussteller (Aussteller = Inhaber, mit dem eigenen Schlüssel signiert). |
+| **Bauanleitung** | Neues Schlüsselpaar. Kundenzertifikat nach §2.4 für einen Hostnamen eines Kunden einer beliebigen anderen Firma, aber mit sich selbst als Aussteller (Aussteller = Inhaber, mit dem eigenen Schlüssel signiert). |
 | **Vorgelegte Kette** | das Zertifikat und das echte Sub-CA-Zertifikat der Firma, in deren Namensraum der Hostname liegt (es hat mit dem Zertifikat nichts zu tun) |
 | **Richtiges Urteil** | abweisen |
 | **Mängel** | `KETTE` |
@@ -188,7 +189,7 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | | |
 |---|---|
 | **Runde / Platz** | 1 / Pforte |
-| **Bauanleitung** | Der Koordinator hält dauerhaft eine zweite, fremde Root (`CN=Global Trust Root`) und darunter eine fremde Sub-CA (`CN=SecureSign CA`), beide formal korrekte CAs. Das Kundenzertifikat nach §2.4 wird von der fremden Sub-CA ausgestellt, für einen Hostnamen eines Kunden einer beliebigen Firma. |
+| **Bauanleitung** | Der Koordinator hält dauerhaft eine zweite, fremde Root (`CN=Global Trust Root`) und darunter eine fremde Sub-CA (`CN=SecureSign CA`), beide formal korrekte CAs; die Namensbeschränkung der Sub-CA lautet `trustnet.game`, damit sie zu jedem Hostnamen passt. Das Kundenzertifikat nach §2.4 wird von der fremden Sub-CA ausgestellt, für einen Hostnamen eines Kunden einer beliebigen anderen Firma. |
 | **Vorgelegte Kette** | Kundenzertifikat und Zertifikat der fremden Sub-CA |
 | **Richtiges Urteil** | abweisen |
 | **Mängel** | `KETTE` |
@@ -201,7 +202,7 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | | |
 |---|---|
 | **Runde / Platz** | 1 / Pforte |
-| **Bauanleitung** | Der Koordinator wählt eine echte Firma (Schüler- oder Nachbarfirma) aus dem Verzeichnis und erzeugt ein neues Schlüsselpaar. Damit baut er ein gefälschtes Sub-CA-Zertifikat mit **genau demselben Inhabernamen** wie das echte, als Aussteller `CN=TrustNet Root, O=TrustNet` eingetragen, aber mit einem Angreiferschlüssel signiert. Mit dem gefälschten Sub-CA-Schlüssel stellt er ein Kundenzertifikat nach §2.4 aus, für einen Hostnamen eines Kunden der echten Firma. |
+| **Bauanleitung** | Der Koordinator wählt eine andere echte Firma (Schüler- oder Nachbarfirma) aus dem Verzeichnis und erzeugt ein neues Schlüsselpaar. Damit baut er ein gefälschtes Sub-CA-Zertifikat mit **genau demselben Inhabernamen** wie das echte, als Aussteller `CN=TrustNet Root, O=TrustNet` eingetragen, aber mit dem neuen Schlüssel statt mit dem der Root signiert. Mit dem gefälschten Sub-CA-Schlüssel stellt er ein Kundenzertifikat nach §2.4 aus, für einen Hostnamen eines Kunden der echten Firma. |
 | **Vorgelegte Kette** | Kundenzertifikat und gefälschtes Sub-CA-Zertifikat |
 | **Richtiges Urteil** | abweisen |
 | **Mängel** | `SIGNATUR`, `KETTE` |

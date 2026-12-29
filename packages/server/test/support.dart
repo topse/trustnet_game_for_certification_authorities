@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/application/game_service.dart';
 import 'package:trustnet_server/domain/game/authorities.dart';
+import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/domain/game/key_source.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
@@ -55,14 +56,21 @@ Authorities testAuthorities(DateTime now) => createAuthorities(
     'hansesign': fixtureKey('second'),
     'rheincert': fixtureKey('other_root'),
   },
+  foreignRootKey: fixtureKey('openssl'),
+  foreignCaKey: fixtureKey('attacker'),
   now: now,
   random: Random(3),
 );
 
 /// A service with deterministic clock and randomness behind its interface.
 class TestServer {
-  TestServer({Clock? clock, String downloadsDir = 'gibtsnicht'}) {
+  TestServer({
+    Clock? clock,
+    String downloadsDir = 'gibtsnicht',
+    GameConfig config = const GameConfig(),
+  }) {
     service = GameService(
+      config: config,
       clock: clock ?? Clock(() => now),
       random: Random(7),
       authorities: testAuthorities(now),

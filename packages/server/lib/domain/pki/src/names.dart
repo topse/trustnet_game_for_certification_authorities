@@ -59,6 +59,7 @@ class DistinguishedName {
   String? _first(String oid) =>
       attributes.where((a) => a.oid == oid).firstOrNull?.value;
 
+  /// Strings are UTF-8 as RFC 5280 asks for.
   Uint8List toDer() => derSequence([
     for (final (:oid, :value) in attributes)
       derSequence(tag: Tag.set, [

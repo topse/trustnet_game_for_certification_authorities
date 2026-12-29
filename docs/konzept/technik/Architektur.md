@@ -138,7 +138,7 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
 
 - `server` und `client` hängen von `shared` ab, nie voneinander.
 - **Schlüssel der Kunden** entstehen auf Vorrat in eigenen Isolates (`application`/`infrastructure`); `domain` holt sich fertige Schlüssel über eine eigene Schnittstelle und lässt einen Platz leer, solange keiner da ist. Der Vorrat wird schon vor der ersten Runde gefüllt.
-- **Root und Nachbarfirmen** bekommt der `GameService` als Werte (`Authorities`); `domain` kennt weder Dateien noch Drift. Geladen und gespeichert werden sie in `infrastructure/persistence`, ihre Schlüssel entstehen in einem eigenen Isolate. Die Regeln der Betriebsaufnahme liegen in `domain/game`, die Abbildung eines Zertifikats auf die Felder der Zertifikatsansicht in `application`.
+- **Root, Nachbarfirmen und fremde CAs** bekommt der `GameService` als Werte (`Authorities`); `domain` kennt weder Dateien noch Drift. Geladen und gespeichert werden sie in `infrastructure/persistence`, ihre Schlüssel entstehen in einem eigenen Isolate. Die Regeln der Betriebsaufnahme liegen in `domain/game`, die Abbildung eines Zertifikats auf die Felder der Zertifikatsansicht in `application`.
 - Innerhalb von `server` zeigen Abhängigkeiten nur nach innen. `domain` kennt weder `shelf` noch SQLite.
 - **`shared` enthält nur, was der Client sehen darf:** Anfragen, Antworten und Aufzählungen der Schnittstelle. Katalog, Prüflogik, richtige Urteile und Lösungen liegen ausschließlich in `server`. Alles, was in `client` oder `shared` steht, wird an jeden Browser ausgeliefert und lässt sich dort lesen (§8).
 
@@ -294,7 +294,7 @@ Das Spiel lebt davon, dass die Auflösung erst in der Abrechnung kommt. Deshalb 
 
 - Antworten an die Firmenansicht enthalten während einer Runde **nie** das richtige Urteil, die Mängel, das Kettenbild, die Katalogkennung oder den Hinweis, ob ein Vorgang ein Angriff ist. Ausnahmen wie in [`../spiel/Bildschirme.md`](../spiel/Bildschirme.md) §1.
 - Vorgänge erhalten zufällige Kennungen, aus denen sich nichts ablesen lässt.
-- Seriennummern, Zeitstempel und Dateinamen von erzeugten Zertifikaten dürfen Angriffe nicht von zulässigen Vorgängen unterscheidbar machen.
+- Seriennummern, Zeitstempel, Machart, Namensraum und Dateinamen von erzeugten Zertifikaten dürfen Angriffe nicht von zulässigen Vorgängen unterscheidbar machen. Ein Test vergleicht die Machart mit einem echten XCA-Zertifikat.
 - Die Lösung eines Sonderauftrags verlässt den Server erst mit der Auflösung nach der Abgabe.
 - Private Schlüssel, die der Server hält, verlassen den Server nie.
 - Katalog, Prüflogik und Lösungen stehen weder in `client` noch in `shared` (§4).
@@ -326,11 +326,11 @@ Zertifikate, wie XCA 2.9.0 sie tatsächlich erzeugt, weichen in Einzelheiten von
 
 ## 10. Speicher und Wiederanlauf
 
-- **Stand heute:** In der SQLite-Datei (Startoption `--data-file`, Vorgabe `trustnet.sqlite`) liegen nur Root und Nachbarfirmen (Drift, Tabelle `authorities`, Schemaversion 1). Firmen und Spiel sind im Arbeitsspeicher und nach einem Neustart verloren; die beiden nächsten Punkte gelten ab Meilenstein M10.
-- **Start:** Der Server belegt zuerst den Port und öffnet dann die Datei. Fehlt sie, ist sie leer oder ohne Einträge (abgebrochener erster Start), werden Root und Nachbarfirmen erzeugt und in einer exklusiven Transaktion gespeichert; war ein zweiter Start schneller, gelten dessen Einträge. Keine Datei wird je gelöscht oder ersetzt: Ist sie beschädigt, unvollständig oder aus einer neueren Version, endet der Server mit einer Meldung und Rückgabewert 65, lässt sie sich nicht lesen oder schreiben, mit 74. Das Zertifikat einer Nachbarfirma mit weniger als einem Jahr Restlaufzeit wird beim Start mit demselben Schlüssel neu ausgestellt.
+- **Stand heute:** In der SQLite-Datei (Startoption `--data-file`, Vorgabe `trustnet.sqlite`) liegen nur Root, Nachbarfirmen sowie die fremde Root und Sub-CA für Angriffe (Drift, Tabelle `authorities`, Schemaversion 1). Firmen und Spiel sind im Arbeitsspeicher und nach einem Neustart verloren; die beiden nächsten Punkte gelten ab Meilenstein M10.
+- **Start:** Der Server belegt zuerst den Port und öffnet dann die Datei. Fehlt sie, ist sie leer oder ohne Einträge (abgebrochener erster Start), werden Root, Nachbarfirmen und die fremden CAs erzeugt und in einer exklusiven Transaktion gespeichert; war ein zweiter Start schneller, gelten dessen Einträge. Keine Datei wird je gelöscht oder ersetzt: Ist sie beschädigt, unvollständig oder aus einer neueren Version, endet der Server mit einer Meldung und Rückgabewert 65, lässt sie sich nicht lesen oder schreiben, mit 74. Fehlen in einer älteren Datei nur die fremden CAs, werden sie ergänzt. Das Zertifikat einer Nachbarfirma oder der fremden Sub-CA mit weniger als einem Jahr Restlaufzeit wird beim Start mit demselben Schlüssel neu ausgestellt.
 - Der gesamte Spielstand liegt in einer SQLite-Datei neben dem Programm.
 - Nach einem Absturz oder Neustart des Servers läuft das Spiel im gespeicherten Zustand weiter. Eine laufende Runde gilt nach dem Neustart als pausiert; die Lehrkraft setzt sie im Leitstand fort.
-- Root und Nachbarfirmen werden beim ersten Start erzeugt und bleiben über „Neues Spiel" hinweg erhalten.
+- Root, Nachbarfirmen und fremde CAs werden beim ersten Start erzeugt und bleiben über „Neues Spiel" hinweg erhalten.
 
 ---
 

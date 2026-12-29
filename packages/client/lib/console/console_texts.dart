@@ -81,6 +81,30 @@ abstract final class ConsoleTexts {
         'abgelaufen';
   }
 
+  static String gateLine(GateRecord gate) {
+    final wrong = gate.verdicts.where((v) => !v.decisionRight).length;
+    return 'Pforte: ${gate.open} offen · ${gate.verdicts.length} beurteilt, '
+        'davon $wrong falsch · ${gate.expired} abgelaufen';
+  }
+
+  static const gate = 'Pforte';
+  static String gateCounts(GateRecord gate) =>
+      'Offen: ${gate.open} · Abgelaufen: ${gate.expired}';
+  static const noVerdicts = 'Noch keine Urteile.';
+  static String verdict(GateVerdictRecord record) =>
+      'Runde ${record.round} · ${record.target}';
+  static String decision(GateVerdictRecord record) =>
+      '${record.decision == Decision.trust ? 'vertraut' : 'abgewiesen'}: '
+      '${record.decisionRight ? 'richtig' : 'falsch'}';
+  static String reasonRight(bool right) =>
+      'Grund ${right ? 'richtig' : 'falsch'}';
+  static String complaint(ComplaintState state) =>
+      'Reklamation: ${switch (state) {
+        ComplaintState.open => 'offen',
+        ComplaintState.resolved => 'behoben',
+        ComplaintState.discarded => 'verworfen',
+      }}';
+
   static const issuedCertificates = 'Ausgestellte Zertifikate';
   static const nothingIssued = 'Noch nichts ausgestellt.';
   static String issued(IssuedRecord record) =>

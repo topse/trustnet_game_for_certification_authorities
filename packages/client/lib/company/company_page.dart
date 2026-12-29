@@ -14,6 +14,7 @@ import '../widgets/copyable_area.dart';
 import 'company_model.dart';
 import 'company_texts.dart';
 import 'desk/case_view.dart';
+import 'desk/connection_view.dart';
 import 'desk/desk_model.dart';
 import 'desk/desk_texts.dart';
 import 'desk/desk_window.dart';
@@ -64,8 +65,10 @@ class CompanyPage extends WatchingWidget {
             children: [
               if (model.feed.connectionLost) const ConnectionLost(),
               _Header(model: model, company: company),
-              if (openCase != null && !desk.openCaseGone)
-                CaseDeadline(desk: desk, request: openCase),
+              if (openCase != null &&
+                  !desk.openCaseGone &&
+                  desk.countdown(openCase.id) != null)
+                CaseDeadline(desk: desk, item: openCase),
             ],
           ),
           overlay: _Notices(desk: desk),
@@ -124,8 +127,12 @@ class _Notices extends StatelessWidget {
           label: DeskTexts.lastMinuteOf(value),
           child: const SizedBox(height: 1),
         ),
-      for (final (index, customer) in desk.newCustomers.indexed)
-        Telex(key: ValueKey(index), DeskTexts.newRequest(customer)),
+      for (final (index, item) in desk.arrivals.indexed)
+        Telex(key: ValueKey(index), switch (item) {
+          DeskRequest() => DeskTexts.newRequest(item.subject),
+          DeskComplaint() => DeskTexts.newComplaint(item.subject),
+          DeskConnection() => DeskTexts.newConnection(item.subject),
+        }),
     ],
   );
 }
@@ -156,16 +163,28 @@ class _Desk extends StatelessWidget {
         _LeaveCompany(model: model),
       ],
       if (model.operationalNotice) _OperationalNotice(model: model),
-      if (desk.openCase case final request?)
-        CaseView(
-          key: ValueKey(request.id),
+      switch (desk.openCase) {
+        DeskRequest(:final data) => CaseView(
+          key: ValueKey(data.id),
           desk: desk,
-          request: request,
+          request: data,
           companyName: company.name,
           xca: xca,
-        )
-      else
-        DeskWindow(desk: desk),
+        ),
+        DeskComplaint(:final data) => ComplaintView(
+          key: ValueKey(data.id),
+          desk: desk,
+          complaint: data,
+          companyName: company.name,
+          xca: xca,
+        ),
+        DeskConnection(:final data) => ConnectionView(
+          key: ValueKey(data.id),
+          desk: desk,
+          connection: data,
+        ),
+        null => DeskWindow(desk: desk),
+      },
     ],
   );
 }

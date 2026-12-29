@@ -90,7 +90,7 @@ Certificate readCertificate(List<int> input) => Certificate._parse(
 
 /// Builds and signs a certificate with exactly the given [extensions] plus the
 /// two key identifiers. [issuer] is written as given, whoever owns
-/// [signingKey].
+/// [signingKey]. [authorityKeyId] replaces the identifier of that key.
 Certificate buildCertificate({
   required DistinguishedName subject,
   required PublicKey publicKey,
@@ -100,6 +100,7 @@ Certificate buildCertificate({
   required DateTime notAfter,
   required Random random,
   CertificateExtensions extensions = const CertificateExtensions(),
+  Uint8List? authorityKeyId,
 }) {
   final allExtensions = CertificateExtensions(
     dnsNames: extensions.dnsNames,
@@ -108,21 +109,46 @@ Certificate buildCertificate({
     extendedKeyUsage: extensions.extendedKeyUsage,
     nameConstraints: extensions.nameConstraints,
     subjectKeyId: publicKey.keyIdentifier,
-    authorityKeyId: signingKey.publicKey.keyIdentifier,
+    authorityKeyId: authorityKeyId ?? signingKey.publicKey.keyIdentifier,
   );
-  final content = derSequence([
-    // Version 3.
-    derSequence(tag: Tag.constructed(0), [derInteger(BigInt.two)]),
-    derInteger(_serialNumber(random)),
-    signingAlgorithm(),
-    issuer.toDer(),
-    derSequence([derTime(notBefore), derTime(notAfter)]),
-    subject.toDer(),
-    publicKey.info,
-    derSequence(tag: Tag.constructed(3), [allExtensions.toDer()!]),
-  ]);
-  return Certificate._parse(signDer(content, signingKey));
+  return signCertificate(
+    serialNumber: _serialNumber(random),
+    issuer: issuer.toDer(),
+    subject: subject.toDer(),
+    publicKey: publicKey,
+    signingKey: signingKey,
+    notBefore: notBefore,
+    notAfter: notAfter,
+    extensions: allExtensions.toDer()!,
+  );
 }
+
+/// Puts the encoded parts together and signs them.
+Certificate signCertificate({
+  required BigInt serialNumber,
+  required Uint8List issuer,
+  required Uint8List subject,
+  required PublicKey publicKey,
+  required PrivateKey signingKey,
+  required DateTime notBefore,
+  required DateTime notAfter,
+  required Uint8List extensions,
+}) => Certificate._parse(
+  signDer(
+    derSequence([
+      // Version 3.
+      derSequence(tag: Tag.constructed(0), [derInteger(BigInt.two)]),
+      derInteger(serialNumber),
+      signingAlgorithm(),
+      issuer,
+      derSequence([derTime(notBefore), derTime(notAfter)]),
+      subject,
+      publicKey.info,
+      derSequence(tag: Tag.constructed(3), [extensions]),
+    ]),
+    signingKey,
+  ),
+);
 
 /// 16 random bytes; the top bits make the number positive and of fixed length.
 BigInt _serialNumber(Random random) {
@@ -167,7 +193,9 @@ Certificate buildCaCertificate({
   required DateTime notBefore,
   required DateTime notAfter,
   required Random random,
+  Uint8List? authorityKeyId,
 }) => buildCertificate(
+  authorityKeyId: authorityKeyId,
   subject: subject,
   publicKey: publicKey,
   issuer: issuer,

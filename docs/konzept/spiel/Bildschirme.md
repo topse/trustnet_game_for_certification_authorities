@@ -121,6 +121,8 @@ Bei schmalem Fenster dürfen die Spalten als zwei Reiter „Schalter" und „Pfo
 - **Urteil:** **„Vertrauen"** und **„Abweisen"**. „Abweisen" verlangt die Auswahl eines Grundes aus der Liste der Runde.
 - **Hinweis:** wie am Schalter.
 
+In einer Pause bleiben „Einsehen" und „Herunterladen" benutzbar; „Signatur prüfen" und die Urteile warten, bis die Runde weiterläuft.
+
 Die Werkzeuge liefern Tatsachen und nie eine Empfehlung. Insbesondere gibt es **keine** Schaltfläche „Kette prüfen", die das Gesamturteil abnimmt, und bei offenen Vorgängen kein Kettenbild (§2.17).
 
 ### 2.10 Auflösung eines Einweisungsfalls
@@ -318,7 +320,7 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 
 **Verlauf** (eigene Ansicht, jederzeit): je Firma und Runde die Zahl richtiger und falscher Urteile, getrennt nach Schalter und Pforte, Anteil richtiger Gründe, Hinweise, Reklamationen, Zeit bis zur Sperrliste. Schaltfläche „Als Datei speichern" (CSV). Das ist die Grundlage für den Bewertungsbogen ([`../unterricht/Lehrer-Ablaufplan.md`](../unterricht/Lehrer-Ablaufplan.md) §5). Urteile werden der Firma zugeordnet, nicht einzelnen Personen.
 
-**Vorstufe seit M3:** Je Firma steht in der Übersicht, wie viele Anträge offen, ausgestellt, davon mit Mangel, und abgelaufen sind (ganzes Spiel). Ein Klick auf die Firma zeigt ihre ausgestellten Zertifikate, die neuesten zuerst, mit Runde, Kunde, Name und den Mängeln im Klartext; bei einem Mangel, dessen Regel noch nicht eingeführt ist, steht „zählt erst ab Runde <n>".
+**Vorstufe seit M3, um die Pforte erweitert seit M4:** Zu den Anträgen kommen die Verbindungsanfragen und Urteile der Pforte mit Ziel, Herkunft und Richtigkeit von Urteil und Grund, zu den ausgestellten Zertifikaten der Stand der Reklamation. Je Firma steht in der Übersicht, wie viele Anträge offen, ausgestellt, davon mit Mangel, und abgelaufen sind (ganzes Spiel). Ein Klick auf die Firma zeigt ihre ausgestellten Zertifikate, die neuesten zuerst, mit Runde, Kunde, Name und den Mängeln im Klartext; bei einem Mangel, dessen Regel noch nicht eingeführt ist, steht „zählt erst ab Runde <n>".
 
 Diese Tabelle zeigt, anders als die Firmenansicht, die Wertung der **laufenden** Runde. Firmen mit mehr als 3 Minuten ohne Urteil sind hervorgehoben.
 
