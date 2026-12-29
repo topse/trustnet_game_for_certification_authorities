@@ -84,7 +84,25 @@ void main() {
     await founded(app, name: 'SüdCert Öl');
 
     expect(find.textContaining('CN = „SüdCert Öl CA“'), findsOneWidget);
-    expect(find.textContaining('Certificate signing requests'), findsOneWidget);
+  });
+
+  testApp('names XCA\'s tabs in the language chosen, also after a reload', (
+    app,
+  ) async {
+    await founded(app);
+    expect(find.textContaining('„Zertifikatsanträge“'), findsOneWidget);
+
+    await app.tap('Englisch');
+    expect(find.textContaining('„Zertifikatsanträge“'), findsNothing);
+    expect(find.textContaining('„Certificate signing requests“'), findsOne);
+
+    await app.open('/');
+    expect(find.textContaining('„Certificate signing requests“'), findsOne);
+    await chooseCsr(app);
+    expect(find.textContaining('Reiter „Certificates“'), findsOne);
+
+    await app.tap('Deutsch');
+    expect(find.textContaining('Reiter „Zertifikate“'), findsOne);
   });
 
   testApp('a chosen file is sent as Base64', (app) async {

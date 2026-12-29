@@ -12,6 +12,7 @@ import 'company_model.dart';
 import 'company_texts.dart';
 import 'onboarding_model.dart';
 import 'onboarding_texts.dart';
+import 'xca_language.dart';
 
 /// Where a company gets its CA certificate (Spielregeln.md §2). [children]
 /// stand below it.
@@ -34,6 +35,11 @@ class OnboardingStep extends WatchingWidget {
       dispose: (onboarding) => onboarding.dispose(),
     );
     watch(onboarding);
+    final xca = createOnce(
+      XcaLanguageModel.new,
+      dispose: (xca) => xca.dispose(),
+    );
+    final language = watch(xca).language;
     final view = company.onboarding;
     final possible = view.submissionPossible;
 
@@ -57,10 +63,16 @@ class OnboardingStep extends WatchingWidget {
         spacing: 16,
         children: [
           if (!possible) InlineMessage.notice(_whyNot(company.game)),
+          XcaLanguageSwitch(xca),
           if (view.issued case final issued?) ...[
-            _Issued(onboarding: onboarding, company: company, issued: issued),
+            _Issued(
+              onboarding: onboarding,
+              company: company,
+              issued: issued,
+              language: language,
+            ),
             if (onboarding.replacing && possible) ...[
-              _Steps(OnboardingTexts.requestSteps(company.name)),
+              _Steps(OnboardingTexts.requestSteps(company.name, language)),
               input,
             ] else if (possible)
               Wrap(
@@ -73,7 +85,7 @@ class OnboardingStep extends WatchingWidget {
               ),
           ] else ...[
             const Text(OnboardingTexts.intro),
-            _Steps(OnboardingTexts.requestSteps(company.name)),
+            _Steps(OnboardingTexts.requestSteps(company.name, language)),
             if (possible) input,
           ],
           ...children,
@@ -113,11 +125,13 @@ class _Issued extends StatelessWidget {
     required this.onboarding,
     required this.company,
     required this.issued,
+    required this.language,
   });
 
   final OnboardingModel onboarding;
   final CompanyView company;
   final IssuedCa issued;
+  final XcaLanguage language;
 
   @override
   Widget build(BuildContext context) {
@@ -159,7 +173,7 @@ class _Issued extends StatelessWidget {
         ),
         if (onboarding.replaced(issued.certificate) && !refusedAsOutdated)
           const InlineMessage.notice(OnboardingTexts.newCertificate),
-        const _Steps(OnboardingTexts.importSteps),
+        _Steps(OnboardingTexts.importSteps(language)),
         const Text(OnboardingTexts.importHelp),
         MergeSemantics(
           child: Row(

@@ -1,21 +1,31 @@
+import 'xca_language.dart';
+
 /// The German texts of the onboarding step (Tutorial.md, Schritt 0.8).
 ///
-/// XCA follows the language of the operating system. Its German names come from
-/// its own translation (Architektur.md §2); the English ones stand in brackets.
+/// XCA follows the language of the operating system, so its names exist in both.
+/// The German ones come from its own translation (Architektur.md §2).
 abstract final class OnboardingTexts {
   static const title = 'Betriebsaufnahme';
   static const intro =
       'Eure Firma braucht eine eigene Zertifizierungsstelle, die von der '
       'TrustNet Root signiert ist. So geht es in XCA:';
 
-  static List<String> requestSteps(String company) => [
-    '1. Reiter „Zertifikatsanträge“ (Certificate signing requests), dann '
-        '„Neuer Zertifikatsantrag“ (New Request).',
-    '2. Reiter „Herkunft“ (Source): Vorlage „[default] CA“, dann „Alles '
-        'übernehmen“ (Apply all).',
-    '3. Reiter „Inhaber“ (Subject): Interner Name (Internal Name) „Firmen-CA“, '
-        'CN = „$company CA“, dann „Erstelle einen neuen Schlüssel“ (Generate a '
-        'new key) mit dem Namen „Firmen-CA-Schluessel“ und „Erstellen“ (Create).',
+  static List<String> requestSteps(String company, XcaLanguage xca) => [
+    ...switch (xca) {
+      XcaLanguage.german => [
+        '1. Reiter „Zertifikatsanträge“, dann „Neuer Zertifikatsantrag“.',
+        '2. Reiter „Herkunft“: Vorlage „[default] CA“, dann „Alles übernehmen“.',
+        '3. Reiter „Inhaber“: Interner Name „Firmen-CA“, CN = „$company CA“, '
+            'dann „Erstelle einen neuen Schlüssel“ (Firmen-CA-Schluessel) und '
+            '„Erstellen“.',
+      ],
+      XcaLanguage.english => [
+        '1. Reiter „Certificate signing requests“, dann „New Request“.',
+        '2. Reiter „Source“: Vorlage „[default] CA“, dann „Apply all“.',
+        '3. Reiter „Subject“: Internal Name „Firmen-CA“, CN = „$company CA“, '
+            'dann „Generate a new key“ (Firmen-CA-Schluessel) und „Create“.',
+      ],
+    },
     '4. „OK“. Den Antrag als PEM (*.csr) exportieren und hier einreichen.',
   ];
 
@@ -34,9 +44,12 @@ abstract final class OnboardingTexts {
   static const downloadRoot = 'Root-Zertifikat herunterladen';
   static const downloadCa = 'Euer Firmen-CA-Zertifikat herunterladen';
 
-  static const importSteps = [
-    '5. In XCA Reiter „Zertifikate“ (Certificates), dann „Import“: zuerst das '
-        'Root-Zertifikat, dann das Firmen-CA-Zertifikat.',
+  static List<String> importSteps(XcaLanguage xca) => [
+    '5. In XCA Reiter „${switch (xca) {
+          XcaLanguage.german => 'Zertifikate',
+          XcaLanguage.english => 'Certificates',
+        }}“, dann „Import“: zuerst das Root-Zertifikat, dann das '
+        'Firmen-CA-Zertifikat.',
     '6. Eure Firmen-CA steht dann eingerückt unter der TrustNet Root und '
         'trägt das Schlüsselsymbol.',
   ];

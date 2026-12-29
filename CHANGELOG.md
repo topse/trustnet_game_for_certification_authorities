@@ -4,6 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- XCA-Bezeichnungen in der Anleitung auf Deutsch, umschaltbar auf Englisch
 - Betriebsaufnahme: CSR einreichen, Zertifikate herunterladen, Import bestätigen; die Lehrkraft kann sie im Leitstand zurücksetzen und den Beitrittscode anzeigen
 - Verzeichnis mit Root, Schüler- und Nachbarfirmen und vollständiger Zertifikatsansicht
 - Verifikationskern: Zertifikate, Anträge und Sperrlisten lesen und bauen, Prüfliste mit allen zehn Punkten
