@@ -1,6 +1,6 @@
 # TrustNet
 
-Project rules: `.claude/rules/`. Work order, milestones and commands: README.md. Terms: GLOSSARY.md. Concept and architecture: `docs/konzept/`.
+Project rules: `.claude/rules/`. Commands, folders and reading order of the documents: README.md. Terms: GLOSSARY.md. Concept and architecture: `docs/konzept/`.
 
 ## Agent notes
 

@@ -4,7 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
-- MIT-Lizenz und Anleitung zum Mitmachen
+- MIT-Lizenz, Anleitung zum Mitmachen und README mit Vorstellung, Benutzerhandbuch und Entwicklerteil
 - Sonderaufträge „Original finden“ und „Schadensradius“, das Duell zwischen Firmen und der Einbruchsversuch, bei dem sie einander angreifen
 - Das Spiel übersteht Neustart und Absturz des Servers; Programmordner, der ohne Installation startet, mit Kurzanleitung für die Lehrkraft
 - Hinweise in drei Stufen, sechs Sonderaufträge (je Runde einer) und vollständiger Leitstand: Firma anhalten, Rundendauer, freie Wahl der nächsten Runde, Verlauf mit Speichern als Datei, neues Spiel

@@ -32,7 +32,7 @@ Issues sind öffentlich. Bitte keine Namen von Lernenden, keine Kennwörter und 
 
 ## Programmieren
 
-Du brauchst Git und Flutter mit mindestens der Dart-Version aus der [`pubspec.yaml`](pubspec.yaml). Ordner und Befehle stehen in der [README, Abschnitt 9](README.md#9-ordner-und-befehle), der Aufbau in der [Architektur](docs/konzept/technik/Architektur.md).
+Du brauchst Git und Flutter mit mindestens der Dart-Version aus der [`pubspec.yaml`](pubspec.yaml). Ordner und Befehle stehen in der [README](README.md#entwicklerteil), der Aufbau in der [Architektur](docs/konzept/technik/Architektur.md).
 
 Vor dem Pull Request:
 
