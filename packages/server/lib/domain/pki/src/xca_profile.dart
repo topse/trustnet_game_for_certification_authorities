@@ -40,7 +40,7 @@ Certificate buildXcaServerCertificate({
   // requests are written with the same function.
   final subjectDer = subject.toDer();
   return signCertificate(
-    serialNumber: _serialNumber(random),
+    serialNumber: xcaSerialNumber(random),
     // XCA copies the issuer's name as the CA certificate has it.
     issuer: issuer?.toDer() ?? subjectDer,
     subject: subjectDer,
@@ -88,8 +88,8 @@ Uint8List _extension(String oid, Uint8List value, {bool critical = false}) =>
       derOctetString(value),
     ]);
 
-/// 8 random bytes; positive and never shorter.
-BigInt _serialNumber(Random random) {
+/// One as XCA draws them: 8 random bytes; positive and never shorter.
+BigInt xcaSerialNumber(Random random) {
   var serial = BigInt.from(1 + random.nextInt(0x7f));
   for (var i = 1; i < 8; i++) {
     serial = serial << 8 | BigInt.from(random.nextInt(256));

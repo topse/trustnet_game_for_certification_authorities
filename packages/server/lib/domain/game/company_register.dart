@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' show ApiErrorCode;
 
 import '../pki/pki.dart';
@@ -13,21 +14,28 @@ import 'game_config.dart';
 import 'gate.dart';
 import 'key_source.dart';
 import 'namespace.dart';
+import 'neighbour_lists.dart';
 import 'refusal.dart';
 
 /// The pupils' companies of one game and the public directory.
 class CompanyRegister {
   CompanyRegister({
+    required Clock clock,
     required this.config,
     required this.random,
     required this.keys,
     required this.authorities,
-  });
+  }) : neighbourLists = NeighbourLists(
+         clock: clock,
+         random: random,
+         authorities: authorities,
+       );
 
   final GameConfig config;
   final Random random;
   final KeySource keys;
   final Authorities authorities;
+  final NeighbourLists neighbourLists;
 
   final List<Company> _companies = [];
 
@@ -84,6 +92,7 @@ class CompanyRegister {
         slug: slug,
         namespace: namespaceOf(slug),
         certificate: authorities.neighbours[slug]!.certificate,
+        revocationList: neighbourLists.of(slug),
       ),
     for (final company in _companies)
       if (company.caCertificate case final certificate?)
@@ -92,6 +101,7 @@ class CompanyRegister {
           slug: company.slug,
           namespace: company.namespace,
           certificate: certificate,
+          revocationList: company.revocationList,
         ),
   ]..sort(compareByName);
 
@@ -103,6 +113,7 @@ class CompanyRegister {
         DirectoryCompany(
           caCertificate: listing.certificate,
           namespace: listing.namespace,
+          revocationList: listing.revocationList?.crl,
         ),
     ],
   );

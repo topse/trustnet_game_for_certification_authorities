@@ -324,7 +324,7 @@ Eine Reklamation entsteht, wenn eine Firma an der Pforte ein Zertifikat einer **
 - Die ausstellende Firma sieht am Schalter: den ursprünglichen Antrag, das beanstandete Zertifikat und die Mängel im Klartext. Sie erfährt, welche Firma abgewiesen hat.
 - Für das fehlerhafte Zertifikat wird der Abzug „fehlerhaft ausgestellt" fällig – einmal je Zertifikat, auch wenn es mehrfach abgewiesen wird.
 - **Beheben:** Die Firma lädt ein neues Zertifikat zum selben Antrag hoch (Annahmeprüfung wie in §6.1). Ist es einwandfrei, gibt es die Punkte für „Reklamation behoben". Ist es wieder fehlerhaft, bleibt die Reklamation offen; der Client zeigt die Mängel sofort an.
-- **Ab Runde 4** zählt die Reklamation erst als behoben, wenn zusätzlich die Seriennummer des alten Zertifikats auf der veröffentlichten Sperrliste der Firma steht.
+- **Ab Runde 4** zählt die Reklamation erst als behoben, wenn zusätzlich die Seriennummer des alten Zertifikats auf der veröffentlichten Sperrliste der Firma steht. Die Reihenfolge ist frei: Ist das neue Zertifikat einwandfrei, aber das alte noch nicht gesperrt, wartet die Reklamation nur noch auf die Sperrliste. In den Umlauf kommt das neue Zertifikat, wenn die Reklamation behoben ist. Die Sperrung wird nur verlangt, wenn die jetzige CA der Firma das alte Zertifikat unterschrieben hat: Eines aus dem Übungs-Root oder einer fremden CA kann sie nicht sperren.
 - Das fehlerhafte Zertifikat wird ab der Reklamation keiner weiteren Firma mehr vorgelegt.
 - Weist eine Firma ein *einwandfreies* Schülerzertifikat ab, entsteht keine Reklamation. Der Aussteller erfährt davon nichts.
 - Der Mangel `GESPERRT` löst nie eine Reklamation aus und führt nie zum Abzug „fehlerhaft ausgestellt": Ein gesperrtes Zertifikat abzuweisen, ist der gewollte Verlauf.
@@ -379,7 +379,11 @@ Die Firma widerruft das Zertifikat in XCA, erzeugt eine Sperrliste und lädt sie
 
 Eine angenommene Sperrliste ersetzt die bisherige der Firma im Verzeichnis. Der Server speichert den Zeitpunkt der Veröffentlichung. Der Inhalt wird nicht geprüft: Fehlt eine Seriennummer, die gesperrt sein sollte, merkt die Firma das erst an den Folgen.
 
-Jede Nachbarfirma hat von Beginn der Runde 4 an eine Sperrliste im Verzeichnis, die der Koordinator erzeugt.
+Jede Nachbarfirma hat von Beginn der Runde 4 an eine Sperrliste im Verzeichnis, die der Koordinator erzeugt. Darauf stehen von Anfang an ein paar Seriennummern, die nie vorgelegt werden: Eine leere Liste, auf der plötzlich eine Nummer steht, wäre schon die Auflösung.
+
+Ersetzt eine Firma zwischen den Runden ihre Firmen-CA, verschwindet ihre Sperrliste aus dem Verzeichnis: Sie gehört zur alten CA. Eine offene Eilmeldung verfällt dann ohne Punkte, und eine offene Reklamation verlangt nur noch das neue Zertifikat: Alles, was die alte CA ausgestellt hat, ist mit ihr ungültig geworden.
+
+Veröffentlicht eine Nachbarfirma, erfährt niemand, warum: Ihre Liste wird mit jeder Verbindungsanfrage neu veröffentlicht, die sie als Aussteller nennt. Sonst verriete schon der Zeitpunkt, dass etwas gesperrt wurde.
 
 ### 8.2 Eilmeldung
 
@@ -387,6 +391,10 @@ Jede Nachbarfirma hat von Beginn der Runde 4 an eine Sperrliste im Verzeichnis, 
 - Gegenstand ist ein Zertifikat mit Zweck **TLS-Server**, das die Firma in diesem Spiel einwandfrei ausgestellt hat, das im Umlauf ist (§4.4) und das nicht bereits gesperrt ist. Der Koordinator wählt das jüngste.
 - Hat die Firma zum gewürfelten Zeitpunkt kein solches Zertifikat, wartet der Koordinator, bis eines vorliegt. Liegt bis Rundenende keines vor, entfällt die Eilmeldung für diese Firma.
 - Text: „Eilmeldung: Kunde <Name> meldet, dass sein privater Schlüssel gestohlen wurde. Betroffen ist das Zertifikat für <Hostname>, Seriennummer <Nr.>. Sperre es und veröffentliche deine Sperrliste."
+- Alle Zeiten zählen auf der Rundenuhr; in einer Pause und zwischen den Runden stehen sie still.
+- Wird Runde 4 wiederholt, gibt es eine neue Eilmeldung, sobald die vorige erledigt ist. Nie sind zwei zugleich offen.
+- In den letzten 3 Minuten der Runde (Frist für die volle Punktzahl) kommt keine Eilmeldung mehr: Sie wäre nicht zu schaffen.
+- Erledigt eine Firma die Eilmeldung erst nach dem Rundenende, bringt das keine Punkte.
 - Die Eilmeldung ist **erledigt**, sobald eine veröffentlichte Sperrliste der Firma die Seriennummer enthält. Die Punkte richten sich nach der Zeit zwischen Eilmeldung und Veröffentlichung (Game Design §8.2).
 
 ### 8.3 Das gestohlene Zertifikat im Umlauf (S3)
@@ -394,12 +402,18 @@ Jede Nachbarfirma hat von Beginn der Runde 4 an eine Sperrliste im Verzeichnis, 
 - Ab 3 Minuten nach der Eilmeldung legt der Koordinator das gestohlene Zertifikat bis zu zwei anderen Firmen an der Pforte vor, und zwar nur Firmen, denen es noch nie vorgelegt wurde (eine zweite Vorlage verriete den Diebstahl) (als Pforten-Vorgang der Quelle „Angriff", mit Vorrang vor dem Würfeln).
 - **Im Augenblick des Urteils** der prüfenden Firma gilt:
   - Steht die Seriennummer auf der veröffentlichten Sperrliste des Ausstellers, hat das Zertifikat den Mangel `GESPERRT`. Richtig ist abweisen.
+  - Vertraut die prüfende Firma trotzdem, zählt das wie jeder durchgelassene Angriff.
   - Steht sie nicht darauf, ist das Zertifikat für die prüfende Firma **einwandfrei**; richtig ist vertrauen. Die prüfende Firma erhält die Punkte für „einwandfreies Zertifikat vertraut". Der Schaden „gestohlenes Zertifikat benutzt, weil die Sperrliste fehlte" und ein Abzug von 10 Punkten gehen an die **ausstellende** Firma.
+- Liegt das Zertifikat bei der Eilmeldung schon an einer Pforte, zählt es dort als gewöhnliches Schülerzertifikat: Der Dieb benutzt es erst nach den 3 Minuten, und so lange hat die Firma Zeit. Im Text zur Eilmeldung steht dann nicht, niemand sei hereingefallen.
+- Veröffentlicht die Firma später eine Liste ohne die Nummer, gilt das Zertifikat wieder als nicht gesperrt. Die Eilmeldung zeigt das an.
+- Eine Firma ohne abgeschlossene Betriebsaufnahme kann nicht sperren; solange wird ihr gestohlenes Zertifikat nicht vorgelegt.
+- „Im Augenblick des Urteils" gilt für `GESPERRT` bei jedem Schülerzertifikat, nicht nur beim gestohlenen.
+- In der Abrechnung der ausstellenden Firma stehen Punkte, Abzüge und Schaden zusammen in der Zeile der Eilmeldung.
 - In der Abrechnung erfährt die prüfende Firma im zweiten Fall: „Dieses Zertifikat war gestohlen. Du konntest es nicht erkennen, weil <Firma> ihre Sperrliste noch nicht veröffentlicht hatte."
 
 ### 8.4 Zurückrufen aus eigenem Antrieb
 
-Ab Runde 4 darf eine Firma jedes eigene Zertifikat sperren. Dafür gibt es keine Punkte. Der Nutzen: Ein eigenes fehlerhaftes Zertifikat, das auf der Sperrliste steht, hat an der Pforte den Mangel `GESPERRT`; weist es eine andere Firma ab, ist kein Schaden entstanden. Sperrt eine Firma ein *einwandfreies* Zertifikat ohne Anlass, hat das keine Wertungsfolge für sie; die prüfende Firma muss es dann abweisen.
+Ab Runde 4 darf eine Firma jedes eigene Zertifikat sperren. Dafür gibt es keine Punkte. Der Nutzen: Ein eigenes fehlerhaftes Zertifikat, das auf der Sperrliste steht, hat an der Pforte den Mangel `GESPERRT`; weist es eine andere Firma ab, entstehen weder Reklamation noch Abzug, denn die Firma hat ihren Fehler selbst bereinigt. Vertraut ihm eine Firma trotzdem, trifft der Abzug nur sie. Sperrt eine Firma ein *einwandfreies* Zertifikat ohne Anlass, hat das keine Wertungsfolge für sie; die prüfende Firma muss es dann abweisen.
 
 ---
 

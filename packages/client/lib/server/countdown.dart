@@ -23,6 +23,15 @@ class Countdown extends ValueNotifier<Duration?> {
     _update();
   }
 
+  /// [atAnswer], which grows as the round's time goes by, as it stands now:
+  /// it stands still whenever the round's clock does. [remainingAtAnswer] is
+  /// what was left of the round when the server said it.
+  Duration countedOn(Duration atAnswer, Duration? remainingAtAnswer) {
+    final left = value;
+    if (remainingAtAnswer == null || left == null) return atAnswer;
+    return atAnswer + remainingAtAnswer - left;
+  }
+
   void _update() {
     _tick?.cancel();
     final atAnswer = _atAnswer;

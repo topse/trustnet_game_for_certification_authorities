@@ -5,6 +5,7 @@ import '../settlement/case_resolution_view.dart';
 import '../settlement/ranking_table.dart';
 import '../settlement/settlement_texts.dart';
 import '../theme/theme.dart';
+import '../widgets/copyable_area.dart';
 import 'company_texts.dart';
 import 'desk/desk_texts.dart';
 import 'settlements_model.dart';
@@ -16,9 +17,11 @@ class SettlementScreen extends StatelessWidget {
     required this.model,
     required this.round,
     required this.leftComplaints,
+    this.leftNotice,
   });
 
   final List<ComplaintCase> leftComplaints;
+  final UrgentNotice? leftNotice;
 
   final SettlementsModel model;
 
@@ -47,6 +50,17 @@ class SettlementScreen extends StatelessWidget {
             model: model,
             settlement: settled,
             id: '${rounds.length - 1}',
+          ),
+        if (leftNotice case final notice?)
+          PaperSheet(
+            child: CopyableArea(
+              child: Text(
+                CompanyTexts.leftNotice(
+                  notice.hostName,
+                  notice.certificate.serialNumber,
+                ),
+              ),
+            ),
           ),
         if (leftComplaints.isNotEmpty)
           PaperSheet(
@@ -172,6 +186,9 @@ class _Case extends StatelessWidget {
       Verdict.trusted => DeskTexts.trustedStamp,
       Verdict.refused => DeskTexts.refusedStamp,
       Verdict.rejected => DeskTexts.rejectedStamp,
+      Verdict.revoked => DeskTexts.revokedStamp,
+      // A notice has no deadline that could run out.
+      Verdict.expired when item.notice => CompanyTexts.stillOpenStamp,
       Verdict.expired => CompanyTexts.expiredStamp,
     };
     return Semantics(

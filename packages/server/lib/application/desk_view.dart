@@ -35,6 +35,7 @@ DeskView? deskView(Game game, Company company) {
           lastClosed: place.lastClosed,
         ),
     ],
+    notice: _urgentNotice(game, company),
     complaints: [
       for (final complaint in game.complaintsOf(company))
         _complaintCase(game, company, complaint),
@@ -58,6 +59,20 @@ DeskView? deskView(Game game, Company company) {
     checksByHand: game.checksByHand,
   );
 }
+
+UrgentNotice? _urgentNotice(Game game, Company company) =>
+    switch (game.noticeOf(company)) {
+      null => null,
+      (:final notice, :final since) => UrgentNotice(
+        id: notice.id,
+        customerName: notice.certificate.answered.request.customer.name,
+        hostName: notice.certificate.answered.request.hostName,
+        certificate: certificateDetails(notice.certificate.certificate),
+        sinceReceived: since,
+        revokedAfter: notice.revokedAfter,
+        revoked: company.hasRevoked(notice.certificate.certificate),
+      ),
+    };
 
 JudgedBriefing _judgedRequest(Company company, CounterVerdict verdict) {
   final defects = switch (verdict) {
@@ -120,6 +135,8 @@ ComplaintCase _complaintCase(Game game, Company company, Complaint complaint) {
     retryDefects: retry == null
         ? const []
         : issuedDefectTexts(company, retry.attempt, retry.defects),
+    revoked: game.complaintRevoked(company, complaint),
+    replaced: complaint.replacement != null,
   );
 }
 

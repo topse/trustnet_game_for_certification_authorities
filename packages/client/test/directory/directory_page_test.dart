@@ -148,6 +148,31 @@ void main() {
     expect(find.text('NEUE FIRMA GRÜNDEN'), findsOneWidget);
   });
 
+  testApp('says from round 4 on when a list was published', (app) async {
+    app.server
+      ..addToDirectory('SüdCert', list: revocationList(['7C:10']))
+      ..addToDirectory('WestCert');
+    await founded(app);
+    await app.tap(open);
+    expect(find.textContaining('Sperrliste'), findsNothing);
+
+    await app.serverChanges(() => app.server.canPublishRevocationList = true);
+
+    expect(
+      find.text('Sperrliste: Veröffentlicht am 29.12.2026, 10:15 Uhr'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Sperrliste: Keine Sperrliste veröffentlicht'),
+      findsOneWidget,
+    );
+    expect(find.text('7C:10'), findsNothing);
+
+    await app.tap('SPERRLISTE');
+
+    expect(find.text('7C:10'), findsOneWidget);
+  });
+
   testApp('fits half a screen with large text', (app) async {
     app.server.addToDirectory('W' * 24, own: true);
     await founded(app);

@@ -55,6 +55,21 @@ currentRoundWeight: 2
 # Runden, in denen Signaturen an der Werkbank von Hand geprüft werden
 handCheckRounds: [1]
 
+# Eilmeldung und gestohlenes Zertifikat in Runde 4. Alle Zeiten zählen auf der
+# Rundenuhr.
+revocation:
+  # Zwischen diesen beiden Zeitpunkten nach Rundenbeginn kommt die Eilmeldung.
+  # Der spätere muss mit jeder der beiden Fristen darunter in die Runde passen.
+  # Alle Minuten hier: höchstens 60.
+  earliestNoticeMinutes: 1
+  latestNoticeMinutes: 6
+  # So lange nach der Eilmeldung bringt die Sperrliste die volle Punktzahl
+  inTimeMinutes: 3
+  # So lange nach der Eilmeldung taucht das gestohlene Zertifikat an der Pforte
+  # auf, und bei so vielen anderen Firmen
+  circulationAfterMinutes: 3
+  stolenPresentations: 2
+
 # Punkte der Firmen
 points:
   issuedCorrectly: 20       # korrekt ausgestellt
@@ -69,6 +84,9 @@ points:
   rejectedWrongReason: 5    # abgewiesen, Grund falsch
   rejectedFlawless: -10     # Einwandfreies abgewiesen
   trustedFaulty: -20        # Fehlerhaftem vertraut
+  revokedInTime: 20         # Sperrliste rechtzeitig nach der Eilmeldung
+  revokedLate: 5            # Sperrliste später, aber in derselben Runde
+  stolenCertificateUsed: -10  # gestohlenes Zertifikat benutzt, je Nutzung
   expired: -5               # Frist abgelaufen
 
 # Netzvertrauen
@@ -79,6 +97,7 @@ trust:
   attackTrusted: 4              # Schaden durch einen Angriff an der Pforte
   attackSigned: 6               # Schaden durch einen signierten Angreiferantrag
   faultyCertificateTrusted: 2   # Schaden durch ein fehlerhaftes Zertifikat
+  stolenCertificateUsed: 4      # Schaden je Nutzung ohne Sperrliste
   referenceCompanies: 8         # Klassengröße, für die die Schadenswerte gelten
   stableFrom: 75                # ab diesem Wert ist das Netz "stabil"
   damagedFrom: 40               # ab diesem Wert "angeschlagen", darunter "kritisch"

@@ -6,6 +6,8 @@ import '../certificate/certificate_texts.dart';
 import '../certificate/certificate_view.dart';
 import '../certificate/csr_view.dart';
 import '../company/company_model.dart';
+import '../directory/directory_texts.dart';
+import '../revocation/revocation_list_view.dart';
 import '../theme/theme.dart';
 import '../widgets/copyable_area.dart';
 import 'chain_picture_view.dart';
@@ -64,6 +66,13 @@ class CaseEvidence extends StatelessWidget {
                   ? resolution.highlighted
                   : const {},
             ),
+          ),
+        ],
+        if (resolution.revocationList case final list?) ...[
+          const Heading(DirectoryTexts.revocationList),
+          RevocationListView(
+            list: list,
+            highlighted: certificate?.serialNumber,
           ),
         ],
         if (certificate != null) ...[

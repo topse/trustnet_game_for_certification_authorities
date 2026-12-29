@@ -10,6 +10,7 @@ abstract final class SettlementTexts {
     ChainOrigin.directory => 'aus dem Verzeichnis',
   };
   static const anchor = 'Vertrauensanker';
+  static const anchorHyphenated = 'Vertrauens-\nanker';
   static const noAnchor = 'kein Vertrauensanker';
   static const matches = 'Signatur passt';
   static const matchesNot = 'Signatur passt nicht';

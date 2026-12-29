@@ -5,12 +5,14 @@ import 'played_round.dart';
 import 'scoring_event.dart';
 
 /// All verdicts of a round on one attack, or on the faulty certificates of
-/// pupils' companies if [attack] is null.
+/// pupils' companies if [attack] is null. [consequences] are the damages other
+/// companies answer for.
 class IncidentGroup {
-  IncidentGroup(this.attack, this.verdicts);
+  IncidentGroup(this.attack, this.verdicts, {this.consequences = const []});
 
   final Attack? attack;
   final List<ScoringEvent> verdicts;
+  final List<ScoringEvent> consequences;
 
   /// How many of the [verdicts] were wrong.
   int get wrong => verdicts.where((v) => !v.right).length;
@@ -20,7 +22,9 @@ class IncidentGroup {
 
   int get companyCount => _companies(verdicts);
 
-  late final Tenths damage = verdicts.fold(0, (sum, v) => sum + v.damage);
+  late final Tenths damage = verdicts
+      .followedBy(consequences)
+      .fold(0, (sum, event) => sum + event.damage);
 
   static int _companies(Iterable<ScoringEvent> verdicts) =>
       {for (final Company company in verdicts.map((v) => v.company)) company}
@@ -41,7 +45,14 @@ List<IncidentGroup> incidentsOf(PlayedRound round) {
   return [
     for (final attack in [...attackCatalog, null])
       if (byAttack[attack] case final verdicts?)
-        IncidentGroup(attack, verdicts),
+        IncidentGroup(
+          attack,
+          verdicts,
+          consequences: [
+            if (attack == TheftAttack.stolenCertificate)
+              ...round.events.whereType<StolenCertificateUsed>(),
+          ],
+        ),
   ]..sort((a, b) => a.damage.compareTo(b.damage));
 }
 

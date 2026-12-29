@@ -739,6 +739,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       CounterRecordMapper.ensureInitialized();
       GateRecordMapper.ensureInitialized();
       DeskTallyMapper.ensureInitialized();
+      NoticeRecordMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -798,6 +799,11 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     'sinceLastVerdict',
     _$sinceLastVerdict,
   );
+  static NoticeRecord? _$notice(ConsoleCompany v) => v.notice;
+  static const Field<ConsoleCompany, NoticeRecord> _f$notice = Field(
+    'notice',
+    _$notice,
+  );
 
   @override
   final MappableFields<ConsoleCompany> fields = const {
@@ -813,6 +819,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     #gateTally: _f$gateTally,
     #points: _f$points,
     #sinceLastVerdict: _f$sinceLastVerdict,
+    #notice: _f$notice,
   };
 
   static ConsoleCompany _instantiate(DecodingData data) {
@@ -829,6 +836,7 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       gateTally: data.dec(_f$gateTally),
       points: data.dec(_f$points),
       sinceLastVerdict: data.dec(_f$sinceLastVerdict),
+      notice: data.dec(_f$notice),
     );
   }
 
@@ -898,6 +906,7 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
   GateRecordCopyWith<$R, GateRecord, GateRecord> get gate;
   DeskTallyCopyWith<$R, DeskTally, DeskTally> get counterTally;
   DeskTallyCopyWith<$R, DeskTally, DeskTally> get gateTally;
+  NoticeRecordCopyWith<$R, NoticeRecord, NoticeRecord>? get notice;
   $R call({
     String? name,
     String? slug,
@@ -911,6 +920,7 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     DeskTally? gateTally,
     int? points,
     Duration? sinceLastVerdict,
+    NoticeRecord? notice,
   });
   ConsoleCompanyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -938,6 +948,9 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
   DeskTallyCopyWith<$R, DeskTally, DeskTally> get gateTally =>
       $value.gateTally.copyWith.$chain((v) => call(gateTally: v));
   @override
+  NoticeRecordCopyWith<$R, NoticeRecord, NoticeRecord>? get notice =>
+      $value.notice?.copyWith.$chain((v) => call(notice: v));
+  @override
   $R call({
     String? name,
     String? slug,
@@ -951,6 +964,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     DeskTally? gateTally,
     int? points,
     Object? sinceLastVerdict = $none,
+    Object? notice = $none,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -966,6 +980,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
       if (gateTally != null) #gateTally: gateTally,
       if (points != null) #points: points,
       if (sinceLastVerdict != $none) #sinceLastVerdict: sinceLastVerdict,
+      if (notice != $none) #notice: notice,
     }),
   );
   @override
@@ -985,6 +1000,7 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     gateTally: data.get(#gateTally, or: $value.gateTally),
     points: data.get(#points, or: $value.points),
     sinceLastVerdict: data.get(#sinceLastVerdict, or: $value.sinceLastVerdict),
+    notice: data.get(#notice, or: $value.notice),
   );
 
   @override
@@ -2155,6 +2171,171 @@ class _DeskTallyCopyWithImpl<$R, $Out>
   DeskTallyCopyWith<$R2, DeskTally, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   ) => _DeskTallyCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class NoticeRecordMapper extends ClassMapperBase<NoticeRecord> {
+  NoticeRecordMapper._();
+
+  static NoticeRecordMapper? _instance;
+  static NoticeRecordMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = NoticeRecordMapper._());
+      MapperContainer.globals.useAll([DurationMapper()]);
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'NoticeRecord';
+
+  static int _$round(NoticeRecord v) => v.round;
+  static const Field<NoticeRecord, int> _f$round = Field('round', _$round);
+  static String _$hostName(NoticeRecord v) => v.hostName;
+  static const Field<NoticeRecord, String> _f$hostName = Field(
+    'hostName',
+    _$hostName,
+  );
+  static Duration _$sinceReceived(NoticeRecord v) => v.sinceReceived;
+  static const Field<NoticeRecord, Duration> _f$sinceReceived = Field(
+    'sinceReceived',
+    _$sinceReceived,
+  );
+  static Duration? _$revokedAfter(NoticeRecord v) => v.revokedAfter;
+  static const Field<NoticeRecord, Duration> _f$revokedAfter = Field(
+    'revokedAfter',
+    _$revokedAfter,
+  );
+  static int _$uses(NoticeRecord v) => v.uses;
+  static const Field<NoticeRecord, int> _f$uses = Field('uses', _$uses);
+
+  @override
+  final MappableFields<NoticeRecord> fields = const {
+    #round: _f$round,
+    #hostName: _f$hostName,
+    #sinceReceived: _f$sinceReceived,
+    #revokedAfter: _f$revokedAfter,
+    #uses: _f$uses,
+  };
+
+  static NoticeRecord _instantiate(DecodingData data) {
+    return NoticeRecord(
+      round: data.dec(_f$round),
+      hostName: data.dec(_f$hostName),
+      sinceReceived: data.dec(_f$sinceReceived),
+      revokedAfter: data.dec(_f$revokedAfter),
+      uses: data.dec(_f$uses),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static NoticeRecord fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<NoticeRecord>(map);
+  }
+
+  static NoticeRecord fromJson(String json) {
+    return ensureInitialized().decodeJson<NoticeRecord>(json);
+  }
+}
+
+mixin NoticeRecordMappable {
+  String toJson() {
+    return NoticeRecordMapper.ensureInitialized().encodeJson<NoticeRecord>(
+      this as NoticeRecord,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return NoticeRecordMapper.ensureInitialized().encodeMap<NoticeRecord>(
+      this as NoticeRecord,
+    );
+  }
+
+  NoticeRecordCopyWith<NoticeRecord, NoticeRecord, NoticeRecord> get copyWith =>
+      _NoticeRecordCopyWithImpl<NoticeRecord, NoticeRecord>(
+        this as NoticeRecord,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return NoticeRecordMapper.ensureInitialized().stringifyValue(
+      this as NoticeRecord,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return NoticeRecordMapper.ensureInitialized().equalsValue(
+      this as NoticeRecord,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return NoticeRecordMapper.ensureInitialized().hashValue(
+      this as NoticeRecord,
+    );
+  }
+}
+
+extension NoticeRecordValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, NoticeRecord, $Out> {
+  NoticeRecordCopyWith<$R, NoticeRecord, $Out> get $asNoticeRecord =>
+      $base.as((v, t, t2) => _NoticeRecordCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class NoticeRecordCopyWith<$R, $In extends NoticeRecord, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({
+    int? round,
+    String? hostName,
+    Duration? sinceReceived,
+    Duration? revokedAfter,
+    int? uses,
+  });
+  NoticeRecordCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _NoticeRecordCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, NoticeRecord, $Out>
+    implements NoticeRecordCopyWith<$R, NoticeRecord, $Out> {
+  _NoticeRecordCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<NoticeRecord> $mapper =
+      NoticeRecordMapper.ensureInitialized();
+  @override
+  $R call({
+    int? round,
+    String? hostName,
+    Duration? sinceReceived,
+    Object? revokedAfter = $none,
+    int? uses,
+  }) => $apply(
+    FieldCopyWithData({
+      if (round != null) #round: round,
+      if (hostName != null) #hostName: hostName,
+      if (sinceReceived != null) #sinceReceived: sinceReceived,
+      if (revokedAfter != $none) #revokedAfter: revokedAfter,
+      if (uses != null) #uses: uses,
+    }),
+  );
+  @override
+  NoticeRecord $make(CopyWithData data) => NoticeRecord(
+    round: data.get(#round, or: $value.round),
+    hostName: data.get(#hostName, or: $value.hostName),
+    sinceReceived: data.get(#sinceReceived, or: $value.sinceReceived),
+    revokedAfter: data.get(#revokedAfter, or: $value.revokedAfter),
+    uses: data.get(#uses, or: $value.uses),
+  );
+
+  @override
+  NoticeRecordCopyWith<$R2, NoticeRecord, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _NoticeRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {

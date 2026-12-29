@@ -2,6 +2,7 @@ import 'package:dart_mappable/dart_mappable.dart';
 
 import 'certificate.dart';
 import 'desk.dart';
+import 'directory.dart';
 
 part 'settlement.mapper.dart';
 
@@ -110,6 +111,7 @@ class CaseResolution with CaseResolutionMappable {
     this.highlighted = const {},
     this.chain,
     this.csr,
+    this.revocationList,
   });
 
   /// With the right reasons; in German, e.g. "abweisen (Kette führt nicht zur
@@ -130,11 +132,23 @@ class CaseResolution with CaseResolutionMappable {
 
   /// Of a request that was to be refused.
   final CsrContent? csr;
+
+  /// The issuer's as it was at the verdict, where it decides the case.
+  final PublishedRevocationList? revocationList;
 }
 
 /// What a company made of a case.
 @MappableEnum()
-enum Verdict { issued, refused, trusted, rejected, expired }
+enum Verdict {
+  issued,
+  refused,
+  trusted,
+  rejected,
+
+  /// Only for an urgent notice: the published list has the serial number.
+  revoked,
+  expired,
+}
 
 @MappableEnum()
 enum Desk { counter, gate }
@@ -229,6 +243,7 @@ class SettledCase with SettledCaseMappable {
     required this.desk,
     required this.briefing,
     required this.complaint,
+    this.notice = false,
     required this.subject,
     required this.verdict,
     required this.reason,
@@ -247,6 +262,11 @@ class SettledCase with SettledCaseMappable {
 
   /// Whether it was a complaint; [verdict] is then the replacement.
   final bool complaint;
+
+  /// Whether it was an urgent notice. [points] and [damage] then include what
+  /// the use of the stolen certificate cost; a notice still open at the end of
+  /// the round is [Verdict.expired].
+  final bool notice;
 
   /// The host name it was about.
   final String subject;

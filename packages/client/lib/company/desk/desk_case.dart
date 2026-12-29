@@ -60,6 +60,22 @@ final class DeskConnection extends DeskCase {
   Duration? get remaining => data.remaining;
 }
 
+/// An urgent notice; there is no verdict on it and no deadline.
+final class DeskNotice extends DeskCase {
+  const DeskNotice(this.data);
+
+  final UrgentNotice data;
+
+  @override
+  String get id => data.id;
+
+  @override
+  String get subject => data.customerName;
+
+  @override
+  Duration? get remaining => null;
+}
+
 /// A briefing case that shows its resolution until it is closed.
 final class DeskJudged extends DeskCase {
   const DeskJudged(this.data, {required this.atGate});

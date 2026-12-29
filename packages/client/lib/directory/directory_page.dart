@@ -4,8 +4,10 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 import 'package:watch_it/watch_it.dart';
 
 import '../certificate/certificate_actions.dart';
+import '../certificate/certificate_texts.dart';
 import '../company/company_model.dart';
 import '../files/download.dart';
+import '../revocation/revocation_list_view.dart';
 import '../services.dart';
 import '../theme/theme.dart';
 import '../widgets/centered_page.dart';
@@ -106,6 +108,9 @@ class _Directory extends StatelessWidget {
                       own: entry.own,
                       certificate: entry.certificate,
                       fileName: caFileName(entry.namespace),
+                      revocation: directory.showsRevocationLists
+                          ? _Revocation(entry.name, entry.revocationList)
+                          : null,
                     ),
                 ],
               ),
@@ -123,7 +128,11 @@ class _Entry extends StatelessWidget {
     required this.fileName,
     this.namespace,
     this.own = false,
+    this.revocation,
   });
+
+  /// What the company has published; only for companies and from round 4 on.
+  final Widget? revocation;
 
   final CompanyModel company;
   final String name;
@@ -162,9 +171,64 @@ class _Entry extends StatelessWidget {
               downloadLabel: DirectoryTexts.download,
               company: company,
             ),
+            ?revocation,
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The time of a company's revocation list; its numbers on demand.
+class _Revocation extends StatefulWidget {
+  const _Revocation(this.company, this.list);
+
+  final String company;
+
+  final PublishedRevocationList? list;
+
+  @override
+  State<_Revocation> createState() => _RevocationState();
+}
+
+class _RevocationState extends State<_Revocation> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.list;
+    if (list == null) {
+      return const Text(
+        '${DirectoryTexts.revocationList}: '
+        '${DirectoryTexts.noRevocationList}',
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (!_open)
+          Text(
+            '${DirectoryTexts.revocationList}: '
+            '${DirectoryTexts.publishedAt(CertificateTexts.time(list.publishedAt))}',
+          ),
+        MergeSemantics(
+          child: Semantics(
+            expanded: _open,
+            child: AppButton.secondary(
+              label: _open
+                  ? DirectoryTexts.hideRevocationList
+                  : DirectoryTexts.revocationList,
+              semanticLabel: _open
+                  ? DirectoryTexts.hideRevocationListOf(widget.company)
+                  : DirectoryTexts.revocationListOf(widget.company),
+              icon: _open ? Icons.expand_less : Icons.expand_more,
+              onPressed: () => setState(() => _open = !_open),
+            ),
+          ),
+        ),
+        if (_open) RevocationListView(list: list),
+      ],
     );
   }
 }

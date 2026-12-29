@@ -20,6 +20,7 @@ import 'counter.dart';
 import 'game_config.dart';
 import 'gate_judgement.dart';
 import 'key_source.dart';
+import 'notices.dart';
 import 'places.dart';
 
 /// Where a presented certificate comes from. It never leaves the server.
@@ -53,6 +54,13 @@ class StudentSource extends GateSource {
 
   final Company issuer;
   final IssuedCertificate certificate;
+}
+
+/// One that an urgent notice is about (Katalog S3).
+class StolenSource extends StudentSource {
+  StolenSource(this.notice) : super(notice.issuer, notice.certificate);
+
+  final Notice notice;
 }
 
 /// A signature check a company has finished.
@@ -168,7 +176,8 @@ class Gate {
   final Set<int> _briefedIn = {};
 
   /// Fills the free places whose waiting time is over. [student] gives the
-  /// certificate of a pupils' company that can be presented, if there is one;
+  /// certificate of a pupils' company that can be presented, if there is one,
+  /// and [stolen] a stolen one, which goes before what is drawn;
   /// [build] makes the case, a briefing case or not. Says whether there is a
   /// new one.
   bool fill(
@@ -176,6 +185,7 @@ class Gate {
     required int round,
     required Difficulty difficulty,
     required StudentSource? Function() student,
+    required StolenSource? Function() stolen,
     required ConnectionCase Function(
       GateSource,
       List<PrivateKey>, {
@@ -195,7 +205,7 @@ class Gate {
       }
       final opened = build(
         briefing == null
-            ? _drawSource(round, difficulty, student)
+            ? stolen() ?? _drawSource(round, difficulty, student)
             : _briefingSource(briefing),
         [..._nextKeys],
         briefing: briefing != null,

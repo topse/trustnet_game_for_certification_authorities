@@ -14,6 +14,9 @@ import 'desk_case.dart';
 
 export 'desk_case.dart';
 
+/// A company of the directory as it was when its list was asked for.
+typedef RevocationLookupResult = ({DirectoryEntry entry, DateTime at});
+
 /// Why a file was not sent although there is nothing wrong with it.
 enum Hold { paused, busy, gone }
 
@@ -84,6 +87,9 @@ class DeskModel extends ChangeNotifier {
 
   String? _returnTo;
 
+  /// The urgent notice that was opened here.
+  String? _noticeOpened;
+
   String? _submitting;
   Timer? _noticeTimer;
 
@@ -125,6 +131,20 @@ class DeskModel extends ChangeNotifier {
 
   List<CounterSlot> get counter => _view?.desk?.counter ?? const [];
 
+  UrgentNotice? get notice => _view?.desk?.notice;
+
+  /// The urgent notice with something to do that nobody has looked at here; said until clicked.
+  UrgentNotice? get alert => switch (notice) {
+    final notice? when !notice.revoked && notice.id != _noticeOpened => notice,
+    _ => null,
+  };
+
+  /// How long [notice] has been there; it counts on with the round's time.
+  Duration noticeAge(UrgentNotice notice) => company.feed.countdown.countedOn(
+    notice.sinceReceived,
+    _view?.game.round?.remaining,
+  );
+
   List<ComplaintCase> get complaints => _view?.desk?.complaints ?? const [];
 
   List<GateSlot> get gate => _view?.desk?.gate ?? const [];
@@ -165,14 +185,77 @@ class DeskModel extends ChangeNotifier {
 
   /// Set while the round that closed the open case is over: what to say about
   /// what was entered there.
-  ({bool complaint, bool unsent})? get roundClosedCase => _roundClosedCase;
-  ({bool complaint, bool unsent})? _roundClosedCase;
+  ({bool complaint, bool notice, bool unsent})? get roundClosedCase =>
+      _roundClosedCase;
+  ({bool complaint, bool notice, bool unsent})? _roundClosedCase;
 
-  /// The complaints the round last seen has left for the next one.
+  /// Whether the company's published list has this serial number.
+  bool listed(String serialNumber) =>
+      _view?.revocationList?.serialNumbers.contains(serialNumber) ?? false;
+
+  /// The complaints the round last seen has left for the next one. Publishing
+  /// between the rounds closes one that only waited for that.
   List<ComplaintCase> get leftComplaints =>
       _view?.game.state == GameState.settlement
-      ? _round?.complaints ?? const []
+      ? [
+          for (final complaint in _round?.complaints ?? <ComplaintCase>[])
+            if (!complaint.replaced ||
+                !listed(complaint.certificate.serialNumber))
+              complaint,
+        ]
       : const [];
+
+  /// The urgent notice the round last seen has left open (Spielregeln §11).
+  UrgentNotice? get leftNotice => switch (_round?.notice) {
+    final notice?
+        when _view?.game.state == GameState.settlement && _isOpen(notice) =>
+      notice,
+    _ => null,
+  };
+
+  bool _isOpen(UrgentNotice notice) => !listed(notice.certificate.serialNumber);
+
+  /// The revocation list last looked up for each case, and when.
+  final _lookups = <String, RevocationLookupResult>{};
+  final _lookingUp = <String>{};
+  final _lookupFailures = <String, ApiException>{};
+
+  RevocationLookupResult? lookup(String id) => _lookups[id];
+
+  bool lookingUp(String id) => _lookingUp.contains(id);
+
+  ApiException? lookupFailure(String id) => _lookupFailures[id];
+
+  void keepLookup(String id, DirectoryEntry entry) {
+    _lookups[id] = (entry: entry, at: _clock.now());
+    _lookupFailures.remove(id);
+    notifyListeners();
+  }
+
+  /// Fetches the list of the company looked up before once more.
+  Future<void> lookUpAgain(String id) async {
+    final last = _lookups[id];
+    if (last == null || !_lookingUp.add(id)) return;
+    _lookupFailures.remove(id);
+    notifyListeners();
+    try {
+      final directory = await company.directory();
+      if (_disposed) return;
+      final entry = directory.companies
+          .where((e) => e.namespace == last.entry.namespace)
+          .firstOrNull;
+      if (entry == null) {
+        _lookups.remove(id);
+      } else {
+        _lookups[id] = (entry: entry, at: _clock.now());
+      }
+    } on ApiException catch (failure) {
+      _lookupFailures[id] = failure;
+    } finally {
+      _lookingUp.remove(id);
+      if (!_disposed) notifyListeners();
+    }
+  }
 
   Countdown? countdown(String id) => _countdowns[id];
 
@@ -220,6 +303,10 @@ class DeskModel extends ChangeNotifier {
         DeskRequest(request),
   ];
 
+  Iterable<DeskCase> get _noticeCases => [
+    if (notice case final notice?) DeskNotice(notice),
+  ];
+
   Iterable<DeskCase> get _complaintCases => complaints.map(DeskComplaint.new);
 
   Iterable<DeskCase> get _gateCases => [
@@ -231,6 +318,7 @@ class DeskModel extends ChangeNotifier {
   ];
 
   List<DeskCase> get _cases => [
+    ..._noticeCases,
     ..._complaintCases,
     ..._counterCases,
     ..._gateCases,
@@ -241,6 +329,8 @@ class DeskModel extends ChangeNotifier {
   void open(DeskCase item) {
     _openCase = item;
     _done = null;
+    // A done one is not dismissed: it is said again if its number gets lost.
+    if (item is DeskNotice && !item.data.revoked) _noticeOpened = item.id;
     notifyListeners();
   }
 
@@ -251,9 +341,11 @@ class DeskModel extends ChangeNotifier {
     final atGate = switch (open) {
       DeskConnection() => true,
       DeskJudged(:final atGate) => atGate,
-      DeskRequest() || DeskComplaint() => false,
+      DeskRequest() || DeskComplaint() || DeskNotice() => false,
     };
-    final column = atGate ? _gateCases : [..._complaintCases, ..._counterCases];
+    final column = atGate
+        ? _gateCases
+        : [..._noticeCases, ..._complaintCases, ..._counterCases];
     _returnTo = _find(open.id) != null
         ? open.id
         : _done?.closed.id == open.id
@@ -304,6 +396,7 @@ class DeskModel extends ChangeNotifier {
     }
 
     _round = view.desk ?? _round;
+    if (view.desk?.notice?.revoked ?? false) _noticeOpened = null;
     _followHalftime(view.game);
     _followRoundEnd();
     for (final slot in counter) {
@@ -324,6 +417,10 @@ class DeskModel extends ChangeNotifier {
       _urgent.remove(id);
       return true;
     });
+    // Kept as long as its case is open, on the desk or in sight.
+    bool closed(String id) => !ids.contains(id) && id != _openCase?.id;
+    _lookups.removeWhere((id, _) => closed(id));
+    _lookupFailures.removeWhere((id, _) => closed(id));
     for (final item in cases) {
       if (item.remaining case final remaining?) {
         (_countdowns[item.id] ??= _newCountdown(
@@ -354,8 +451,11 @@ class DeskModel extends ChangeNotifier {
     if (_known case final known?) {
       _announce([
         for (final item in cases)
-          // What has been judged is no news.
-          if (item is! DeskJudged && !known.contains(item.id)) item,
+          // What has been judged is no news; an urgent notice has its own.
+          if (item is! DeskJudged &&
+              item is! DeskNotice &&
+              !known.contains(item.id))
+            item,
       ]);
     }
     (_known ??= {}).addAll(ids);
@@ -377,7 +477,11 @@ class DeskModel extends ChangeNotifier {
     _checkFailures.clear();
     final open = _openCase;
     if (open == null) return;
-    _roundClosedCase = (complaint: open is DeskComplaint, unsent: openUnsent);
+    _roundClosedCase = (
+      complaint: open is DeskComplaint,
+      notice: open is DeskNotice && _isOpen(open.data),
+      unsent: openUnsent,
+    );
     _openCase = null;
     _returnTo = null;
   }
@@ -462,7 +566,9 @@ class DeskModel extends ChangeNotifier {
   /// warned about.
   Future<void> submit(List<int> bytes) async {
     final item = _openCase;
-    if (item == null || item is DeskConnection || item is DeskJudged) return;
+    if (item == null || (item is! DeskRequest && item is! DeskComplaint)) {
+      return;
+    }
     final id = item.id;
     final problem = checkUpload(bytes, expected: isDerCertificate);
     final hold = problem == UploadProblem.privateKey
@@ -629,7 +735,7 @@ class DeskModel extends ChangeNotifier {
     _done = null;
     _round = null;
     _roundClosedCase = null;
-    _submitting = _returnTo = null;
+    _submitting = _returnTo = _noticeOpened = null;
     _holds.clear();
     _unanswered.clear();
     _urgent.clear();
@@ -647,6 +753,8 @@ class DeskModel extends ChangeNotifier {
     _reasons.clear();
     _refusalReasons.clear();
     _refusing.clear();
+    _lookups.clear();
+    _lookupFailures.clear();
     _checkFailures.clear();
     _sent.clear();
     for (final controller in _pasted.values) {

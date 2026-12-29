@@ -31,6 +31,8 @@ class BriefingCaseView extends StatelessWidget {
         final reason? => DeskTexts.reason(reason),
         null => null,
       }),
+      // Briefing cases have no urgent notices.
+      Verdict.revoked => DeskTexts.revokedStamp,
       Verdict.expired => DeskTexts.expired,
     };
     return Column(
@@ -96,7 +98,8 @@ class BriefingCaseView extends StatelessWidget {
         // Its headings and lines need paper under them.
         if (judged.resolution.chain != null ||
             judged.resolution.certificate != null ||
-            judged.resolution.csr != null)
+            judged.resolution.csr != null ||
+            judged.resolution.revocationList != null)
           PaperSheet(
             child: CaseEvidence(
               resolution: judged.resolution,

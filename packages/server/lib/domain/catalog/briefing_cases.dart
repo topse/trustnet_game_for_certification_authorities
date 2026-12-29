@@ -11,4 +11,5 @@ const Map<int, GateAttack> gateBriefingCases = {
   1: GateAttack.selfSigned,
   2: GateAttack.caRight,
   3: GateAttack.wrongTarget,
+  4: GateAttack.revoked,
 };

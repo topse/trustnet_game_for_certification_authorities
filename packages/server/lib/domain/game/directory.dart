@@ -1,4 +1,5 @@
 import '../pki/pki.dart';
+import 'revocation_list.dart';
 
 /// A company as the public directory lists it.
 class DirectoryListing {
@@ -7,12 +8,16 @@ class DirectoryListing {
     required this.slug,
     required this.namespace,
     required this.certificate,
+    required this.revocationList,
   });
 
   final String name;
   final String slug;
   final String namespace;
   final Certificate certificate;
+
+  /// Null if the company has published none.
+  final PublishedList? revocationList;
 }
 
 const _sortedAs = {'ä': 'a', 'ö': 'o', 'ü': 'u', 'ß': 'ss'};

@@ -12,6 +12,7 @@ import '../widgets/copyable_area.dart';
 import 'company_dialog.dart';
 import 'console_model.dart';
 import 'console_texts.dart';
+import 'notice_state.dart';
 import 'info_dialog.dart';
 
 /// The facilitator's view under `/leitstand`.
@@ -410,7 +411,15 @@ class _Companies extends StatelessWidget {
         Text(ConsoleTexts.deviceCount(company.deviceCount)),
       ],
     ),
-    Text(operationalStatus(company.operational)),
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(operationalStatus(company.operational)),
+        if (company.notice case final notice?)
+          NoticeState(model: model, view: view, notice: notice),
+      ],
+    ),
     Text(ConsoleTexts.tally(company.counterTally)),
     Text(ConsoleTexts.tally(company.gateTally)),
     Text('${company.points}'),
@@ -538,11 +547,13 @@ class _LastActive extends WatchingWidget {
 
   @override
   Widget build(BuildContext context) {
-    final left = watch(model.feed.countdown).value;
-    var time = since;
-    if (time == null) return const Text(ConsoleTexts.noVerdictYet);
-    final atAnswer = view.game.round?.remaining;
-    if (atAnswer != null && left != null) time += atAnswer - left;
+    watch(model.feed.countdown);
+    final since = this.since;
+    if (since == null) return const Text(ConsoleTexts.noVerdictYet);
+    final time = model.feed.countdown.countedOn(
+      since,
+      view.game.round?.remaining,
+    );
     final shown = Text(ConsoleTexts.sinceVerdict(Counter.format(time)));
     final idle = view.game.state == GameState.round && time >= _idleFrom;
     return idle ? Highlight(label: ConsoleTexts.idle, child: shown) : shown;

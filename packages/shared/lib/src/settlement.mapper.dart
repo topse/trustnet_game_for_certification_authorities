@@ -159,6 +159,8 @@ class VerdictMapper extends EnumMapper<Verdict> {
         return Verdict.trusted;
       case r'rejected':
         return Verdict.rejected;
+      case r'revoked':
+        return Verdict.revoked;
       case r'expired':
         return Verdict.expired;
       default:
@@ -177,6 +179,8 @@ class VerdictMapper extends EnumMapper<Verdict> {
         return r'trusted';
       case Verdict.rejected:
         return r'rejected';
+      case Verdict.revoked:
+        return r'revoked';
       case Verdict.expired:
         return r'expired';
     }
@@ -1042,6 +1046,7 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
       CertificateFieldMapper.ensureInitialized();
       ChainPictureMapper.ensureInitialized();
       CsrContentMapper.ensureInitialized();
+      PublishedRevocationListMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -1080,6 +1085,10 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
     _$csr,
     opt: true,
   );
+  static PublishedRevocationList? _$revocationList(CaseResolution v) =>
+      v.revocationList;
+  static const Field<CaseResolution, PublishedRevocationList>
+  _f$revocationList = Field('revocationList', _$revocationList, opt: true);
 
   @override
   final MappableFields<CaseResolution> fields = const {
@@ -1089,6 +1098,7 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
     #highlighted: _f$highlighted,
     #chain: _f$chain,
     #csr: _f$csr,
+    #revocationList: _f$revocationList,
   };
 
   static CaseResolution _instantiate(DecodingData data) {
@@ -1099,6 +1109,7 @@ class CaseResolutionMapper extends ClassMapperBase<CaseResolution> {
       highlighted: data.dec(_f$highlighted),
       chain: data.dec(_f$chain),
       csr: data.dec(_f$csr),
+      revocationList: data.dec(_f$revocationList),
     );
   }
 
@@ -1169,6 +1180,12 @@ abstract class CaseResolutionCopyWith<$R, $In extends CaseResolution, $Out>
   get certificate;
   ChainPictureCopyWith<$R, ChainPicture, ChainPicture>? get chain;
   CsrContentCopyWith<$R, CsrContent, CsrContent>? get csr;
+  PublishedRevocationListCopyWith<
+    $R,
+    PublishedRevocationList,
+    PublishedRevocationList
+  >?
+  get revocationList;
   $R call({
     String? rightVerdict,
     List<String>? explanation,
@@ -1176,6 +1193,7 @@ abstract class CaseResolutionCopyWith<$R, $In extends CaseResolution, $Out>
     Set<CertificateField>? highlighted,
     ChainPicture? chain,
     CsrContent? csr,
+    PublishedRevocationList? revocationList,
   });
   CaseResolutionCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -1208,6 +1226,14 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
   CsrContentCopyWith<$R, CsrContent, CsrContent>? get csr =>
       $value.csr?.copyWith.$chain((v) => call(csr: v));
   @override
+  PublishedRevocationListCopyWith<
+    $R,
+    PublishedRevocationList,
+    PublishedRevocationList
+  >?
+  get revocationList =>
+      $value.revocationList?.copyWith.$chain((v) => call(revocationList: v));
+  @override
   $R call({
     String? rightVerdict,
     List<String>? explanation,
@@ -1215,6 +1241,7 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
     Set<CertificateField>? highlighted,
     Object? chain = $none,
     Object? csr = $none,
+    Object? revocationList = $none,
   }) => $apply(
     FieldCopyWithData({
       if (rightVerdict != null) #rightVerdict: rightVerdict,
@@ -1223,6 +1250,7 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
       if (highlighted != null) #highlighted: highlighted,
       if (chain != $none) #chain: chain,
       if (csr != $none) #csr: csr,
+      if (revocationList != $none) #revocationList: revocationList,
     }),
   );
   @override
@@ -1233,6 +1261,7 @@ class _CaseResolutionCopyWithImpl<$R, $Out>
     highlighted: data.get(#highlighted, or: $value.highlighted),
     chain: data.get(#chain, or: $value.chain),
     csr: data.get(#csr, or: $value.csr),
+    revocationList: data.get(#revocationList, or: $value.revocationList),
   );
 
   @override
@@ -1990,6 +2019,13 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
     'complaint',
     _$complaint,
   );
+  static bool _$notice(SettledCase v) => v.notice;
+  static const Field<SettledCase, bool> _f$notice = Field(
+    'notice',
+    _$notice,
+    opt: true,
+    def: false,
+  );
   static String _$subject(SettledCase v) => v.subject;
   static const Field<SettledCase, String> _f$subject = Field(
     'subject',
@@ -2029,6 +2065,7 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
     #desk: _f$desk,
     #briefing: _f$briefing,
     #complaint: _f$complaint,
+    #notice: _f$notice,
     #subject: _f$subject,
     #verdict: _f$verdict,
     #reason: _f$reason,
@@ -2045,6 +2082,7 @@ class SettledCaseMapper extends ClassMapperBase<SettledCase> {
       desk: data.dec(_f$desk),
       briefing: data.dec(_f$briefing),
       complaint: data.dec(_f$complaint),
+      notice: data.dec(_f$notice),
       subject: data.dec(_f$subject),
       verdict: data.dec(_f$verdict),
       reason: data.dec(_f$reason),
@@ -2122,6 +2160,7 @@ abstract class SettledCaseCopyWith<$R, $In extends SettledCase, $Out>
     Desk? desk,
     bool? briefing,
     bool? complaint,
+    bool? notice,
     String? subject,
     Verdict? verdict,
     RejectionReason? reason,
@@ -2151,6 +2190,7 @@ class _SettledCaseCopyWithImpl<$R, $Out>
     Desk? desk,
     bool? briefing,
     bool? complaint,
+    bool? notice,
     String? subject,
     Verdict? verdict,
     Object? reason = $none,
@@ -2165,6 +2205,7 @@ class _SettledCaseCopyWithImpl<$R, $Out>
       if (desk != null) #desk: desk,
       if (briefing != null) #briefing: briefing,
       if (complaint != null) #complaint: complaint,
+      if (notice != null) #notice: notice,
       if (subject != null) #subject: subject,
       if (verdict != null) #verdict: verdict,
       if (reason != $none) #reason: reason,
@@ -2181,6 +2222,7 @@ class _SettledCaseCopyWithImpl<$R, $Out>
     desk: data.get(#desk, or: $value.desk),
     briefing: data.get(#briefing, or: $value.briefing),
     complaint: data.get(#complaint, or: $value.complaint),
+    notice: data.get(#notice, or: $value.notice),
     subject: data.get(#subject, or: $value.subject),
     verdict: data.get(#verdict, or: $value.verdict),
     reason: data.get(#reason, or: $value.reason),

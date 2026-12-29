@@ -10,6 +10,7 @@ import '../game/effective_defects.dart';
 import '../game/game_config.dart';
 import '../game/gate.dart';
 import '../game/gate_judgement.dart';
+import '../game/notices.dart';
 import 'network_trust.dart';
 import 'played_round.dart';
 import 'ranking.dart';
@@ -122,13 +123,17 @@ class Scorebook {
       ConnectionJudged(
         company,
         verdict,
+        afterTheft: switch (verdict.connection.source) {
+          StudentSource(:final certificate) => certificate.stolen,
+          AttackSource() || NeighbourSource() => false,
+        },
         points: verdict.connection.briefing ? 0 : _pointsFor(verdict),
         damage: damages
-            ? _damageOf(
-                verdict.connection.source is AttackSource
-                    ? config.trust.attackTrusted
-                    : config.trust.faultyCertificateTrusted,
-              )
+            ? _damageOf(switch (verdict.connection.source) {
+                AttackSource() || StolenSource() => config.trust.attackTrusted,
+                NeighbourSource() ||
+                StudentSource() => config.trust.faultyCertificateTrusted,
+              })
             : 0,
       ),
     );
@@ -138,6 +143,58 @@ class Scorebook {
     )) {
       _chargeFault(issuer, certificate, verdict);
     }
+    if (verdict.connection.source case StolenSource(:final notice)
+        when verdict.decision == Decision.trust && verdict.decisionRight) {
+      notice.uses++;
+      _add(
+        StolenCertificateUsed(
+          notice.issuer,
+          notice,
+          afterRevocation: !notice.open,
+          points: config.points.stolenCertificateUsed,
+          damage: _damageOf(config.trust.stolenCertificateUsed),
+        ),
+      );
+    }
+  }
+
+  /// The company has published the list its [notice] asked for. Between the
+  /// rounds there is nothing to book.
+  void noticeDone(Notice notice) {
+    if (!_running) return;
+    _add(
+      NoticeSettled(
+        notice.issuer,
+        notice,
+        revokedAfter: notice.revokedAfter,
+        list: notice.issuer.revocationList,
+        points: !notice.inItsRound
+            ? 0
+            : notice.revokedAfter! <= config.revocation.inTime
+            ? config.points.revokedInTime
+            : config.points.revokedLate,
+      ),
+    );
+  }
+
+  /// The round ends for the [notice]: one that is open or has cost its company
+  /// something appears in the settlement in any case.
+  void noticeAtRoundEnd(Notice notice) {
+    final events = _rounds.last.eventsOf(notice.issuer);
+    final settled = events.any((e) => e is NoticeSettled && e.notice == notice);
+    final used = events.any(
+      (e) => e is StolenCertificateUsed && e.notice == notice,
+    );
+    if (settled || !(notice.open || used)) return;
+    _add(
+      NoticeSettled(
+        notice.issuer,
+        notice,
+        revokedAfter: notice.revokedAfter,
+        list: notice.issuer.revocationList,
+        points: 0,
+      ),
+    );
   }
 
   Tenths _damageOf(int value) => trust.damageOf(
@@ -217,7 +274,7 @@ class Scorebook {
     var right = 0, wrong = 0, expired = 0;
     for (final event
         in _rounds.lastOrNull?.eventsOf(company) ?? const <ScoringEvent>[]) {
-      if (event.desk != desk || event.briefing || event is FaultDue) continue;
+      if (event.desk != desk || event.briefing || !event.closesCase) continue;
       if (!event.judged) {
         expired++;
       } else if (event.right) {

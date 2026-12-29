@@ -20,8 +20,10 @@ class PlayClock {
     return since == null ? _before : _before + _clock.now().difference(since);
   }
 
-  void pause() {
-    _before = now;
+  /// Stops now or, if that is over already, at the moment [notAfter].
+  void pause({Duration? notAfter}) {
+    final reached = now;
+    _before = notAfter != null && notAfter < reached ? notAfter : reached;
     _runningSince = null;
   }
 

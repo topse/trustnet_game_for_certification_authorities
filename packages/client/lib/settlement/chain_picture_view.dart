@@ -29,7 +29,7 @@ class ChainPictureView extends StatelessWidget {
   static const _arrowWidth = 80.0;
 
   /// Room for the words of an arrow at the projection.
-  static const _largeArrowWidth = 150.0;
+  static const _largeArrowWidth = 130.0;
 
   bool get _flawless =>
       picture.missingAnchor == null &&
@@ -47,6 +47,9 @@ class ChainPictureView extends StatelessWidget {
           box: box,
           isAnchor: missing == null && index == boxes.length - 1,
           onInspect: onInspect,
+          // At the projection they go below, where they have more width.
+          withDefects: !large,
+          narrow: large && boxes.length > 3,
         ),
       if (missing != null) _NoAnchor(missing, large: large),
     ];
@@ -70,19 +73,11 @@ class ChainPictureView extends StatelessWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) => constraints.maxWidth >= needed
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    for (final (index, column) in columns.indexed) ...[
-                      Expanded(child: column),
-                      if (index + 1 < columns.length)
-                        SizedBox(
-                          width: arrowWidth,
-                          child: arrow(index, vertical: false),
-                        ),
-                    ],
-                  ],
+              ? _sideBySide(
+                  constraints.maxWidth,
+                  columns: columns,
+                  arrow: arrow,
+                  arrowWidth: arrowWidth,
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -107,6 +102,48 @@ class ChainPictureView extends StatelessWidget {
       ],
     );
   }
+
+  Widget _sideBySide(
+    double width, {
+    required List<Widget> columns,
+    required Widget Function(int index, {required bool vertical}) arrow,
+    required double arrowWidth,
+  }) {
+    const gap = 8.0;
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: gap,
+      children: [
+        for (final (index, column) in columns.indexed) ...[
+          Expanded(child: column),
+          if (index + 1 < columns.length)
+            SizedBox(width: arrowWidth, child: arrow(index, vertical: false)),
+        ],
+      ],
+    );
+    if (!large) return row;
+    // From one box to the next.
+    final step =
+        (width - (columns.length - 1) * (arrowWidth + 2 * gap)) /
+            columns.length +
+        arrowWidth +
+        2 * gap;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 4,
+      children: [
+        row,
+        // Each starts below its box and takes the rest of the width.
+        for (final (index, box) in picture.boxes.indexed)
+          for (final defect in box.defects)
+            Padding(
+              padding: EdgeInsets.only(left: index * step),
+              child: _Defect(defect),
+            ),
+      ],
+    );
+  }
 }
 
 class _Box extends StatelessWidget {
@@ -114,8 +151,14 @@ class _Box extends StatelessWidget {
     required this.box,
     required this.isAnchor,
     required this.onInspect,
+    required this.withDefects,
+    required this.narrow,
   });
 
+  final bool withDefects;
+
+  /// Whether the word for the anchor doesn't fit into one line.
+  final bool narrow;
   final ChainBox box;
   final bool isAnchor;
   final void Function(CertificateDetails certificate)? onInspect;
@@ -148,9 +191,12 @@ class _Box extends StatelessWidget {
               ),
               Text(SettlementTexts.origin(box.origin)),
               if (isAnchor)
-                const Text(
-                  SettlementTexts.anchor,
-                  style: TextStyle(fontWeight: FontWeight.w700),
+                Text(
+                  narrow
+                      ? SettlementTexts.anchorHyphenated
+                      : SettlementTexts.anchor,
+                  semanticsLabel: SettlementTexts.anchor,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               if (onInspect case final onInspect?)
                 AppButton.secondary(
@@ -160,17 +206,26 @@ class _Box extends StatelessWidget {
             ],
           ),
         ),
-        for (final defect in box.defects)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              const Icon(Icons.close),
-              Expanded(child: Text(SettlementTexts.defect(defect))),
-            ],
-          ),
+        if (withDefects)
+          for (final defect in box.defects) _Defect(defect),
       ],
     ),
+  );
+}
+
+class _Defect extends StatelessWidget {
+  const _Defect(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 4,
+    children: [
+      const Icon(Icons.close),
+      Expanded(child: Text(SettlementTexts.defect(text))),
+    ],
   );
 }
 

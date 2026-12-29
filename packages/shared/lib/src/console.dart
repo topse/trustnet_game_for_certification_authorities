@@ -201,6 +201,7 @@ class ConsoleCompany with ConsoleCompanyMappable {
     required this.gateTally,
     required this.points,
     required this.sinceLastVerdict,
+    required this.notice,
   });
 
   final String name;
@@ -229,6 +230,31 @@ class ConsoleCompany with ConsoleCompanyMappable {
   /// How much of the round's time has passed since the company's last verdict,
   /// or since it got its desk; null while it has none.
   final Duration? sinceLastVerdict;
+
+  /// The latest urgent notice; null if there was none.
+  final NoticeRecord? notice;
+}
+
+@MappableClass(includeCustomMappers: [DurationMapper()])
+class NoticeRecord with NoticeRecordMappable {
+  const NoticeRecord({
+    required this.round,
+    required this.hostName,
+    required this.sinceReceived,
+    required this.revokedAfter,
+    required this.uses,
+  });
+
+  final int round;
+  final String hostName;
+  final Duration sinceReceived;
+
+  /// Null while the serial number isn't on the published list.
+  final Duration? revokedAfter;
+
+  /// How many companies have trusted the stolen certificate while its number
+  /// was not on the list.
+  final int uses;
 }
 
 /// What happened at a company's counter in the whole game. For the console

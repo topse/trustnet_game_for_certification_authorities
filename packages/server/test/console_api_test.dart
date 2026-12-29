@@ -64,6 +64,7 @@ void main() {
             gateTally: const DeskTally(right: 0, wrong: 0, expired: 0, open: 0),
             points: 0,
             sinceLastVerdict: null,
+            notice: null,
           ),
         ],
         trust: 100,

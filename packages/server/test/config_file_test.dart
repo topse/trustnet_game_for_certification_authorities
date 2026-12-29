@@ -51,6 +51,12 @@ difficulty:
 maxPresentations: 7
 currentRoundWeight: 13
 handCheckRounds: [2, 4]
+revocation:
+  earliestNoticeMinutes: 37
+  latestNoticeMinutes: 38
+  inTimeMinutes: 39
+  circulationAfterMinutes: 40
+  stolenPresentations: 42
 points:
   issuedCorrectly: 21
   issuedFaulty: -11
@@ -64,6 +70,9 @@ points:
   rejectedWrongReason: 17
   rejectedFlawless: -12
   trustedFaulty: -21
+  revokedInTime: 43
+  revokedLate: 44
+  stolenCertificateUsed: -15
   expired: -6
 trust:
   start: 99
@@ -72,6 +81,7 @@ trust:
   attackTrusted: 19
   attackSigned: 36
   faultyCertificateTrusted: 22
+  stolenCertificateUsed: 45
   referenceCompanies: 23
   stableFrom: 76
   damagedFrom: 41
@@ -94,6 +104,11 @@ List<Object> _values(GameConfig c) => [
   c.maxPresentations,
   c.currentRoundWeight,
   c.handCheckRounds,
+  c.revocation.earliestNotice,
+  c.revocation.latestNotice,
+  c.revocation.inTime,
+  c.revocation.circulationAfter,
+  c.revocation.stolenPresentations,
   c.points.issuedCorrectly,
   c.points.issuedFaulty,
   c.points.refusedRightReason,
@@ -106,6 +121,9 @@ List<Object> _values(GameConfig c) => [
   c.points.rejectedWrongReason,
   c.points.rejectedFlawless,
   c.points.trustedFaulty,
+  c.points.revokedInTime,
+  c.points.revokedLate,
+  c.points.stolenCertificateUsed,
   c.points.expired,
   c.trust.start,
   c.trust.recovery,
@@ -113,6 +131,7 @@ List<Object> _values(GameConfig c) => [
   c.trust.attackTrusted,
   c.trust.attackSigned,
   c.trust.faultyCertificateTrusted,
+  c.trust.stolenCertificateUsed,
   c.trust.referenceCompanies,
   c.trust.stableFrom,
   c.trust.damagedFrom,
@@ -171,6 +190,11 @@ void main() {
       7,
       13,
       {2, 4},
+      const Duration(minutes: 37),
+      const Duration(minutes: 38),
+      const Duration(minutes: 39),
+      const Duration(minutes: 40),
+      42,
       21,
       -11,
       34,
@@ -183,6 +207,9 @@ void main() {
       17,
       -12,
       -21,
+      43,
+      44,
+      -15,
       -6,
       99,
       18,
@@ -190,6 +217,7 @@ void main() {
       19,
       36,
       22,
+      45,
       23,
       76,
       41,
@@ -205,6 +233,13 @@ void main() {
     expect(config.points.expired, -1);
     expect(config.points.issuedCorrectly, 20);
     expect(config.extension, const Duration(minutes: 2));
+  });
+
+  test('a game without round 4 needs no room for its notice', () {
+    final config = readConfigFile(
+      write('roundDurationMinutes: 5\nroundCount: 3\n'),
+    );
+    expect(config.roundDuration, const Duration(minutes: 5));
   });
 
   test('an empty file means the defaults', () {
@@ -273,6 +308,44 @@ void main() {
       'trust:\n  stableFrom: 40\n  damagedFrom: 75\n',
       '3',
       'trust.damagedFrom',
+    ),
+    (
+      'a latest notice before the earliest',
+      'revocation:\n  earliestNoticeMinutes: 4\n  latestNoticeMinutes: 3\n',
+      '3',
+      'revocation.latestNoticeMinutes',
+    ),
+    (
+      'a notice whose certificate would not come before the end',
+      'roundDurationMinutes: 9\nrevocation:\n  latestNoticeMinutes: 6\n',
+      '3',
+      'latestNoticeMinutes“ (6) und revocation.circulationAfterMinutes (3) '
+          'müssen zusammen unter roundDurationMinutes (9) liegen',
+    ),
+    (
+      'a notice without time for the full points',
+      'revocation:\n  latestNoticeMinutes: 6\n  inTimeMinutes: 7\n',
+      '2',
+      'latestNoticeMinutes“ (6) und revocation.inTimeMinutes (7) dürfen '
+          'zusammen nicht über roundDurationMinutes (12) liegen',
+    ),
+    for (final key in [
+      'earliestNoticeMinutes',
+      'latestNoticeMinutes',
+      'inTimeMinutes',
+      'circulationAfterMinutes',
+    ])
+      (
+        '$key beyond all measure',
+        'revocation:\n  $key: 61\n',
+        '2',
+        'revocation.$key“ darf höchstens 60 sein',
+      ),
+    (
+      'a reward for a stolen certificate',
+      'points:\n  stolenCertificateUsed: 1\n',
+      '2',
+      'points.stolenCertificateUsed',
     ),
     ('a penalty that pays', 'points:\n  expired: 5\n', '2', 'points.expired'),
     ('a round there is none of', 'handCheckRounds: [5]\n', '1', 'handCheck'),

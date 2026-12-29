@@ -7,6 +7,19 @@ import 'case_resolution.dart';
 
 /// Everything in this file gives solutions away and is for the console only.
 
+/// The latest urgent notice of the [company]; null if there was none.
+NoticeRecord? noticeRecord(Game game, Company company) =>
+    switch (game.latestNoticeOf(company)) {
+      null => null,
+      (:final notice, :final since) => NoticeRecord(
+        round: notice.round,
+        hostName: notice.certificate.answered.request.hostName,
+        sinceReceived: since,
+        revokedAfter: notice.revokedAfter,
+        uses: notice.uses,
+      ),
+    };
+
 /// What happened at the counter of the [company] in the whole game.
 CounterRecord counterRecord(Game game, Company company) {
   final (:open, :expired, :issued, :refused) = game.counterRecordOf(company);
@@ -59,6 +72,7 @@ GateRecord gateRecord(Game game, Company company) {
           source: switch (verdict.connection.source) {
             AttackSource(:final attack) => attack.title,
             NeighbourSource() => neighbourSourceName,
+            StolenSource(:final issuer) => stolenSourceName(issuer.name),
             StudentSource(:final issuer) => studentSourceName(issuer.name),
           },
           decision: verdict.decision,

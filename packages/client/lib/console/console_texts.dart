@@ -148,6 +148,15 @@ abstract final class ConsoleTexts {
         'abgelehnt · ${counter.expired} abgelaufen';
   }
 
+  static const notice = 'Eilmeldung';
+  static const noNotice = 'Noch keine Eilmeldung.';
+  static String noticeOpen(String time) => '$notice: offen seit $time';
+  static String noticeDone(String time) => '$notice: gesperrt nach $time';
+  static String noticeAbout(NoticeRecord record) =>
+      'Runde ${record.round} · ${record.hostName}';
+  static String noticeUses(int uses) =>
+      'Vor der Sperrung als echt angenommen: $uses-mal';
+
   static const gate = 'Pforte';
   static String gateCounts(GateRecord gate) =>
       'Offen: ${gate.open} · Abgelaufen: ${gate.expired}';
@@ -243,7 +252,9 @@ abstract final class ConsoleTexts {
       ApiErrorCode.containsPrivateKey ||
       ApiErrorCode.caseClosed ||
       ApiErrorCode.notACertificate ||
-      ApiErrorCode.certificateKeyMismatch =>
+      ApiErrorCode.certificateKeyMismatch ||
+      ApiErrorCode.notARevocationList ||
+      ApiErrorCode.revocationListSignatureInvalid =>
         'Das hat nicht geklappt. Lade die Seite neu und versuche es noch '
             'einmal.',
     },

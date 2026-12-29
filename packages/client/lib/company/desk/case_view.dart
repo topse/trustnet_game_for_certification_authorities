@@ -13,6 +13,7 @@ import '../../settlement/settlement_texts.dart';
 import '../../theme/theme.dart';
 import '../../widgets/copyable_area.dart';
 import '../company_model.dart';
+import '../company_texts.dart';
 import '../xca_language.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
@@ -92,7 +93,11 @@ class ComplaintView extends WatchingWidget {
     required this.complaint,
     required this.companyName,
     required this.xca,
+    required this.onPublish,
   });
+
+  /// Leads to publishing the revocation list.
+  final VoidCallback onPublish;
 
   final DeskModel desk;
   final ComplaintCase complaint;
@@ -105,6 +110,10 @@ class ComplaintView extends WatchingWidget {
     final id = complaint.id;
     final request = complaint.request;
     final retry = complaint.retryDefects;
+    // Publishing may have closed the complaint, here or on the partner's
+    // device; what was last seen of it doesn't know that yet.
+    final listed = desk.listed(complaint.certificate.serialNumber);
+    final replaced = complaint.replaced || (gone && listed);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
@@ -136,6 +145,14 @@ class ComplaintView extends WatchingWidget {
             ),
           ),
         ),
+        if (complaint.revoked case final revoked?)
+          _Revoking(
+            key: const ValueKey('revoking'),
+            complaint: complaint,
+            revoked: revoked || listed,
+            replaced: replaced,
+            onPublish: onPublish,
+          ),
         // Directly on the page background.
         DefaultTextStyle.merge(
           style: const TextStyle(color: Palette.edgeLight),
@@ -164,21 +181,130 @@ class ComplaintView extends WatchingWidget {
                 showCertificate(context, certificate, desk.company),
           ),
         ),
-        _IssueWindow(
-          desk: desk,
-          id: id,
-          purpose: request.purpose,
-          companyName: companyName,
-          xca: xca,
-          error:
-              _fileError(desk, id, gone: gone) ??
-              // Not while the next one is on its way, so that the answer is
-              // brought into view even if it is the same.
-              (retry.isEmpty || gone || desk.submitting(id)
-                  ? null
-                  : DeskTexts.retryRejected(retry)),
-        ),
+        // Once the replacement is accepted, there is nothing to hand in.
+        if (!replaced)
+          _IssueWindow(
+            desk: desk,
+            id: id,
+            purpose: request.purpose,
+            companyName: companyName,
+            xca: xca,
+            error:
+                _fileError(desk, id, gone: gone) ??
+                // Not while the next one is on its way, so that the answer is
+                // brought into view even if it is the same.
+                (retry.isEmpty || gone || desk.submitting(id)
+                    ? null
+                    : DeskTexts.retryRejected(retry)),
+          ),
       ],
+    );
+  }
+}
+
+/// What a complaint asks for from round 4 on, and how far it is.
+class _Revoking extends StatefulWidget {
+  const _Revoking({
+    super.key,
+    required this.complaint,
+    required this.revoked,
+    required this.replaced,
+    required this.onPublish,
+  });
+
+  final ComplaintCase complaint;
+  final bool revoked;
+  final bool replaced;
+  final VoidCallback onPublish;
+
+  @override
+  State<_Revoking> createState() => _RevokingState();
+}
+
+class _RevokingState extends State<_Revoking> {
+  final _focus = FocusNode();
+  final _missing = GlobalKey();
+  bool _focused = false;
+
+  /// The upload further down goes once the replacement is accepted; what is
+  /// still missing is said up here.
+  @override
+  void didUpdateWidget(_Revoking old) {
+    super.didUpdateWidget(old);
+    if (old.replaced || !widget.replaced || widget.revoked) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _focus.requestFocus();
+      // The whole part can be taller than the window, so it is what is
+      // missing that has to be seen, whether it lies above or below.
+      final missing = _missing.currentContext;
+      if (missing == null) return;
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      ]) {
+        Scrollable.ensureVisible(missing, alignmentPolicy: policy);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    skipTraversal: true,
+    onFocusChange: (_) => setState(() => _focused = _focus.hasPrimaryFocus),
+    child: FocusRing(visible: _focused, child: _content(context)),
+  );
+
+  Widget _content(BuildContext context) {
+    final complaint = widget.complaint;
+    final revoked = widget.revoked;
+    final replaced = widget.replaced;
+    final (before, after) = DeskTexts.revokeFirst;
+    return PaperSheet(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (replaced && !revoked)
+            Text(DeskTexts.onlyListMissing, key: _missing),
+          CopyableArea(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: before),
+                  TextSpan(
+                    text: complaint.certificate.serialNumber,
+                    style: AppText.of(context).data,
+                  ),
+                  TextSpan(text: after),
+                ],
+              ),
+            ),
+          ),
+          revoked
+              ? const InlineMessage.done(DeskTexts.oldRevoked)
+              : const InlineMessage.notice(DeskTexts.oldNotRevoked),
+          replaced
+              ? const InlineMessage.done(DeskTexts.replacementAccepted)
+              : const InlineMessage.notice(DeskTexts.replacementMissing),
+          if (!revoked)
+            Wrap(
+              children: [
+                AppButton.secondary(
+                  label: CompanyTexts.publishList,
+                  onPressed: widget.onPublish,
+                ),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

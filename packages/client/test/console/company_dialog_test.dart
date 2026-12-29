@@ -54,6 +54,46 @@ void main() {
     expect(find.text('Beitrittscode: 482913'), findsOneWidget);
   });
 
+  testApp('says how the urgent notice stands', (app) async {
+    app.server.consoleStats['NordCert'] = const ConsoleStats(
+      notice: NoticeRecord(
+        round: 4,
+        hostName: 'www.a.nordcert.trustnet.game',
+        sinceReceived: Duration(minutes: 4),
+        revokedAfter: Duration(minutes: 2, seconds: 30),
+        uses: 1,
+      ),
+    );
+    await opened(app);
+
+    // In the overview and in the dialog.
+    expect(find.text('Eilmeldung: gesperrt nach 02:30'), findsNWidgets(2));
+    expect(find.text('Runde 4 · www.a.nordcert.trustnet.game'), findsOneWidget);
+    expect(
+      find.text('Vor der Sperrung als echt angenommen: 1-mal'),
+      findsOneWidget,
+    );
+  });
+
+  testApp('counts the time of an open urgent notice', (app) async {
+    app.server
+      ..game = status(GameState.round, number: 4)
+      ..consoleStats['NordCert'] = const ConsoleStats(
+        notice: NoticeRecord(
+          round: 4,
+          hostName: 'www.a.nordcert.trustnet.game',
+          sinceReceived: Duration(minutes: 1),
+          revokedAfter: null,
+          uses: 0,
+        ),
+      );
+    await opened(app);
+
+    await app.tester.pump(const Duration(seconds: 5));
+
+    expect(find.text('Eilmeldung: offen seit 01:05'), findsNWidgets(2));
+  });
+
   testApp('Enter opens the company that has the focus', (app) async {
     app.server.addCompany('SüdCert');
     await signedIn(app);

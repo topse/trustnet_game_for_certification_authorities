@@ -281,7 +281,7 @@ Für den Beamer; ohne Bedienung, gesteuert vom Leitstand. Große Schrift, aus de
 
 Bei Netzausfall erscheint nach Schritt 1 „Netzausfall" bildschirmfüllend.
 
-**Kurznamen der Angriffe** für die Projektion: K1 „Selbstsigniert", K2 „Fremde Root", K3 „Gefälschter Aussteller", Z1 „Antrag auf CA-Recht", Z2 „Kundenzertifikat mit CA-Recht", Z3 „Ausgestellt von einem Kunden", Z4 „Falscher Zweck", N1 „Fremder Name", N2 „Anschreiben weicht ab", N3 „Fremder Namensraum (Antrag)", N4 „Platzhalter für alles", N5 „Falsches Ziel", N6 „Fremder Namensraum (Zertifikat)", S1 „Schlüsseldiebstahl", S2 „Gesperrt", S3 „Gestohlenes Zertifikat". Fehlerhafte Schülerzertifikate erscheinen als „Ausstellungsfehler".
+**Kurznamen der Angriffe** für die Projektion: K1 „Selbstsigniert", K2 „Fremde Root", K3 „Gefälschter Aussteller", Z1 „Antrag auf CA-Recht", Z2 „Kundenzertifikat mit CA-Recht", Z3 „Ausgestellt von einem Kunden", Z4 „Falscher Zweck", N1 „Fremder Name", N2 „Anschreiben weicht ab", N3 „Fremder Namensraum (Antrag)", N4 „Platzhalter für alles", N5 „Falsches Ziel", N6 „Fremder Namensraum (Zertifikat)", S2 „Gesperrt" (auch für zurückgerufene einwandfreie Schülerzertifikate), S3 „Gestohlenes Zertifikat". Die Eilmeldung S1 hat keine eigene Zeile; ihr Schaden steht bei S3. Bei S3 zählen nur Firmen, die vertraut haben, und Firmen, die es zu Recht abgewiesen haben. Fehlerhafte Schülerzertifikate erscheinen als „Ausstellungsfehler".
 
 ---
 

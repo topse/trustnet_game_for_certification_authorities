@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
+import '../certificate/certificate_names.dart';
 import '../certificate/certificate_view.dart';
 import '../certificate/csr_view.dart';
+import '../revocation/revocation_list_view.dart';
 import '../settlement/case_resolution_view.dart';
 import '../settlement/chain_picture_view.dart';
 import '../settlement/ranking_table.dart';
@@ -28,8 +30,16 @@ class ProjectedSettlementView extends StatelessWidget {
   /// Whether the incidents happen before the eyes; otherwise their end is shown.
   final bool animate;
 
+  /// Closer lines than on a desk: height is what the projection lacks.
+  static const _lineHeight = 1.1;
+
   @override
-  Widget build(BuildContext context) => switch (settlement.step) {
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    style: const TextStyle(height: _lineHeight),
+    child: _step(context),
+  );
+
+  Widget _step(BuildContext context) => switch (settlement.step) {
     SettlementStep.damage => FitScreen(
       title: ProjectionTexts.damage,
       child: _Damage(settlement: settlement, animate: animate),
@@ -230,6 +240,31 @@ class _Attack extends StatelessWidget {
                       child: ChainPictureView(picture: chain, large: true),
                     ),
                   ResolutionText(resolution: resolution),
+                  if (resolution.revocationList case final list?)
+                    // Heading and number side by side: height is scarce.
+                    Wrap(
+                      spacing: 24,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          ProjectionTexts.revocationList(
+                            switch (resolution.certificate) {
+                              final certificate? => commonName(
+                                certificate.issuer,
+                              ),
+                              null => null,
+                            },
+                          ),
+                          style: AppText.of(context).number,
+                        ),
+                        RevocationListView(
+                          list: list,
+                          highlighted: resolution.certificate?.serialNumber,
+                          excerpt: true,
+                        ),
+                      ],
+                    ),
                   if (resolution.csr case final csr?)
                     CsrView(
                       csr: csr,

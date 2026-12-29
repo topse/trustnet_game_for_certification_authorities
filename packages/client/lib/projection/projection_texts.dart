@@ -2,6 +2,9 @@ import 'package:trustnet_shared/trustnet_shared.dart';
 
 /// The German texts of the projection.
 abstract final class ProjectionTexts {
+  static String revocationList(String? issuer) =>
+      issuer == null ? 'Sperrliste' : 'Sperrliste von $issuer';
+
   static const title = 'TrustNet';
   static const loading = 'Wird geladen …';
   static String qrCode(String address) => 'QR-Code für $address';

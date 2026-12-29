@@ -55,6 +55,12 @@ enum ApiErrorCode {
   /// The certificate's public key isn't the one of the CSR.
   certificateKeyMismatch,
 
+  /// The file isn't exactly one readable revocation list.
+  notARevocationList,
+
+  /// The revocation list's signature doesn't match the company's CA.
+  revocationListSignatureInvalid,
+
   /// No company has this slug (any more).
   unknownCompany,
 

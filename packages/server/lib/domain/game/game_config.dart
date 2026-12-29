@@ -14,6 +14,7 @@ class GameConfig {
     this.maxPresentations = 2,
     this.currentRoundWeight = 2,
     this.handCheckRounds = const {1},
+    this.revocation = const RevocationRules(),
     this.points = const PointValues(),
     this.trust = const TrustValues(),
   });
@@ -48,8 +49,33 @@ class GameConfig {
   /// §13.3).
   final Set<int> handCheckRounds;
 
+  final RevocationRules revocation;
+
   final PointValues points;
   final TrustValues trust;
+}
+
+/// The urgent notice and the stolen certificate (Spielregeln §8).
+class RevocationRules {
+  const RevocationRules({
+    this.earliestNotice = const Duration(minutes: 1),
+    this.latestNotice = const Duration(minutes: 6),
+    this.inTime = const Duration(minutes: 3),
+    this.circulationAfter = const Duration(minutes: 3),
+    this.stolenPresentations = 2,
+  });
+
+  /// Between these two after the start of the round the notice comes.
+  final Duration earliestNotice;
+  final Duration latestNotice;
+
+  /// Up to this long after the notice a list brings the full points.
+  final Duration inTime;
+
+  /// How long after the notice the stolen certificate turns up at the gates,
+  /// and at how many.
+  final Duration circulationAfter;
+  final int stolenPresentations;
 }
 
 /// The shares of each level of difficulty (Spielregeln §10).
@@ -121,6 +147,9 @@ class PointValues {
     this.rejectedWrongReason = 5,
     this.rejectedFlawless = -10,
     this.trustedFaulty = -20,
+    this.revokedInTime = 20,
+    this.revokedLate = 5,
+    this.stolenCertificateUsed = -10,
     this.expired = -5,
   });
 
@@ -140,6 +169,12 @@ class PointValues {
   final int rejectedWrongReason;
   final int rejectedFlawless;
   final int trustedFaulty;
+  final int revokedInTime;
+  final int revokedLate;
+
+  /// For the issuer, each time somebody trusts the certificate before it is
+  /// revoked.
+  final int stolenCertificateUsed;
   final int expired;
 }
 
@@ -152,6 +187,7 @@ class TrustValues {
     this.attackTrusted = 4,
     this.attackSigned = 6,
     this.faultyCertificateTrusted = 2,
+    this.stolenCertificateUsed = 4,
     this.referenceCompanies = 8,
     this.stableFrom = 75,
     this.damagedFrom = 40,
@@ -170,6 +206,7 @@ class TrustValues {
   final int attackTrusted;
   final int attackSigned;
   final int faultyCertificateTrusted;
+  final int stolenCertificateUsed;
   final int referenceCompanies;
 
   /// The lowest trust of a stable and of a damaged network.

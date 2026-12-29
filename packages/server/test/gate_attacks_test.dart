@@ -23,7 +23,7 @@ void main() {
     table
       ..join('SuedCert', 'customer')
       ..start()
-      ..goTo(3, difficulty: difficulty);
+      ..goTo(4, difficulty: difficulty);
     final seen = <GateAttack, List<ConnectionCase>>{};
     for (var i = 0; i < 30; i++) {
       for (final connection in table.connections(nord)) {
@@ -76,11 +76,12 @@ void main() {
         }
       });
 
-      test('Z2, Z4 and N5 come with the real CA of a neighbour', () {
+      test('Z2, Z4, N5 and S2 come with the real CA of a neighbour', () {
         for (final attack in [
           GateAttack.caRight,
           GateAttack.wrongPurpose,
           GateAttack.wrongTarget,
+          GateAttack.revoked,
         ]) {
           for (final connection in attacks[attack]!) {
             expect(neighbours, contains(owner(connection).slug));

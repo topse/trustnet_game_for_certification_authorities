@@ -11,6 +11,7 @@ import 'desk_model.dart';
 import 'desk_texts.dart';
 import 'key_choice.dart';
 import 'reason_choice.dart';
+import 'revocation_lookup.dart';
 import 'workbench.dart';
 
 /// A connection request with its tools and the verdict (Bildschirme.md §2.9).
@@ -97,6 +98,10 @@ class _ConnectionViewState extends State<ConnectionView> {
                       : certificateFileName(certificate),
                   onCheck: () => _check(certificate),
                 ),
+              // From round 4 on.
+              if (desk.company.feed.data?.company?.canPublishRevocationList ??
+                  false)
+                RevocationLookup(desk: desk, caseId: connection.id),
             ],
           ),
         ),

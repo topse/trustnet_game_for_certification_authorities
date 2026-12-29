@@ -215,6 +215,13 @@ class TestServer {
         }, token: token),
       );
 
+  Future<Response> publish(String token, List<int> file) => send(
+    'POST',
+    ApiPaths.publishRevocationList,
+    body: jsonEncode({'content': base64.encode(file)}),
+    token: token,
+  );
+
   /// The verdict "issue" with the certificate file as its bytes.
   Future<Response> issue(String token, String caseId, List<int> file) => send(
     'POST',
@@ -309,11 +316,12 @@ class TestServer {
       briefing: true,
       :final id,
     )) {
-      // K1, Z2 and N5.
+      // K1, Z2, N5 and S2.
       final reason = switch (desk.rejectionReasons.length) {
         2 => RejectionReason.chain,
         5 => RejectionReason.caRight,
-        _ => RejectionReason.targetName,
+        7 => RejectionReason.targetName,
+        _ => RejectionReason.revoked,
       };
       await _ok(await judge(token, id, Decision.reject, reason));
       await closeBriefing(token, id);
@@ -426,7 +434,7 @@ void passBriefing(
 
 /// The certificate a team makes in XCA for the request [csrPem], by default a
 /// flawless one of the company whose CA has the key `ca`. The parameters are
-/// what a team can get wrong.
+/// what a team can get wrong. The serial number follows from [serialSeed].
 Certificate signRequest(
   String csrPem, {
   required DateTime now,
@@ -440,6 +448,7 @@ Certificate signRequest(
     KeyUsage.keyEncipherment,
   },
   Set<ExtendedKeyUsage>? extendedKeyUsage = const {ExtendedKeyUsage.serverAuth},
+  int serialSeed = 5,
 }) {
   final csr = readCsr(utf8.encode(csrPem));
   final subject = hostName == null
@@ -455,7 +464,7 @@ Certificate signRequest(
     signingKey: signingKey ?? fixtureKey('ca'),
     notBefore: now.subtract(const Duration(days: 1)),
     notAfter: now.add(const Duration(days: 365)),
-    random: Random(5),
+    random: Random(serialSeed),
     extensions: CertificateExtensions(
       dnsNames: hostName == null ? csr.extensions.dnsNames : [hostName],
       basicConstraints: BasicConstraints(isCa: isCa),

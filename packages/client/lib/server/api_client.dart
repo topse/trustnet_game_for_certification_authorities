@@ -103,6 +103,15 @@ class TrustNetApi {
     token: token,
   );
 
+  /// [content] is the revocation list file in Base64.
+  Future<CompanyView> publishRevocationList(String token, String content) =>
+      _post(
+        ApiPaths.publishRevocationList,
+        SubmitFileRequest(content).toJson(),
+        CompanyViewMapper.fromJson,
+        token: token,
+      );
+
   Future<CompanyView> gateVerdict(String token, GateVerdictRequest verdict) =>
       _post(
         ApiPaths.gateVerdict,

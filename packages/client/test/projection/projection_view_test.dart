@@ -366,20 +366,18 @@ void main() {
         final text = node.text.toPlainText();
         if (text.isNotEmpty) {
           texts++;
-          final transform = node.getTransformTo(null);
+          // As painted. The transform's largest axis would not do: a scaled
+          // down box keeps the depth axis at 1.
+          final rect = MatrixUtils.transformRect(
+            node.getTransformTo(null),
+            Offset.zero & node.size,
+          );
           expect(
-            node.text.style!.fontSize! * transform.getMaxScaleOnAxis(),
+            node.text.style!.fontSize! * rect.height / node.size.height,
             greaterThanOrEqualTo(27.99),
             reason: text,
           );
-          expect(
-            MatrixUtils.transformRect(
-              transform,
-              Offset.zero & node.size,
-            ).bottom,
-            lessThanOrEqualTo(size.height),
-            reason: text,
-          );
+          expect(rect.bottom, lessThanOrEqualTo(size.height), reason: text);
         }
       }
       node.visitChildren(visit);
@@ -485,6 +483,77 @@ void main() {
     order(4, [('Am Schalter', 340), ('An der Pforte', 120)]),
   ];
 
+  // The chains with the most words: the disguised variants of Katalog §7, with
+  // the texts of the server.
+  const sibling = 'mail.vogel.hansesign.trustnet.game';
+  const forged =
+      'Dieses Zertifikat nennt TrustNet Root als Aussteller, wurde aber nicht '
+      'mit dessen Schlüssel signiert.';
+  final disguised = {
+    'K2 disguised': (
+      'Fremde Root',
+      'abweisen (Kette führt nicht zur TrustNet Root oder Signatur passt nicht '
+          'zum angegebenen Aussteller)',
+      ChainPicture(
+        boxes: [
+          box(
+            sibling,
+            origin: ChainOrigin.presented,
+            matches: true,
+            defect: 'Dieses Zertifikat führt nicht zur TrustNet Root.',
+          ),
+          box(
+            'TrustNet Services CA',
+            origin: ChainOrigin.sentAlong,
+            matches: false,
+            defect: forged,
+          ),
+          box('TrustNet Root'),
+        ],
+        missingAnchor: null,
+      ),
+      [attacks['K2']!.$3],
+    ),
+    'Z3 disguised': (
+      'Ausgestellt von einem Kunden',
+      'abweisen (Aussteller ist keine Zertifizierungsstelle oder unzulässiges '
+          'CA-Recht)',
+      ChainPicture(
+        boxes: [
+          box(
+            sibling,
+            origin: ChainOrigin.presented,
+            matches: true,
+            defect:
+                'Der Aussteller dieses Zertifikats ist keine '
+                'Zertifizierungsstelle.',
+          ),
+          box(
+            'www.wolf.hansesign.trustnet.game',
+            origin: ChainOrigin.sentAlong,
+            matches: true,
+            defect:
+                'Diese Zertifizierungsstelle durfte keine weitere '
+                'Zertifizierungsstelle ausstellen.',
+          ),
+          box('HanseSign CA', matches: true),
+          box('TrustNet Root'),
+        ],
+        missingAnchor: null,
+      ),
+      [
+        'Jede Signatur in dieser Kette ist echt. Trotzdem ist das Zertifikat '
+            'wertlos: Es wurde von einem gewöhnlichen Kundenzertifikat '
+            'ausgestellt, nicht von einer Zertifizierungsstelle. Genau das '
+            'versucht ein Angreifer, der ein Kundenzertifikat in die Hand '
+            'bekommt.',
+        'Das Zwischenzertifikat behauptet zwar, eine CA zu sein. Aber '
+            'HanseSign darf laut ihrem eigenen Zertifikat keine weiteren CAs '
+            'unter sich haben (Pfadlänge 0).',
+      ],
+    ),
+  };
+
   for (final size in const [Size(1280, 720), Size(1920, 1080)]) {
     Future<void> showing(TestApp app, ProjectedSettlement shown) async {
       app.server
@@ -515,6 +584,112 @@ void main() {
         expectReadable(app, size);
       });
     }
+
+    for (final MapEntry(:key, value: (name, verdict, chain, why))
+        in disguised.entries) {
+      testApp('the attack $key is readable at $size', (app) async {
+        await showing(
+          app,
+          settlement(
+            SettlementStep.attackOfRound,
+            attack: AttackOfRound(
+              name: name,
+              resolution: CaseResolution(
+                rightVerdict: verdict,
+                explanation: why,
+                certificate: certificate(sibling, isCa: false),
+                highlighted: const {CertificateField.issuer},
+                chain: chain,
+              ),
+            ),
+          ),
+        );
+
+        expectReadable(app, size);
+      });
+    }
+
+    testApp('the attack S2 with its list is readable at $size', (app) async {
+      // As the server sends it, with the texts of Katalog S2 and §6.
+      const target = 'mail.vogel.hansesign.trustnet.game';
+      await showing(
+        app,
+        settlement(
+          SettlementStep.attackOfRound,
+          attack: AttackOfRound(
+            name: 'Gesperrt',
+            resolution: CaseResolution(
+              rightVerdict: 'abweisen (Zertifikat ist gesperrt)',
+              explanation: const [
+                'Am Zertifikat selbst ist nichts auszusetzen. Aber seine '
+                    'Seriennummer steht auf der Sperrliste von HanseSign. Ob '
+                    'ein Zertifikat gesperrt ist, siehst du ihm nicht an – du '
+                    'musst nachschlagen.',
+              ],
+              certificate: certificate(
+                target,
+                isCa: false,
+                issuer: 'HanseSign CA',
+              ),
+              highlighted: const {CertificateField.serialNumber},
+              chain: ChainPicture(
+                boxes: [
+                  box(
+                    target,
+                    origin: ChainOrigin.presented,
+                    matches: true,
+                    defect: 'Dieses Zertifikat ist gesperrt.',
+                  ),
+                  box('HanseSign CA', matches: true),
+                  box('TrustNet Root'),
+                ],
+                missingAnchor: null,
+              ),
+              revocationList: revocationList(const [
+                '1B:22:9C:04:77:A1:3E:5D',
+                '2C:90:11:FE:08:6B:D4:19',
+                '4A:01',
+                '5F:3C:99:0A:12:E7:40:8B',
+                '6D:02:B8:31:C5:9F:27:A0',
+                '7C:10:44:E2:6A:0D:93:5B',
+              ]),
+            ),
+          ),
+        ),
+      );
+
+      expectReadable(app, size);
+      expect(find.text('Sperrliste von HanseSign CA'), findsOneWidget);
+    });
+
+    testApp('an attack with a revocation list is readable at $size', (
+      app,
+    ) async {
+      final (name, chain, why) = attacks['K3']!;
+      await showing(
+        app,
+        settlement(
+          SettlementStep.attackOfRound,
+          attack: AttackOfRound(
+            name: name,
+            resolution: CaseResolution(
+              rightVerdict: 'abweisen (Zertifikat ist gesperrt)',
+              explanation: [why],
+              certificate: certificate(host, isCa: false),
+              chain: chain,
+              revocationList: revocationList([
+                for (var i = 10; i < 40; i++) '5F:3C:$i',
+                '4A:01',
+              ]),
+            ),
+          ),
+        ),
+      );
+
+      expectReadable(app, size);
+      expect(find.text('4A:01'), findsOneWidget);
+      expect(find.text('5F:3C:10'), findsNothing);
+    });
 
     testApp('an attack at the counter is readable at $size', (app) async {
       // N3 has the longest explanation of the catalog, two right reasons and

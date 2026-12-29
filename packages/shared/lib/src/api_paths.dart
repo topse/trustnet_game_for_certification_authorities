@@ -38,6 +38,11 @@ abstract final class ApiPaths {
   /// POST [GateVerdictRequest], company: [CompanyView].
   static const gateVerdict = '/api/company/gate-verdict';
 
+  /// POST [SubmitFileRequest] with a revocation list, company: [CompanyView].
+  /// It replaces the one published before. Refused as not possible before
+  /// round 4.
+  static const publishRevocationList = '/api/company/revocation-list';
+
   /// POST [SignatureCheckRequest], company: [SignatureSteps].
   static const signatureCheck = '/api/company/signature-check';
 

@@ -61,6 +61,10 @@ class ApiErrorCodeMapper extends EnumMapper<ApiErrorCode> {
         return ApiErrorCode.notACertificate;
       case r'certificateKeyMismatch':
         return ApiErrorCode.certificateKeyMismatch;
+      case r'notARevocationList':
+        return ApiErrorCode.notARevocationList;
+      case r'revocationListSignatureInvalid':
+        return ApiErrorCode.revocationListSignatureInvalid;
       case r'unknownCompany':
         return ApiErrorCode.unknownCompany;
       case r'unknownAddress':
@@ -107,6 +111,10 @@ class ApiErrorCodeMapper extends EnumMapper<ApiErrorCode> {
         return r'notACertificate';
       case ApiErrorCode.certificateKeyMismatch:
         return r'certificateKeyMismatch';
+      case ApiErrorCode.notARevocationList:
+        return r'notARevocationList';
+      case ApiErrorCode.revocationListSignatureInvalid:
+        return r'revocationListSignatureInvalid';
       case ApiErrorCode.unknownCompany:
         return r'unknownCompany';
       case ApiErrorCode.unknownAddress:

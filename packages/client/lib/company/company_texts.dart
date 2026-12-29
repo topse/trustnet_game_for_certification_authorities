@@ -1,6 +1,7 @@
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../server/api_client.dart';
+import 'xca_language.dart';
 
 /// The German texts of the company view.
 abstract final class CompanyTexts {
@@ -58,6 +59,10 @@ abstract final class CompanyTexts {
       'Noch offene Reklamationen (${customers.join(', ')}) '
       '${last ? 'verfallen mit dem Spielende' : 'könnt ihr in der nächsten '
                 'Runde beheben'}.';
+  static String leftNotice(String hostName, String serialNumber) =>
+      'Noch offene Eilmeldung: Das Zertifikat für $hostName (Seriennummer '
+      '$serialNumber) ist noch nicht gesperrt. Veröffentlicht eure Sperrliste, '
+      'das geht auch schon jetzt.';
   static String whatNext({required bool last}) => last
       ? 'Das war die letzte Runde. Wie es weitergeht, entscheidet die '
             'Spielleitung.'
@@ -74,12 +79,14 @@ abstract final class CompanyTexts {
       'Eure Zertifikate bei anderen Firmen: $trusted-mal vertraut, '
       '$rejected-mal abgewiesen.';
   static const expiredStamp = 'Abgelaufen';
+  static const stillOpenStamp = 'Noch offen';
   static String ownReason(String reason) => 'Euer Grund: $reason';
   static const showResolution = 'Auflösung zeigen';
   static const hideResolution = 'Auflösung zuklappen';
 
   static String caseKind(SettledCase item) => [
     item.desk == Desk.counter ? 'Schalter' : 'Pforte',
+    if (item.notice) 'Eilmeldung',
     if (item.briefing) 'Einweisung (zählt nicht)',
     if (item.complaint) 'Reklamation',
   ].join(' · ');
@@ -129,6 +136,48 @@ abstract final class CompanyTexts {
     GameState.ended => (standings, 'Das Spiel ist zu Ende.'),
   };
 
+  static const publishList = 'Sperrliste veröffentlichen';
+  static const closePublishing = 'Schließen';
+  static const publishListPasteLabel =
+      'Oder füge den PEM-Text der Sperrliste ein (Strg+V)';
+  static const listPublished =
+      'Sperrliste veröffentlicht. Alle Firmen können sie jetzt abrufen.';
+  static const ownList = 'Eure veröffentlichte Sperrliste';
+  static const noOwnList = 'Ihr habt noch keine Sperrliste veröffentlicht.';
+  static const publishingNotYet =
+      'Eine Sperrliste lässt sich erst ab Runde 4 veröffentlichen.';
+  static const listTooLarge =
+      'Die Datei ist größer als 64 KB, eine Sperrliste ist viel kleiner. '
+      'Exportiere in XCA nur die Sperrliste als PEM.';
+  static const publishingHelp = 'So sperrst du in XCA';
+
+  static List<String> publishingSteps(XcaLanguage xca) => switch (xca) {
+    XcaLanguage.german => [
+      '1. Reiter „Zertifikate“, Rechtsklick auf das Zertifikat, dann '
+          '„Sperren“.',
+      '2. Rechtsklick auf eure Firmen-CA, „CA“, dann „CRL erstellen“.',
+      '3. Reiter „Sperrlisten“, Rechtsklick auf die neue Liste, dann „Export“ '
+          'als PEM.',
+      '4. Die Datei hier hochladen. Widerrufen in XCA allein genügt nicht.',
+    ],
+    XcaLanguage.english => [
+      '1. Reiter „Certificates“, Rechtsklick auf das Zertifikat, dann '
+          '„Revoke“.',
+      '2. Rechtsklick auf eure Firmen-CA, „CA“, dann „Generate CRL“.',
+      '3. Reiter „Revocation lists“, Rechtsklick auf die neue Liste, dann '
+          '„Export“ als PEM.',
+      '4. Die Datei hier hochladen. Widerrufen in XCA allein genügt nicht.',
+    ],
+  };
+
+  /// As [failure], in words for a revocation list.
+  static String publishingFailure(ApiException problem) => switch (problem) {
+    RefusedException(code: ApiErrorCode.containsPrivateKey) =>
+      'Diese Datei enthält einen privaten Schlüssel. Der private Schlüssel '
+          'verlässt deine Firma nie. Exportiere nur die Sperrliste.',
+    _ => failure(problem),
+  };
+
   static String failure(ApiException failure) => switch (failure) {
     NoConnectionException() =>
       'Keine Verbindung zum Server. Prüfe das Netzwerk und versuche es noch '
@@ -162,6 +211,14 @@ abstract final class CompanyTexts {
       ApiErrorCode.containsPrivateKey =>
         'Diese Datei enthält einen privaten Schlüssel. Der private Schlüssel '
             'verlässt deine Firma nie. Exportiere nur den Antrag.',
+      ApiErrorCode.notARevocationList =>
+        'Das ist nicht genau eine lesbare Sperrliste. Exportiere in XCA im '
+            'Reiter „Sperrlisten“ (Revocation lists) genau eine Liste als PEM '
+            'und lade diese Datei hoch.',
+      ApiErrorCode.revocationListSignatureInvalid =>
+        'Diese Sperrliste ist nicht von eurer Firmen-CA unterschrieben. '
+            'Erzeuge sie in XCA mit eurer jetzigen Firmen-CA neu (Rechtsklick '
+            'auf die CA, „CA“, „CRL erstellen“ / „Generate CRL“).',
       ApiErrorCode.notDuringRound =>
         'Ein Firmen-CA-Zertifikat lässt sich nicht während einer Runde '
             'ersetzen. Versuche es nach der Runde noch einmal.',

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:yaml/yaml.dart';
 
 import '../domain/game/game_config.dart';
+import '../domain/game/revocation_list.dart' show revocationRound;
 
 /// Why the configuration file can't be used, in words for the facilitator.
 class ConfigFileException implements Exception {
@@ -71,10 +72,17 @@ GameConfig _read(_Section file) {
   Duration minutes(String key, Duration fallback) =>
       Duration(minutes: file.number(key, fallback.inMinutes, min: 1));
 
+  final roundDuration = minutes('roundDurationMinutes', defaults.roundDuration);
+  final roundCount = file.number(
+    'roundCount',
+    defaults.roundCount,
+    min: 1,
+    max: 4,
+  );
   final config = GameConfig(
-    roundDuration: minutes('roundDurationMinutes', defaults.roundDuration),
+    roundDuration: roundDuration,
     extension: minutes('extensionMinutes', defaults.extension),
-    roundCount: file.number('roundCount', defaults.roundCount, min: 1, max: 4),
+    roundCount: roundCount,
     slotsPerDesk: file.number(
       'slotsPerDesk',
       defaults.slotsPerDesk,
@@ -112,6 +120,10 @@ GameConfig _read(_Section file) {
       defaults.handCheckRounds,
       min: 1,
       max: 4,
+    ),
+    revocation: _readRevocation(
+      file.section('revocation'),
+      round: roundCount < revocationRound ? null : roundDuration,
     ),
     points: _readPoints(file.section('points')),
     trust: _readTrust(file.section('trust')),
@@ -153,6 +165,58 @@ CaseShares _readLevel(_Section level, CaseShares defaults) {
   return shares;
 }
 
+/// A [round] of null stands for a game without the one that has notices.
+RevocationRules _readRevocation(
+  _Section revocation, {
+  required Duration? round,
+}) {
+  const defaults = RevocationRules();
+  Duration minutes(String key, Duration fallback, {int min = 0}) => Duration(
+    minutes: revocation.number(key, fallback.inMinutes, min: min, max: 60),
+  );
+
+  final rules = RevocationRules(
+    earliestNotice: minutes('earliestNoticeMinutes', defaults.earliestNotice),
+    latestNotice: minutes('latestNoticeMinutes', defaults.latestNotice),
+    inTime: minutes('inTimeMinutes', defaults.inTime, min: 1),
+    circulationAfter: minutes(
+      'circulationAfterMinutes',
+      defaults.circulationAfter,
+    ),
+    stolenPresentations: revocation.number(
+      'stolenPresentations',
+      defaults.stolenPresentations,
+    ),
+  );
+  revocation.rejectUnknownKeys();
+  if (rules.latestNotice < rules.earliestNotice) {
+    revocation.fail(
+      'latestNoticeMinutes',
+      'darf nicht unter earliestNoticeMinutes '
+          '(${rules.earliestNotice.inMinutes}) liegen',
+    );
+  }
+  if (round == null) return rules;
+  final latest = rules.latestNotice.inMinutes;
+  if (rules.latestNotice + rules.circulationAfter >= round) {
+    revocation.fail(
+      'latestNoticeMinutes',
+      '($latest) und revocation.circulationAfterMinutes '
+          '(${rules.circulationAfter.inMinutes}) müssen zusammen unter '
+          'roundDurationMinutes (${round.inMinutes}) liegen',
+    );
+  }
+  if (rules.latestNotice + rules.inTime > round) {
+    revocation.fail(
+      'latestNoticeMinutes',
+      '($latest) und revocation.inTimeMinutes (${rules.inTime.inMinutes}) '
+          'dürfen zusammen nicht über roundDurationMinutes '
+          '(${round.inMinutes}) liegen',
+    );
+  }
+  return rules;
+}
+
 PointValues _readPoints(_Section points) {
   const defaults = PointValues();
   int gain(String key, int fallback) => points.number(key, fallback);
@@ -178,6 +242,12 @@ PointValues _readPoints(_Section points) {
     ),
     rejectedFlawless: loss('rejectedFlawless', defaults.rejectedFlawless),
     trustedFaulty: loss('trustedFaulty', defaults.trustedFaulty),
+    revokedInTime: gain('revokedInTime', defaults.revokedInTime),
+    revokedLate: gain('revokedLate', defaults.revokedLate),
+    stolenCertificateUsed: loss(
+      'stolenCertificateUsed',
+      defaults.stolenCertificateUsed,
+    ),
     expired: loss('expired', defaults.expired),
   );
   points.rejectUnknownKeys();
@@ -195,6 +265,10 @@ TrustValues _readTrust(_Section trust) {
     faultyCertificateTrusted: trust.number(
       'faultyCertificateTrusted',
       defaults.faultyCertificateTrusted,
+    ),
+    stolenCertificateUsed: trust.number(
+      'stolenCertificateUsed',
+      defaults.stolenCertificateUsed,
     ),
     referenceCompanies: trust.number(
       'referenceCompanies',

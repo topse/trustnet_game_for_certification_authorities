@@ -84,8 +84,12 @@ class IssuedCertificate extends CounterVerdict {
   /// Null if no company has rightly rejected it.
   ComplaintState? complaint;
 
-  /// A certificate complained about or explained is not presented any more.
-  bool get inCirculation => complaint == null && !explained;
+  /// Whether an urgent notice is about it (Spielregeln §8.2).
+  bool stolen = false;
+
+  /// A certificate complained about or explained is not presented any more, a
+  /// stolen one only as such.
+  bool get inCirculation => complaint == null && !explained && !stolen;
 
   /// Whether it gives an attacker what the request was after (Spielregeln
   /// §6.1). A name counts only if it is somebody else's: a certificate for

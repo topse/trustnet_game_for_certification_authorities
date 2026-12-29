@@ -65,7 +65,16 @@ List<String> attackExplanation(
         '$issuerName getäuscht oder arbeitet unsauber – in beiden Fällen ist '
         'das Zertifikat nicht vertrauenswürdig.',
   ],
+  GateAttack.revoked => revokedExplanation(issuerName),
 };
+
+/// Why a certificate is to be rejected that only its place on the list of the
+/// [company] speaks against (Katalog S2).
+List<String> revokedExplanation(String company) => [
+  'Am Zertifikat selbst ist nichts auszusetzen. Aber seine Seriennummer steht '
+      'auf der Sperrliste von $company. Ob ein Zertifikat gesperrt ist, siehst '
+      'du ihm nicht an – du musst nachschlagen.',
+];
 
 /// Why the certificate of a neighbour is to be trusted (Katalog §3, P1).
 List<String> neighbourExplanation(String company) => [

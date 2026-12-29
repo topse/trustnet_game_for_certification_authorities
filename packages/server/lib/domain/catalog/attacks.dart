@@ -36,6 +36,8 @@ const List<Attack> attackCatalog = [
   CounterAttack.wildcard,
   GateAttack.wrongTarget,
   GateAttack.foreignNamespace,
+  GateAttack.revoked,
+  TheftAttack.stolenCertificate,
 ];
 
 /// The attacks at the gate. The right verdict on each is to reject it.
@@ -111,6 +113,14 @@ enum GateAttack implements Attack {
     round: 3,
     defects: [Defect.namespace],
     rightReasons: {RejectionReason.namespace},
+  ),
+  revoked(
+    id: 'S2',
+    shortName: 'Gesperrt',
+    round: 4,
+    defects: [Defect.revoked],
+    rightReasons: {RejectionReason.revoked},
+    byNeighbour: true,
   );
 
   const GateAttack({
@@ -142,6 +152,21 @@ enum GateAttack implements Attack {
   /// no name of a pupils' company can be used.
   final bool byNeighbour;
 
+  @override
+  Desk get desk => Desk.gate;
+}
+
+/// What follows from an urgent notice. It is not drawn, and the right verdict
+/// depends on the list of the issuer (Spielregeln §8.3).
+enum TheftAttack implements Attack {
+  stolenCertificate;
+
+  @override
+  String get id => 'S3';
+  @override
+  String get shortName => 'Gestohlenes Zertifikat';
+  @override
+  int get round => 4;
   @override
   Desk get desk => Desk.gate;
 }

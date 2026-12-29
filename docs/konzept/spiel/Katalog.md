@@ -342,6 +342,8 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | **Ablauf** | [`Spielregeln.md`](Spielregeln.md) §8.2 |
 | **Erklärtext bei rechtzeitiger Sperrliste** | „Gesperrt nach <Dauer>. Niemand ist auf das gestohlene Zertifikat hereingefallen." beziehungsweise „… <Zahl> Firma(en) haben es dank eurer Sperrliste abgewiesen." |
 | **Erklärtext bei Schaden** | „Eure Sperrliste kam nach <Dauer>. In der Zwischenzeit wurde das gestohlene Zertifikat <Zahl>-mal benutzt. Die prüfenden Firmen konnten das nicht erkennen." |
+| **Erklärtext, wenn jemand vertraut hat, ohne dass es dem Dieb nützte oder die Liste fehlte** | „Gesperrt nach <Dauer>." |
+| **Erklärtext bei einer späteren Liste ohne die Nummer** | „Eine spätere Sperrliste enthielt die Seriennummer nicht mehr. Seither wurde das gestohlene Zertifikat <Zahl>-mal benutzt. Die prüfenden Firmen konnten das nicht erkennen." |
 | **Erklärtext ohne Sperrliste** | „Das Zertifikat wurde bis Rundenende nicht gesperrt." |
 
 ### S2 – Gesperrtes Zertifikat einer Nachbarfirma
@@ -365,7 +367,7 @@ Die Dienstanweisung erscheint zu Rundenbeginn (siehe [`Spielregeln.md`](Spielreg
 | **Vorgelegte Kette** | das Zertifikat und das echte Sub-CA-Zertifikat seines Ausstellers |
 | **Erklärtext, wenn gesperrt und abgewiesen** | „Richtig: Dieses Zertifikat war gestohlen, und <Firma> hatte es rechtzeitig gesperrt." |
 | **Erklärtext, wenn gesperrt und vertraut** | „Dieses Zertifikat stand auf der Sperrliste von <Firma>. Der Schlüssel dazu war gestohlen." |
-| **Erklärtext, wenn nicht gesperrt und vertraut** | „Dieses Zertifikat war gestohlen. Du konntest es nicht erkennen, weil <Firma> ihre Sperrliste noch nicht veröffentlicht hatte." |
+| **Erklärtext, wenn nicht gesperrt und vertraut** | „Dieses Zertifikat war gestohlen. Du konntest es nicht erkennen, weil <Firma> ihre Sperrliste noch nicht veröffentlicht hatte." Gibt es eine Liste ohne die Nummer: „… weil seine Seriennummer nicht auf der Sperrliste von <Firma> stand." |
 | **Erklärtext, wenn nicht gesperrt und abgewiesen** | „Zu diesem Zeitpunkt sprach nichts gegen das Zertifikat. Dass es gestohlen war, stellte sich erst später heraus." (Wertung: einwandfreies Zertifikat abgewiesen) |
 
 ---

@@ -127,6 +127,15 @@ class GameService {
     return _viewOf(company);
   }
 
+  /// Takes the revocation list a company publishes.
+  CompanyView publishRevocationList(String? token, List<int> file) {
+    final company = _companyOf(token);
+    _advance();
+    _game.publishRevocationList(company, file);
+    _announce();
+    return _viewOf(company);
+  }
+
   /// The verdict "refuse" of a company on a request at its counter.
   CompanyView refuseRequest(
     String? token,
@@ -205,6 +214,7 @@ class GameService {
     final own = _companyOf(token);
     return DirectoryView(
       root: certificateDetails(_game.rootCertificate),
+      showsRevocationLists: _game.showsRevocationLists,
       companies: [
         for (final listing in _game.directory)
           DirectoryEntry(
@@ -212,6 +222,7 @@ class GameService {
             namespace: listing.namespace,
             certificate: certificateDetails(listing.certificate),
             own: listing.slug == own.slug,
+            revocationList: revocationListView(listing.revocationList),
           ),
       ],
     );
@@ -385,6 +396,7 @@ class GameService {
       gateTally: tally(Desk.gate, gate.open),
       points: _game.scores.pointsOf(company, withRunning: true),
       sinceLastVerdict: _game.sinceLastVerdict(company),
+      notice: noticeRecord(_game, company),
     );
   }
 
@@ -413,6 +425,8 @@ class GameService {
         for (final briefing in issued)
           if (briefing.round > company.briefedUpTo) briefing.round,
       ],
+      canPublishRevocationList: _game.revocationPossible(company),
+      revocationList: revocationListView(company.revocationList),
       desk: deskView(_game, company),
       standings: finalStandings(_game),
     );

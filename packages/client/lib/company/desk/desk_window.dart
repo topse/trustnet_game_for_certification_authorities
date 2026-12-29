@@ -7,6 +7,7 @@ import '../../server/countdown.dart';
 import '../../theme/theme.dart';
 import 'desk_model.dart';
 import 'desk_texts.dart';
+import 'notice_view.dart';
 
 /// The desk with its two stations (Bildschirme.md §2.4).
 class DeskWindow extends StatelessWidget {
@@ -68,6 +69,10 @@ class _Tabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final atCounter =
+        (switch (desk.notice) {
+          UrgentNotice(revoked: false) => 1,
+          _ => 0,
+        }) +
         desk.complaints.length +
         desk.counter
             .where((slot) => slot.request != null || slot.briefing != null)
@@ -120,6 +125,8 @@ class _Counter extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
+            if (desk.notice case final notice?)
+              _NoticeCard(key: ValueKey(notice.id), desk: desk, notice: notice),
             for (final complaint in desk.complaints)
               _Card(desk: desk, item: DeskComplaint(complaint)),
             for (final slot in desk.counter)
@@ -204,8 +211,9 @@ class _Done extends StatelessWidget {
     ),
     DeskRequest() => InlineMessage.done(DeskTexts.delivered(closed.subject)),
     DeskComplaint() => InlineMessage.done(DeskTexts.resolved(closed.subject)),
-    // A judged case is closed with its resolution, not reported here.
-    DeskJudged() => const SizedBox.shrink(),
+    // A judged case is closed with its resolution, not reported here; an
+    // urgent notice is never handed in.
+    DeskJudged() || DeskNotice() => const SizedBox.shrink(),
     // Neutral: it must not look like a verdict on the verdict.
     DeskConnection() => InlineMessage.notice(
       DeskTexts.judged(closed.subject, decision!),
@@ -295,7 +303,10 @@ class _Card extends StatelessWidget {
           desk.tooLarge(item.id) ||
           switch (item) {
             DeskComplaint(:final data) => data.retryDefects.isNotEmpty,
-            DeskRequest() || DeskConnection() || DeskJudged() => false,
+            DeskRequest() ||
+            DeskConnection() ||
+            DeskJudged() ||
+            DeskNotice() => false,
           };
       final urgent = desk.urgent.containsKey(item.id);
       final (kind, summary) = switch (item) {
@@ -317,6 +328,8 @@ class _Card extends StatelessWidget {
           DeskTexts.complaintSummary(data),
         ),
         DeskConnection(:final data) => (DeskTexts.connection, data.target),
+        // Has its own card.
+        DeskNotice() => (DeskTexts.notice, item.subject),
       };
       return Pressable(
         onPressed: () => desk.open(item),
@@ -372,6 +385,45 @@ class _Card extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+/// The urgent notice, on top of the counter and unlike any other card.
+class _NoticeCard extends StatelessWidget {
+  const _NoticeCard({super.key, required this.desk, required this.notice});
+
+  final DeskModel desk;
+  final UrgentNotice notice;
+
+  @override
+  Widget build(BuildContext context) => _ReturnTarget(
+    desk: desk,
+    target: notice.id,
+    builder: (context, focusNode) => Pressable(
+      onPressed: () => desk.open(DeskNotice(notice)),
+      focusNode: focusNode,
+      builder: (context, {required hovered, required pressed}) => WrongFrame(
+        wrong: !notice.revoked,
+        child: Bevel(
+          edge: pressed ? AppEdge.sunken : AppEdge.raised,
+          color: hovered ? Palette.edgeLight : Palette.paper,
+          padding: const EdgeInsets.all(8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Text(DeskTexts.noticeHead, style: AppText.of(context).data),
+              Text(DeskTexts.noticeSummary(notice.customerName)),
+              if (notice.revokedAfter case final after?)
+                if (notice.revoked)
+                  Text(DeskTexts.revokedAfter(Counter.format(after)))
+                else
+                  const MissingAgain(),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 }
 

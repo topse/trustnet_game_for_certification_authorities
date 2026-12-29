@@ -112,6 +112,8 @@ ComplaintCase complaintCase(
   String id,
   String customer, {
   List<String> retryDefects = const [],
+  bool? revoked,
+  bool replaced = false,
 }) => ComplaintCase(
   id: id,
   rejectedBy: 'SüdCert',
@@ -124,7 +126,37 @@ ComplaintCase complaintCase(
   defects: const ['Das Zertifikat darf selbst Zertifikate ausstellen.'],
   chain: chainPicture('www.$id.nordcert.trustnet.game'),
   retryDefects: retryDefects,
+  revoked: revoked,
+  replaced: replaced,
 );
+
+/// An urgent notice about `www.<id>.nordcert.trustnet.game`.
+UrgentNotice urgentNotice(
+  String id,
+  String customer, {
+  Duration sinceReceived = Duration.zero,
+  Duration? revokedAfter,
+  bool? revoked,
+}) => UrgentNotice(
+  id: id,
+  customerName: customer,
+  hostName: 'www.$id.nordcert.trustnet.game',
+  certificate: certificate(
+    'www.$id.nordcert.trustnet.game',
+    isCa: false,
+    issuer: 'NordCert CA',
+  ),
+  sinceReceived: sinceReceived,
+  revokedAfter: revokedAfter,
+  revoked: revoked ?? revokedAfter != null,
+);
+
+/// A list published at a fixed time.
+PublishedRevocationList revocationList(List<String> serialNumbers) =>
+    PublishedRevocationList(
+      publishedAt: DateTime(2026, 12, 29, 10, 15).toUtc(),
+      serialNumbers: serialNumbers,
+    );
 
 /// A connection request to `shop.<id>.trustnet.game`.
 ConnectionCase connectionCase(
@@ -239,6 +271,7 @@ SettledCase settledCase(
   bool right = true,
   bool briefing = false,
   bool complaint = false,
+  bool notice = false,
   Verdict? verdict,
   RejectionReason? reason,
   RefusalReason? refusalReason,
@@ -250,6 +283,7 @@ SettledCase settledCase(
   desk: desk,
   briefing: briefing,
   complaint: complaint,
+  notice: notice,
   subject: 'shop.$id.trustnet.game',
   verdict: verdict ?? (desk == Desk.gate ? Verdict.trusted : Verdict.issued),
   reason: reason,
@@ -324,6 +358,21 @@ class FakeServer {
   ];
 
   List<RefusalReason> refusalReasons = const [];
+
+  /// Whether round 4 has begun.
+  bool canPublishRevocationList = false;
+
+  /// What a company has published.
+  final revocationLists = <String, PublishedRevocationList>{};
+
+  /// The serial numbers on the next list published.
+  List<String> nextSerialNumbers = const ['4A:01'];
+
+  /// The lists handed in and accepted, as Base64.
+  final publishedLists = <String>[];
+
+  /// The urgent notice of every operational company during a round.
+  UrgentNotice? notice;
 
   /// The requests refused.
   final refusals = <RefuseRequestRequest>[];
@@ -519,12 +568,17 @@ class FakeServer {
         slot,
   ];
 
-  DirectoryEntry addToDirectory(String name, {bool own = false}) {
+  DirectoryEntry addToDirectory(
+    String name, {
+    bool own = false,
+    PublishedRevocationList? list,
+  }) {
     final entry = DirectoryEntry(
       name: name,
       namespace: '${slugOf(name)}.trustnet.game',
       certificate: certificate('$name CA'),
       own: own,
+      revocationList: list,
     );
     directory = [...directory, entry];
     return entry;
@@ -553,12 +607,15 @@ class FakeServer {
       briefings: briefings,
       unreadBriefings: unreadBriefings,
       standings: standings,
+      canPublishRevocationList: canPublishRevocationList,
+      revocationList: revocationLists[name],
       desk:
           unreadBriefings.isEmpty &&
               game.state == GameState.round &&
               onboarding[name]?.state == OnboardingState.completed
           ? DeskView(
               counter: counter,
+              notice: notice,
               complaints: complaints,
               gate: gate,
               refusalReasons: refusalReasons,
@@ -606,6 +663,7 @@ class FakeServer {
           gate:
               gateRecords[company.name] ??
               const GateRecord(open: 0, expired: 0, verdicts: []),
+          notice: consoleStats[company.name]?.notice,
           // The server's rule.
           onboardingResettable:
               company.operational &&
@@ -754,6 +812,23 @@ class FakeServer {
               : GateOutcome.rejected,
         );
         return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.publishRevocationList):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        publishedLists.add(body['content'] as String);
+        revocationLists[company] = revocationList(nextSerialNumbers);
+        // The server's rule for the notice.
+        if (notice case final current?) {
+          final listed = nextSerialNumbers.contains(
+            current.certificate.serialNumber,
+          );
+          notice = current.copyWith(
+            revoked: listed,
+            revokedAfter:
+                current.revokedAfter ??
+                (listed ? const Duration(seconds: 150) : null),
+          );
+        }
+        return _ok(companyView(company).toJson());
       case ('POST', ApiPaths.confirmBriefings):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         final upTo = ConfirmBriefingsRequestMapper.fromJson(request.body).round;
@@ -801,6 +876,7 @@ class FakeServer {
           DirectoryView(
             root: certificate('TrustNet Root'),
             companies: directory,
+            showsRevocationLists: canPublishRevocationList,
           ).toJson(),
         );
       case ('GET', ApiPaths.projection):
@@ -914,7 +990,10 @@ class ConsoleStats {
     this.gate = none,
     this.points = 0,
     this.since,
+    this.notice,
   });
+
+  final NoticeRecord? notice;
 
   static const none = DeskTally(right: 0, wrong: 0, expired: 0, open: 0);
 

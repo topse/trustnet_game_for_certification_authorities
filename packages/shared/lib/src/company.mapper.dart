@@ -517,6 +517,7 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       OnboardingViewMapper.ensureInitialized();
       GameStatusMapper.ensureInitialized();
       BriefingMapper.ensureInitialized();
+      PublishedRevocationListMapper.ensureInitialized();
       DeskViewMapper.ensureInitialized();
       FinalStandingsMapper.ensureInitialized();
     }
@@ -566,6 +567,16 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     'unreadBriefings',
     _$unreadBriefings,
   );
+  static bool _$canPublishRevocationList(CompanyView v) =>
+      v.canPublishRevocationList;
+  static const Field<CompanyView, bool> _f$canPublishRevocationList = Field(
+    'canPublishRevocationList',
+    _$canPublishRevocationList,
+  );
+  static PublishedRevocationList? _$revocationList(CompanyView v) =>
+      v.revocationList;
+  static const Field<CompanyView, PublishedRevocationList> _f$revocationList =
+      Field('revocationList', _$revocationList, opt: true);
   static DeskView? _$desk(CompanyView v) => v.desk;
   static const Field<CompanyView, DeskView> _f$desk = Field(
     'desk',
@@ -592,6 +603,8 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #trust: _f$trust,
     #briefings: _f$briefings,
     #unreadBriefings: _f$unreadBriefings,
+    #canPublishRevocationList: _f$canPublishRevocationList,
+    #revocationList: _f$revocationList,
     #desk: _f$desk,
     #standings: _f$standings,
   };
@@ -609,6 +622,8 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       trust: data.dec(_f$trust),
       briefings: data.dec(_f$briefings),
       unreadBriefings: data.dec(_f$unreadBriefings),
+      canPublishRevocationList: data.dec(_f$canPublishRevocationList),
+      revocationList: data.dec(_f$revocationList),
       desk: data.dec(_f$desk),
       standings: data.dec(_f$standings),
     );
@@ -679,6 +694,12 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
   ListCopyWith<$R, Briefing, BriefingCopyWith<$R, Briefing, Briefing>>
   get briefings;
   ListCopyWith<$R, int, ObjectCopyWith<$R, int, int>> get unreadBriefings;
+  PublishedRevocationListCopyWith<
+    $R,
+    PublishedRevocationList,
+    PublishedRevocationList
+  >?
+  get revocationList;
   DeskViewCopyWith<$R, DeskView, DeskView>? get desk;
   FinalStandingsCopyWith<$R, FinalStandings, FinalStandings>? get standings;
   $R call({
@@ -693,6 +714,8 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     int? trust,
     List<Briefing>? briefings,
     List<int>? unreadBriefings,
+    bool? canPublishRevocationList,
+    PublishedRevocationList? revocationList,
     DeskView? desk,
     FinalStandings? standings,
   });
@@ -728,6 +751,14 @@ class _CompanyViewCopyWithImpl<$R, $Out>
         (v) => call(unreadBriefings: v),
       );
   @override
+  PublishedRevocationListCopyWith<
+    $R,
+    PublishedRevocationList,
+    PublishedRevocationList
+  >?
+  get revocationList =>
+      $value.revocationList?.copyWith.$chain((v) => call(revocationList: v));
+  @override
   DeskViewCopyWith<$R, DeskView, DeskView>? get desk =>
       $value.desk?.copyWith.$chain((v) => call(desk: v));
   @override
@@ -746,6 +777,8 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     int? trust,
     List<Briefing>? briefings,
     List<int>? unreadBriefings,
+    bool? canPublishRevocationList,
+    Object? revocationList = $none,
     Object? desk = $none,
     Object? standings = $none,
   }) => $apply(
@@ -761,6 +794,9 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (trust != null) #trust: trust,
       if (briefings != null) #briefings: briefings,
       if (unreadBriefings != null) #unreadBriefings: unreadBriefings,
+      if (canPublishRevocationList != null)
+        #canPublishRevocationList: canPublishRevocationList,
+      if (revocationList != $none) #revocationList: revocationList,
       if (desk != $none) #desk: desk,
       if (standings != $none) #standings: standings,
     }),
@@ -781,6 +817,11 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     trust: data.get(#trust, or: $value.trust),
     briefings: data.get(#briefings, or: $value.briefings),
     unreadBriefings: data.get(#unreadBriefings, or: $value.unreadBriefings),
+    canPublishRevocationList: data.get(
+      #canPublishRevocationList,
+      or: $value.canPublishRevocationList,
+    ),
+    revocationList: data.get(#revocationList, or: $value.revocationList),
     desk: data.get(#desk, or: $value.desk),
     standings: data.get(#standings, or: $value.standings),
   );

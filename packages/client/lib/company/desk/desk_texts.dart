@@ -129,7 +129,12 @@ abstract final class DeskTexts {
     required bool complaint,
     required bool unsent,
     required bool gameOver,
+    bool notice = false,
   }) {
+    if (notice && !gameOver) {
+      return 'Die Runde ist vorbei. Die Eilmeldung bleibt offen: Sperre das '
+          'Zertifikat und veröffentliche deine Sperrliste.';
+    }
     const closed = 'Die Runde ist vorbei, der geöffnete Vorgang ist zu.';
     if (!unsent) return closed;
     return complaint && !gameOver
@@ -187,6 +192,56 @@ abstract final class DeskTexts {
       'Das neue Zertifikat wurde nicht angenommen.\n'
       '${defects.map(defect).join('\n')}';
   static const goneComplaint = 'Die Reklamation ist erledigt.';
+
+  static const notice = 'Eilmeldung';
+  static const noticeHead = '+++ EILMELDUNG +++';
+  static String noticeSummary(String customer) =>
+      '$customer: privater Schlüssel gestohlen';
+  static String noticeAlert(String customer) =>
+      '${noticeSummary(customer)}. Anklicken zum Öffnen.';
+
+  /// Spielregeln.md §8.2, in the parts before and after the serial number.
+  static (String, String) noticeText(String customer, String hostName) => (
+    'Eilmeldung: Kunde $customer meldet, dass sein privater Schlüssel '
+        'gestohlen wurde. Betroffen ist das Zertifikat für $hostName, '
+        'Seriennummer ',
+    '. Sperre es und veröffentliche deine Sperrliste.',
+  );
+  static const noticeSince = 'Seit der Eilmeldung:';
+  static const notRevoked =
+      'Seriennummer steht noch nicht auf eurer veröffentlichten Sperrliste';
+  static String revokedAfter(String time) => 'Gesperrt nach $time';
+  static const numberMissingAgain =
+      'Achtung: Auf eurer neuesten Sperrliste fehlt die Seriennummer wieder.';
+  static const goneNotice = 'Die Eilmeldung ist erledigt.';
+  static const revokedStamp = 'Gesperrt';
+
+  /// Before and after the serial number.
+  static const revokeFirst = (
+    'Sperre zuerst das fehlerhafte Zertifikat (Seriennummer ',
+    ') und veröffentliche deine Sperrliste.',
+  );
+  static const oldRevoked =
+      'Die Seriennummer steht auf eurer veröffentlichten Sperrliste.';
+  static const oldNotRevoked =
+      'Die Seriennummer steht noch nicht auf eurer veröffentlichten '
+      'Sperrliste.';
+  static const replacementAccepted = 'Das neue Zertifikat ist angenommen.';
+  static const replacementMissing = 'Das neue Zertifikat fehlt noch.';
+  static const onlyListMissing = 'Es fehlt nur noch die Sperrliste.';
+
+  static const fetchRevocationList = 'Sperrliste abrufen';
+  static const whoseRevocationList = 'Wessen Sperrliste?';
+  static String revocationListOf(String company) => 'Sperrliste von $company';
+  static const fetchAgain = 'Erneut abrufen';
+
+  /// In local time, to the second, so that a new fetch can be told apart.
+  static String fetchedAt(DateTime time) {
+    final local = time.toLocal();
+    String two(int number) => '$number'.padLeft(2, '0');
+    return 'Abgerufen um ${two(local.hour)}:${two(local.minute)}:'
+        '${two(local.second)} Uhr';
+  }
 
   static const connection = 'Verbindungsanfrage';
   static String target(String host) =>

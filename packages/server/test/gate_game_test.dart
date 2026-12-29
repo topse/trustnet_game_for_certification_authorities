@@ -888,12 +888,12 @@ void main() {
       expect(table.game.complaintsOf(nord), isEmpty);
     });
 
-    test('is not made of being revoked alone', () {
+    test('is not made about what its issuer has revoked', () {
       List<Defect> complained(List<Defect> atGate) =>
           complaintDefects(atGate: atGate, atCounter: const [], round: 4);
 
       expect(complained([Defect.revoked]), isEmpty);
-      expect(complained([Defect.chain, Defect.revoked]), [Defect.chain]);
+      expect(complained([Defect.chain, Defect.revoked]), isEmpty);
     });
   });
 

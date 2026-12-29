@@ -382,6 +382,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = DeskViewMapper._());
       CounterSlotMapper.ensureInitialized();
+      UrgentNoticeMapper.ensureInitialized();
       ComplaintCaseMapper.ensureInitialized();
       GateSlotMapper.ensureInitialized();
       RefusalReasonMapper.ensureInitialized();
@@ -397,6 +398,11 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
   static const Field<DeskView, List<CounterSlot>> _f$counter = Field(
     'counter',
     _$counter,
+  );
+  static UrgentNotice? _$notice(DeskView v) => v.notice;
+  static const Field<DeskView, UrgentNotice> _f$notice = Field(
+    'notice',
+    _$notice,
   );
   static List<ComplaintCase> _$complaints(DeskView v) => v.complaints;
   static const Field<DeskView, List<ComplaintCase>> _f$complaints = Field(
@@ -423,6 +429,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
   @override
   final MappableFields<DeskView> fields = const {
     #counter: _f$counter,
+    #notice: _f$notice,
     #complaints: _f$complaints,
     #gate: _f$gate,
     #refusalReasons: _f$refusalReasons,
@@ -433,6 +440,7 @@ class DeskViewMapper extends ClassMapperBase<DeskView> {
   static DeskView _instantiate(DecodingData data) {
     return DeskView(
       counter: data.dec(_f$counter),
+      notice: data.dec(_f$notice),
       complaints: data.dec(_f$complaints),
       gate: data.dec(_f$gate),
       refusalReasons: data.dec(_f$refusalReasons),
@@ -504,6 +512,7 @@ abstract class DeskViewCopyWith<$R, $In extends DeskView, $Out>
     CounterSlotCopyWith<$R, CounterSlot, CounterSlot>
   >
   get counter;
+  UrgentNoticeCopyWith<$R, UrgentNotice, UrgentNotice>? get notice;
   ListCopyWith<
     $R,
     ComplaintCase,
@@ -525,6 +534,7 @@ abstract class DeskViewCopyWith<$R, $In extends DeskView, $Out>
   get rejectionReasons;
   $R call({
     List<CounterSlot>? counter,
+    UrgentNotice? notice,
     List<ComplaintCase>? complaints,
     List<GateSlot>? gate,
     List<RefusalReason>? refusalReasons,
@@ -553,6 +563,9 @@ class _DeskViewCopyWithImpl<$R, $Out>
     (v, t) => v.copyWith.$chain(t),
     (v) => call(counter: v),
   );
+  @override
+  UrgentNoticeCopyWith<$R, UrgentNotice, UrgentNotice>? get notice =>
+      $value.notice?.copyWith.$chain((v) => call(notice: v));
   @override
   ListCopyWith<
     $R,
@@ -596,6 +609,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
   @override
   $R call({
     List<CounterSlot>? counter,
+    Object? notice = $none,
     List<ComplaintCase>? complaints,
     List<GateSlot>? gate,
     List<RefusalReason>? refusalReasons,
@@ -604,6 +618,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
   }) => $apply(
     FieldCopyWithData({
       if (counter != null) #counter: counter,
+      if (notice != $none) #notice: notice,
       if (complaints != null) #complaints: complaints,
       if (gate != null) #gate: gate,
       if (refusalReasons != null) #refusalReasons: refusalReasons,
@@ -614,6 +629,7 @@ class _DeskViewCopyWithImpl<$R, $Out>
   @override
   DeskView $make(CopyWithData data) => DeskView(
     counter: data.get(#counter, or: $value.counter),
+    notice: data.get(#notice, or: $value.notice),
     complaints: data.get(#complaints, or: $value.complaints),
     gate: data.get(#gate, or: $value.gate),
     refusalReasons: data.get(#refusalReasons, or: $value.refusalReasons),
@@ -1632,6 +1648,203 @@ class _ClosedCaseCopyWithImpl<$R, $Out>
   ) => _ClosedCaseCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
+class UrgentNoticeMapper extends ClassMapperBase<UrgentNotice> {
+  UrgentNoticeMapper._();
+
+  static UrgentNoticeMapper? _instance;
+  static UrgentNoticeMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = UrgentNoticeMapper._());
+      MapperContainer.globals.useAll([DurationMapper()]);
+      CertificateDetailsMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'UrgentNotice';
+
+  static String _$id(UrgentNotice v) => v.id;
+  static const Field<UrgentNotice, String> _f$id = Field('id', _$id);
+  static String _$customerName(UrgentNotice v) => v.customerName;
+  static const Field<UrgentNotice, String> _f$customerName = Field(
+    'customerName',
+    _$customerName,
+  );
+  static String _$hostName(UrgentNotice v) => v.hostName;
+  static const Field<UrgentNotice, String> _f$hostName = Field(
+    'hostName',
+    _$hostName,
+  );
+  static CertificateDetails _$certificate(UrgentNotice v) => v.certificate;
+  static const Field<UrgentNotice, CertificateDetails> _f$certificate = Field(
+    'certificate',
+    _$certificate,
+  );
+  static Duration _$sinceReceived(UrgentNotice v) => v.sinceReceived;
+  static const Field<UrgentNotice, Duration> _f$sinceReceived = Field(
+    'sinceReceived',
+    _$sinceReceived,
+  );
+  static Duration? _$revokedAfter(UrgentNotice v) => v.revokedAfter;
+  static const Field<UrgentNotice, Duration> _f$revokedAfter = Field(
+    'revokedAfter',
+    _$revokedAfter,
+  );
+  static bool _$revoked(UrgentNotice v) => v.revoked;
+  static const Field<UrgentNotice, bool> _f$revoked = Field(
+    'revoked',
+    _$revoked,
+  );
+
+  @override
+  final MappableFields<UrgentNotice> fields = const {
+    #id: _f$id,
+    #customerName: _f$customerName,
+    #hostName: _f$hostName,
+    #certificate: _f$certificate,
+    #sinceReceived: _f$sinceReceived,
+    #revokedAfter: _f$revokedAfter,
+    #revoked: _f$revoked,
+  };
+
+  static UrgentNotice _instantiate(DecodingData data) {
+    return UrgentNotice(
+      id: data.dec(_f$id),
+      customerName: data.dec(_f$customerName),
+      hostName: data.dec(_f$hostName),
+      certificate: data.dec(_f$certificate),
+      sinceReceived: data.dec(_f$sinceReceived),
+      revokedAfter: data.dec(_f$revokedAfter),
+      revoked: data.dec(_f$revoked),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static UrgentNotice fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<UrgentNotice>(map);
+  }
+
+  static UrgentNotice fromJson(String json) {
+    return ensureInitialized().decodeJson<UrgentNotice>(json);
+  }
+}
+
+mixin UrgentNoticeMappable {
+  String toJson() {
+    return UrgentNoticeMapper.ensureInitialized().encodeJson<UrgentNotice>(
+      this as UrgentNotice,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return UrgentNoticeMapper.ensureInitialized().encodeMap<UrgentNotice>(
+      this as UrgentNotice,
+    );
+  }
+
+  UrgentNoticeCopyWith<UrgentNotice, UrgentNotice, UrgentNotice> get copyWith =>
+      _UrgentNoticeCopyWithImpl<UrgentNotice, UrgentNotice>(
+        this as UrgentNotice,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return UrgentNoticeMapper.ensureInitialized().stringifyValue(
+      this as UrgentNotice,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return UrgentNoticeMapper.ensureInitialized().equalsValue(
+      this as UrgentNotice,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return UrgentNoticeMapper.ensureInitialized().hashValue(
+      this as UrgentNotice,
+    );
+  }
+}
+
+extension UrgentNoticeValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, UrgentNotice, $Out> {
+  UrgentNoticeCopyWith<$R, UrgentNotice, $Out> get $asUrgentNotice =>
+      $base.as((v, t, t2) => _UrgentNoticeCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class UrgentNoticeCopyWith<$R, $In extends UrgentNotice, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>
+  get certificate;
+  $R call({
+    String? id,
+    String? customerName,
+    String? hostName,
+    CertificateDetails? certificate,
+    Duration? sinceReceived,
+    Duration? revokedAfter,
+    bool? revoked,
+  });
+  UrgentNoticeCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _UrgentNoticeCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, UrgentNotice, $Out>
+    implements UrgentNoticeCopyWith<$R, UrgentNotice, $Out> {
+  _UrgentNoticeCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<UrgentNotice> $mapper =
+      UrgentNoticeMapper.ensureInitialized();
+  @override
+  CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>
+  get certificate =>
+      $value.certificate.copyWith.$chain((v) => call(certificate: v));
+  @override
+  $R call({
+    String? id,
+    String? customerName,
+    String? hostName,
+    CertificateDetails? certificate,
+    Duration? sinceReceived,
+    Object? revokedAfter = $none,
+    bool? revoked,
+  }) => $apply(
+    FieldCopyWithData({
+      if (id != null) #id: id,
+      if (customerName != null) #customerName: customerName,
+      if (hostName != null) #hostName: hostName,
+      if (certificate != null) #certificate: certificate,
+      if (sinceReceived != null) #sinceReceived: sinceReceived,
+      if (revokedAfter != $none) #revokedAfter: revokedAfter,
+      if (revoked != null) #revoked: revoked,
+    }),
+  );
+  @override
+  UrgentNotice $make(CopyWithData data) => UrgentNotice(
+    id: data.get(#id, or: $value.id),
+    customerName: data.get(#customerName, or: $value.customerName),
+    hostName: data.get(#hostName, or: $value.hostName),
+    certificate: data.get(#certificate, or: $value.certificate),
+    sinceReceived: data.get(#sinceReceived, or: $value.sinceReceived),
+    revokedAfter: data.get(#revokedAfter, or: $value.revokedAfter),
+    revoked: data.get(#revoked, or: $value.revoked),
+  );
+
+  @override
+  UrgentNoticeCopyWith<$R2, UrgentNotice, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _UrgentNoticeCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
 class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
   ComplaintCaseMapper._();
 
@@ -1681,6 +1894,16 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
     'retryDefects',
     _$retryDefects,
   );
+  static bool? _$revoked(ComplaintCase v) => v.revoked;
+  static const Field<ComplaintCase, bool> _f$revoked = Field(
+    'revoked',
+    _$revoked,
+  );
+  static bool _$replaced(ComplaintCase v) => v.replaced;
+  static const Field<ComplaintCase, bool> _f$replaced = Field(
+    'replaced',
+    _$replaced,
+  );
 
   @override
   final MappableFields<ComplaintCase> fields = const {
@@ -1691,6 +1914,8 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
     #defects: _f$defects,
     #chain: _f$chain,
     #retryDefects: _f$retryDefects,
+    #revoked: _f$revoked,
+    #replaced: _f$replaced,
   };
 
   static ComplaintCase _instantiate(DecodingData data) {
@@ -1702,6 +1927,8 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
       defects: data.dec(_f$defects),
       chain: data.dec(_f$chain),
       retryDefects: data.dec(_f$retryDefects),
+      revoked: data.dec(_f$revoked),
+      replaced: data.dec(_f$replaced),
     );
   }
 
@@ -1781,6 +2008,8 @@ abstract class ComplaintCaseCopyWith<$R, $In extends ComplaintCase, $Out>
     List<String>? defects,
     ChainPicture? chain,
     List<String>? retryDefects,
+    bool? revoked,
+    bool? replaced,
   });
   ComplaintCaseCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -1826,6 +2055,8 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
     List<String>? defects,
     ChainPicture? chain,
     List<String>? retryDefects,
+    Object? revoked = $none,
+    bool? replaced,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
@@ -1835,6 +2066,8 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
       if (defects != null) #defects: defects,
       if (chain != null) #chain: chain,
       if (retryDefects != null) #retryDefects: retryDefects,
+      if (revoked != $none) #revoked: revoked,
+      if (replaced != null) #replaced: replaced,
     }),
   );
   @override
@@ -1846,6 +2079,8 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
     defects: data.get(#defects, or: $value.defects),
     chain: data.get(#chain, or: $value.chain),
     retryDefects: data.get(#retryDefects, or: $value.retryDefects),
+    revoked: data.get(#revoked, or: $value.revoked),
+    replaced: data.get(#replaced, or: $value.replaced),
   );
 
   @override

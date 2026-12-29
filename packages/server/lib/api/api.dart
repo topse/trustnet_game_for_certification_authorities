@@ -47,10 +47,7 @@ Handler trustnetHandler({
       return _json('{}');
     })
     ..post(ApiPaths.submitCaRequest, (Request request) async {
-      final file = await _read(
-        request,
-        (json) => base64.decode(SubmitFileRequestMapper.fromJson(json).content),
-      );
+      final file = await _submittedFile(request);
       return _json(service.submitCaRequest(_token(request), file).toJson());
     })
     ..post(ApiPaths.confirmCaImport, (Request request) async {
@@ -66,6 +63,12 @@ Handler trustnetHandler({
       });
       return _json(
         service.issueCertificate(_token(request), caseId, file).toJson(),
+      );
+    })
+    ..post(ApiPaths.publishRevocationList, (Request request) async {
+      final file = await _submittedFile(request);
+      return _json(
+        service.publishRevocationList(_token(request), file).toJson(),
       );
     })
     ..post(ApiPaths.refuseRequest, (Request request) async {
@@ -191,6 +194,11 @@ Handler _interface(Handler inner) => (request) async {
   if (segments.firstOrNull != 'api') return response;
   return response.change(headers: {'cache-control': 'no-store'});
 };
+
+Future<List<int>> _submittedFile(Request request) => _read(
+  request,
+  (json) => base64.decode(SubmitFileRequestMapper.fromJson(json).content),
+);
 
 /// Reads the body as one of the interface's data types.
 Future<T> _read<T>(Request request, T Function(String) decode) async {

@@ -111,6 +111,9 @@ class AttackConnections {
             random: random,
           ),
         );
+      // Only the list of the neighbour speaks against it.
+      case GateAttack.revoked:
+        return connection(certified(neighbour(listing)));
       case GateAttack.caRight:
         return connection(certified(neighbour(listing), caRight: true));
       case GateAttack.customerAsIssuer:

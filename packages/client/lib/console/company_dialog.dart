@@ -9,6 +9,7 @@ import '../widgets/confirmation.dart';
 import '../widgets/copyable_area.dart';
 import 'console_model.dart';
 import 'console_texts.dart';
+import 'notice_state.dart';
 
 /// What the facilitator sees and can do about one company. It follows the
 /// [model] and goes away with the company.
@@ -100,6 +101,17 @@ class CompanyDialog extends WatchingWidget {
           if (company.counter.refused.isEmpty)
             const Text(ConsoleTexts.nothingRefused),
           for (final record in company.counter.refused) _Refused(record),
+          const Heading(ConsoleTexts.notice),
+          if (company.notice case final notice?) ...[
+            Text(ConsoleTexts.noticeAbout(notice)),
+            NoticeState(
+              model: model,
+              view: model.feed.data!.view!,
+              notice: notice,
+            ),
+            Text(ConsoleTexts.noticeUses(notice.uses)),
+          ] else
+            const Text(ConsoleTexts.noNotice),
           const Heading(ConsoleTexts.gate),
           Text(ConsoleTexts.gateCounts(company.gate)),
           if (company.gate.verdicts.isEmpty)

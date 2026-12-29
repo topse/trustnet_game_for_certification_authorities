@@ -6,6 +6,8 @@ import '../game/complaint.dart';
 import '../game/counter.dart';
 import '../game/gate.dart';
 import '../game/gate_judgement.dart';
+import '../game/notices.dart';
+import '../game/revocation_list.dart';
 import '../pki/pki.dart';
 import 'network_trust.dart';
 
@@ -30,6 +32,10 @@ sealed class ScoringEvent {
 
   /// Whether the company has judged; else time has.
   bool get judged => true;
+
+  /// Whether it closes a case of the company. Some only book what others make
+  /// due.
+  bool get closesCase => true;
 
   /// The attack it is about; null for any other case.
   Attack? get attack => null;
@@ -118,6 +124,67 @@ class FaultDue extends ScoringEvent {
   bool get right => false;
   @override
   bool get judged => false;
+  @override
+  bool get closesCase => false;
+}
+
+/// What a round has made of an urgent notice: it was done, or the round ended
+/// before.
+class NoticeSettled extends ScoringEvent {
+  const NoticeSettled(
+    super.company,
+    this.notice, {
+    required this.revokedAfter,
+    required this.list,
+    required super.points,
+  });
+
+  final Notice notice;
+
+  /// Null if it was still open.
+  final Duration? revokedAfter;
+
+  /// The company's at that moment.
+  final PublishedList? list;
+
+  @override
+  Desk get desk => Desk.counter;
+  @override
+  bool get briefing => false;
+  @override
+  bool get right => revokedAfter != null;
+  @override
+  bool get judged => revokedAfter != null;
+  @override
+  bool get closesCase => judged;
+}
+
+/// Another company has trusted the stolen certificate of this one while its
+/// number was not on the list (Spielregeln §8.3).
+class StolenCertificateUsed extends ScoringEvent {
+  const StolenCertificateUsed(
+    super.company,
+    this.notice, {
+    required this.afterRevocation,
+    required super.points,
+    required super.damage,
+  });
+
+  final Notice notice;
+
+  /// Whether the notice had been done and a later list lacked the number.
+  final bool afterRevocation;
+
+  @override
+  Desk get desk => Desk.counter;
+  @override
+  bool get briefing => false;
+  @override
+  bool get right => false;
+  @override
+  bool get judged => false;
+  @override
+  bool get closesCase => false;
 }
 
 class ComplaintResolved extends ScoringEvent {
@@ -147,11 +214,15 @@ class ConnectionJudged extends ScoringEvent {
   const ConnectionJudged(
     super.company,
     this.verdict, {
+    required this.afterTheft,
     required super.points,
     super.damage,
   });
 
   final GateVerdict verdict;
+
+  /// Whether an urgent notice had been given about the certificate.
+  final bool afterTheft;
 
   @override
   Desk get desk => Desk.gate;
@@ -162,13 +233,18 @@ class ConnectionJudged extends ScoringEvent {
 
   bool get trusted => verdict.decision == Decision.trust;
 
+  /// Whoever rejected a stolen certificate that nothing spoke against has not
+  /// fended off an attack. A certificate that was merely called back counts as
+  /// a revoked one, whoever issued it (Bildschirme §3).
   @override
   Attack? get attack => switch (verdict.connection.source) {
     AttackSource(:final attack) => attack,
+    StolenSource() => trusted || right ? TheftAttack.stolenCertificate : null,
+    StudentSource() when verdict.onlyRevoked => GateAttack.revoked,
     NeighbourSource() || StudentSource() => null,
   };
   @override
-  bool get deceived => trusted && !right;
+  bool get deceived => trusted && (!right || attack != null);
 }
 
 class ConnectionExpired extends ScoringEvent {

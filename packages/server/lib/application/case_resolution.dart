@@ -4,6 +4,7 @@ import 'package:trustnet_shared/trustnet_shared.dart'
 import '../domain/catalog/defect_texts.dart';
 import '../domain/catalog/explanations.dart';
 import '../domain/catalog/rejection_reasons.dart';
+import '../domain/catalog/theft_texts.dart';
 import '../domain/catalog/verdict_texts.dart';
 import '../domain/game/game.dart';
 import '../domain/pki/pki.dart';
@@ -40,15 +41,32 @@ List<String> issuedDefectTexts(
   ];
 }
 
+/// Why the projection's example of a stolen certificate was to be rejected. It
+/// is revoked and otherwise flawless, as the [example] is.
+CaseResolution stolenExampleResolution(Assessment example) =>
+    connectionResolution(example).copyWith(
+      explanation: [
+        stolenExplanation(
+          example.connection.issuer.name,
+          revoked: true,
+          hasList: true,
+          decision: null,
+        ),
+      ],
+    );
+
 /// Why a certificate at the gate was to be trusted or rejected; [expired] if
-/// nobody judged it in time.
+/// nobody judged it in time. The [decision] on it matters for a stolen one.
 CaseResolution connectionResolution(
   Assessment assessment, {
+  Decision? decision,
   bool expired = false,
 }) {
   final connection = assessment.connection;
   final defects = assessment.defects;
   final offered = reasonsOfRound(connection.round);
+  final revoked = defects.contains(Defect.revoked);
+  final stolen = connection.source is StolenSource;
   List<String> texts(Iterable<Defect> defects) => switch (connection.source) {
     StudentSource(:final issuer, :final certificate) => issuedDefectTexts(
       issuer,
@@ -79,6 +97,17 @@ CaseResolution connectionResolution(
           target: connection.target,
         ),
         NeighbourSource() => neighbourExplanation(connection.owner.name),
+        StolenSource(:final issuer) => [
+          stolenExplanation(
+            issuer.name,
+            revoked: revoked,
+            hasList: assessment.issuerList != null,
+            decision: decision,
+          ),
+        ],
+        StudentSource(:final issuer, :final certificate)
+            when assessment.onlyRevoked =>
+          revokedExplanation(certificate.signer?.name ?? issuer.name),
         StudentSource(:final issuer) => studentExplanation(
           issuer.name,
           texts(defects),
@@ -86,7 +115,13 @@ CaseResolution connectionResolution(
       },
     ],
     certificate: certificateDetails(connection.certificate),
-    highlighted: highlightedFields(defects),
+    highlighted: {
+      ...highlightedFields(defects),
+      if (stolen) CertificateField.serialNumber,
+    },
+    revocationList: revoked || stolen
+        ? revocationListView(assessment.issuerList)
+        : null,
     chain: chainPicture(
       assessment.chain,
       texts,

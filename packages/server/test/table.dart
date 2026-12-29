@@ -29,6 +29,9 @@ class GameTable {
   late final Game game;
   final _caKeys = <Company, String>{};
 
+  /// Every certificate gets a serial number of its own.
+  int _serialSeed = 100;
+
   Company join(String name, String caKey) {
     final company = game.found(name);
     game.submitCaRequest(
@@ -142,6 +145,7 @@ class GameTable {
         now: now,
         company: company.name,
         signingKey: fixtureKey(signingKey ?? _caKeys[company]!),
+        serialSeed: _serialSeed++,
         isCa: isCa,
         extendedKeyUsage: {
           answered.request.purpose == Purpose.tlsServer
@@ -151,6 +155,44 @@ class GameTable {
       ).encoded,
     );
     return answered;
+  }
+
+  /// The list a team makes in XCA for these [certificates].
+  Crl listOf(
+    Company company,
+    Iterable<Certificate> certificates, {
+    String? signingKey,
+  }) => buildCrl(
+    issuer: company.caCertificate!.subject,
+    signingKey: fixtureKey(signingKey ?? _caKeys[company]!),
+    revoked: {for (final c in certificates) c.serialNumber: now},
+    thisUpdate: now,
+    nextUpdate: now.add(const Duration(days: 30)),
+  );
+
+  void publish(
+    Company company, [
+    Iterable<Certificate> certificates = const [],
+  ]) => game.publishRevocationList(
+    company,
+    listOf(company, certificates).encoded,
+  );
+
+  /// Answers the requests of the [company] until one was for a TLS server.
+  IssuedCertificate issueServer(
+    Company company, {
+    bool isCa = false,
+    String? signingKey,
+  }) {
+    for (var i = 0; i < 20; i++) {
+      for (final request in requests(company)) {
+        upload(company, of: request, isCa: isCa, signingKey: signingKey);
+        final issued = game.counterRecordOf(company).issued.last;
+        if (request.request.purpose == Purpose.tlsServer) return issued;
+      }
+      wait(const Duration(seconds: 5));
+    }
+    throw StateError('no request for a TLS server');
   }
 
   List<CounterCase> requests(Company company) => [
@@ -175,6 +217,7 @@ class GameTable {
         now: now,
         company: company.name,
         signingKey: fixtureKey(_caKeys[company]!),
+        serialSeed: _serialSeed++,
         hostName: hostName,
         isCa: caRight && (csr.extensions.basicConstraints?.isCa ?? false),
         extendedKeyUsage: {
@@ -198,6 +241,7 @@ class GameTable {
           DirectoryCompany(
             caCertificate: listing.certificate,
             namespace: listing.namespace,
+            revocationList: listing.revocationList?.crl,
           ),
       ],
     ),

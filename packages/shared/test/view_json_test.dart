@@ -43,6 +43,7 @@ void main() {
       trust: 100,
       briefings: [],
       unreadBriefings: [],
+      canPublishRevocationList: false,
     );
 
     expect(CompanyViewMapper.fromJson(view.toJson()), view);

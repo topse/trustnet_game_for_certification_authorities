@@ -44,16 +44,39 @@ class Complaint {
   /// The way from [rejected] towards the Root with its [defects].
   List<ChainLink> get chain => _chain ??= assessment.trace(defects);
 
-  /// The replacement handed in last; null before the first one.
-  IssuedCertificate? attempt;
+  IssuedCertificate? _attempt;
 
-  /// The [attempt] with what is effective of its defects.
+  /// The replacement handed in last, with what is effective of its
+  /// defects; null before the first one.
   ({IssuedCertificate attempt, List<Defect> defects})? get retry =>
-      switch (attempt) {
+      switch (_attempt) {
         final attempt? => (
           attempt: attempt,
           defects: effectiveDefects(attempt.defects, _round),
         ),
         null => null,
       };
+
+  /// The last flawless one of the replacements handed in. A faulty one after it
+  /// changes nothing.
+  IssuedCertificate? _replacement;
+  IssuedCertificate? get replacement => _replacement;
+
+  /// Takes the [handedIn] certificate as the replacement if it is flawless.
+  void answer(IssuedCertificate handedIn) {
+    _attempt = handedIn;
+    if (_isFlawless(handedIn)) _replacement = handedIn;
+  }
+
+  /// Runs the [check] again on what has been handed in.
+  void review(IssuedCertificate Function(IssuedCertificate) check) {
+    final (handedIn, flawless) = (_attempt, _replacement);
+    if (handedIn == null) return;
+    _replacement = null;
+    if (flawless != null) answer(check(flawless));
+    answer(check(handedIn));
+  }
+
+  bool _isFlawless(IssuedCertificate certificate) =>
+      effectiveDefects(certificate.defects, _round).isEmpty;
 }

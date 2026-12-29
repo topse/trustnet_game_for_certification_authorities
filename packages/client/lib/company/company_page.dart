@@ -22,8 +22,11 @@ import 'desk/connection_view.dart';
 import 'desk/desk_model.dart';
 import 'desk/desk_texts.dart';
 import 'desk/desk_window.dart';
+import 'desk/notice_view.dart';
 import 'onboarding_step.dart';
 import 'onboarding_texts.dart';
+import 'revocation_model.dart';
+import 'revocation_page.dart';
 import 'settlement_view.dart';
 import 'settlements_model.dart';
 import 'xca_language.dart';
@@ -53,6 +56,11 @@ class CompanyPage extends WatchingWidget {
       dispose: (settlements) => settlements.dispose(),
     );
     watch(settlements);
+    final publication = createOnce(
+      () => RevocationModel(model),
+      dispose: (publication) => publication.dispose(),
+    );
+    void publish() => openRevocationPage(context, publication, xca);
     final data = model.feed.data;
     final company = data?.company;
     final openCase = desk.openCase;
@@ -65,7 +73,11 @@ class CompanyPage extends WatchingWidget {
         company.game.state == GameState.round &&
         company.onboarding.state == OnboardingState.completed &&
         company.unreadBriefings.isNotEmpty) {
-      return _BriefingScreen(model: model, company: company);
+      return _BriefingScreen(
+        model: model,
+        company: company,
+        onPublish: publish,
+      );
     }
     // The desk starts at the top, so that nothing moves as cases come and go.
     if (company != null &&
@@ -89,7 +101,9 @@ class CompanyPage extends WatchingWidget {
             spacing: 12,
             children: [
               if (model.feed.connectionLost) const ConnectionLost(),
-              _Header(model: model, company: company),
+              _Header(model: model, company: company, onPublish: publish),
+              if (desk.alert case final notice?)
+                NoticeAlert(desk: desk, notice: notice),
               if (openCase != null &&
                   !desk.openCaseGone &&
                   desk.countdown(openCase.id) != null)
@@ -97,7 +111,13 @@ class CompanyPage extends WatchingWidget {
             ],
           ),
           overlay: _Notices(desk: desk),
-          child: _Desk(model: model, desk: desk, company: company, xca: xca),
+          child: _Desk(
+            model: model,
+            desk: desk,
+            company: company,
+            xca: xca,
+            onPublish: publish,
+          ),
         ),
       );
     }
@@ -124,6 +144,7 @@ class CompanyPage extends WatchingWidget {
                 xca: xca,
                 desk: desk,
                 settlements: settlements,
+                onPublish: publish,
               )
           else
             _Joining(model: model, options: data.options),
@@ -160,7 +181,8 @@ class _Notices extends StatelessWidget {
           DeskRequest() => DeskTexts.newRequest(item.subject),
           DeskComplaint() => DeskTexts.newComplaint(item.subject),
           DeskConnection() => DeskTexts.newConnection(item.subject),
-          DeskJudged() => item.subject,
+          // Not announced here.
+          DeskJudged() || DeskNotice() => item.subject,
         }),
     ],
   );
@@ -174,12 +196,14 @@ class _Desk extends StatelessWidget {
     required this.desk,
     required this.company,
     required this.xca,
+    required this.onPublish,
   });
 
   final CompanyModel model;
   final DeskModel desk;
   final CompanyView company;
   final XcaLanguageModel xca;
+  final VoidCallback onPublish;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -206,6 +230,13 @@ class _Desk extends StatelessWidget {
           complaint: data,
           companyName: company.name,
           xca: xca,
+          onPublish: onPublish,
+        ),
+        DeskNotice(:final data) => NoticeView(
+          key: ValueKey(data.id),
+          desk: desk,
+          notice: data,
+          onPublish: onPublish,
         ),
         DeskConnection(:final data) => ConnectionView(
           key: ValueKey(data.id),
@@ -232,9 +263,11 @@ class _Game extends StatelessWidget {
     required this.xca,
     required this.desk,
     required this.settlements,
+    required this.onPublish,
   });
 
   final DeskModel desk;
+  final VoidCallback onPublish;
 
   final CompanyModel model;
   final CompanyView company;
@@ -272,7 +305,7 @@ class _Game extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 16,
       children: [
-        _Header(model: model, company: company),
+        _Header(model: model, company: company, onPublish: onPublish),
         if (model.codeShown) ...[
           _JoinCode(company: company),
           _LeaveCompany(model: model),
@@ -282,6 +315,8 @@ class _Game extends StatelessWidget {
           InlineMessage.notice(
             DeskTexts.roundClosedCase(
               complaint: closed.complaint,
+              // Publishing between the rounds settles it.
+              notice: closed.notice && desk.leftNotice != null,
               unsent: closed.unsent,
               gameOver: state == GameState.ended,
             ),
@@ -291,6 +326,7 @@ class _Game extends StatelessWidget {
             model: settlements,
             round: company.game.round,
             leftComplaints: desk.leftComplaints,
+            leftNotice: desk.leftNotice,
           ),
         if (state == GameState.ended && standings != null)
           FinalScreen(
@@ -335,10 +371,15 @@ class _Game extends StatelessWidget {
 /// The briefings not yet read, filling the screen; the round's time stays in
 /// sight above them (Bildschirme.md §2.3).
 class _BriefingScreen extends StatelessWidget {
-  const _BriefingScreen({required this.model, required this.company});
+  const _BriefingScreen({
+    required this.model,
+    required this.company,
+    required this.onPublish,
+  });
 
   final CompanyModel model;
   final CompanyView company;
+  final VoidCallback onPublish;
 
   @override
   Widget build(BuildContext context) => TopAlignedPage(
@@ -348,7 +389,7 @@ class _BriefingScreen extends StatelessWidget {
       spacing: 12,
       children: [
         if (model.feed.connectionLost) const ConnectionLost(),
-        _Header(model: model, company: company),
+        _Header(model: model, company: company, onPublish: onPublish),
       ],
     ),
     child: Column(
@@ -656,10 +697,15 @@ class _LeaveCompany extends StatelessWidget {
 
 /// Company name and, in a round, where the game stands.
 class _Header extends WatchingWidget {
-  const _Header({required this.model, required this.company});
+  const _Header({
+    required this.model,
+    required this.company,
+    required this.onPublish,
+  });
 
   final CompanyModel model;
   final CompanyView company;
+  final VoidCallback onPublish;
 
   @override
   Widget build(BuildContext context) {
@@ -699,6 +745,12 @@ class _Header extends WatchingWidget {
                   builder: (context) => BriefingsPage(company: model),
                 ),
               ),
+            ),
+          if (company.canPublishRevocationList)
+            AppButton.secondary(
+              label: CompanyTexts.publishList,
+              icon: Icons.upload_file,
+              onPressed: onPublish,
             ),
           if (round != null)
             Text(CompanyTexts.score(company.points, company.trust)),

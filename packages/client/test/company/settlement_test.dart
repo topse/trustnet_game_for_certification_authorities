@@ -432,6 +432,79 @@ void main() {
       expect(find.textContaining('Das war die letzte Runde.'), findsOneWidget);
     });
 
+    testApp('shows an urgent notice with its list, the number marked', (
+      app,
+    ) async {
+      await joined(app);
+      app.server.settlements = [
+        roundSettlement(
+          1,
+          cases: [
+            settledCase(
+              'n',
+              desk: Desk.counter,
+              notice: true,
+              right: false,
+              verdict: Verdict.revoked,
+              why: CaseResolution(
+                rightVerdict: 'sperren',
+                explanation: const ['Die Sperrliste kam spät.'],
+                certificate: certificate('shop.x.trustnet.game', isCa: false),
+                revocationList: revocationList(['1B:22', '4A:01']),
+              ),
+            ),
+          ],
+        ),
+      ];
+
+      await app.serverChanges(
+        () => app.server.game = status(GameState.settlement),
+      );
+
+      expect(find.text('Schalter · Eilmeldung'), findsOneWidget);
+      expect(find.text('GESPERRT'), findsOneWidget);
+      expect(
+        find.ancestor(of: find.text('4A:01'), matching: find.byType(Highlight)),
+        findsOneWidget,
+      );
+      expect(
+        find.ancestor(of: find.text('1B:22'), matching: find.byType(Highlight)),
+        findsNothing,
+      );
+    });
+
+    testApp('fits a marked serial number into 480 pixels', (app) async {
+      await joined(app, size: const Size(480, 768), textScale: 2);
+      app.server.settlements = [
+        roundSettlement(
+          1,
+          cases: [
+            settledCase(
+              'n',
+              desk: Desk.counter,
+              notice: true,
+              right: false,
+              verdict: Verdict.expired,
+              why: CaseResolution(
+                rightVerdict: 'sperren',
+                explanation: const ['Die Sperrliste fehlt.'],
+                certificate: certificate('shop.x.trustnet.game', isCa: false),
+                revocationList: revocationList(['4A:01']),
+              ),
+            ),
+          ],
+        ),
+      ];
+
+      await app.serverChanges(
+        () => app.server.game = status(GameState.settlement),
+      );
+
+      expect(find.text('NOCH OFFEN'), findsOneWidget);
+      await app.tester.ensureVisible(find.byType(Highlight));
+      await app.tester.pumpAndSettle();
+    });
+
     testApp('opens a right verdict on request', (app) async {
       await joined(app);
       await settled(app);

@@ -17,6 +17,7 @@ enum CertificatePurpose { tlsServer, tlsClient }
 class DeskView with DeskViewMappable {
   const DeskView({
     required this.counter,
+    required this.notice,
     required this.complaints,
     required this.gate,
     required this.refusalReasons,
@@ -26,6 +27,10 @@ class DeskView with DeskViewMappable {
 
   /// The places of the counter; their number and order stay the same.
   final List<CounterSlot> counter;
+
+  /// The urgent notice of this round, open or done, or one still open from a
+  /// round before.
+  final UrgentNotice? notice;
 
   /// The open complaints, the oldest first. They outlast the round.
   final List<ComplaintCase> complaints;
@@ -170,6 +175,40 @@ class ClosedCase with ClosedCaseMappable {
   final CaseOutcome outcome;
 }
 
+/// A customer's key has been stolen (Spielregeln §8.2). There is no verdict on
+/// it: it is done as soon as the company's published list has the serial number.
+@MappableClass(includeCustomMappers: [DurationMapper()])
+class UrgentNotice with UrgentNoticeMappable {
+  const UrgentNotice({
+    required this.id,
+    required this.customerName,
+    required this.hostName,
+    required this.certificate,
+    required this.sinceReceived,
+    required this.revokedAfter,
+    required this.revoked,
+  });
+
+  /// Random; nothing can be read from it.
+  final String id;
+
+  final String customerName;
+  final String hostName;
+
+  /// The one to revoke.
+  final CertificateDetails certificate;
+
+  /// How much of the rounds' time had passed when the server answered.
+  final Duration sinceReceived;
+
+  /// How long the company took; null while the notice is open.
+  final Duration? revokedAfter;
+
+  /// Whether the number is on the published list now. A later list may lack it
+  /// again although [revokedAfter] stays.
+  final bool revoked;
+}
+
 /// Why a request is refused at the counter (Spielregeln §5.3).
 @MappableEnum()
 enum RefusalReason { rights, notOwner, letterMismatch, namespace }
@@ -197,6 +236,8 @@ class ComplaintCase with ComplaintCaseMappable {
     required this.defects,
     required this.chain,
     required this.retryDefects,
+    required this.revoked,
+    required this.replaced,
   });
 
   /// Random; nothing can be read from it.
@@ -218,8 +259,17 @@ class ComplaintCase with ComplaintCaseMappable {
   final ChainPicture chain;
 
   /// What is wrong with the replacement handed in last; empty if there was
-  /// none yet. A flawless one closes the complaint.
+  /// none yet.
   final List<String> retryDefects;
+
+  /// Whether the company's published list has the serial number of
+  /// [certificate]; null if that isn't asked for: before round 4, and if
+  /// another CA than the company's present one has signed it.
+  final bool? revoked;
+
+  /// Whether a flawless replacement has been handed in. The complaint is closed
+  /// unless [revoked] is still false.
+  final bool replaced;
 }
 
 /// One place at the gate. Without [connection] the next one is on its way.

@@ -13,6 +13,8 @@ import 'connection_names.dart';
 import 'counter.dart';
 import 'game_config.dart';
 import 'gate.dart';
+import 'neighbour_lists.dart';
+import 'notices.dart';
 import 'places.dart';
 
 /// Chooses and builds the connection requests of the gates of one game
@@ -24,6 +26,8 @@ class ConnectionSupply {
     required this.authorities,
     required this.config,
     required this.names,
+    required this.neighbourLists,
+    required this.notices,
   }) : _attacks = AttackConnections(
          clock: clock,
          random: random,
@@ -36,6 +40,8 @@ class ConnectionSupply {
   final Authorities authorities;
   final GameConfig config;
   final ConnectionNames names;
+  final NeighbourLists neighbourLists;
+  final Notices notices;
   final AttackConnections _attacks;
 
   /// Every uploaded certificate with its company, the oldest first.
@@ -57,13 +63,41 @@ class ConnectionSupply {
     round: round,
     difficulty: difficulty,
     student: () => _presentable(company),
-    build: (source, keys, {required briefing}) => _case(
-      source,
-      _present(company, source, keys, config.shares.of(difficulty)),
-      round: round,
-      deadline: briefing ? null : now + config.connectionDeadline,
-    ),
+    stolen: () => switch (notices.toPresentTo(company, now: now)) {
+      null => null,
+      final notice => StolenSource(notice),
+    },
+    build: (source, keys, {required briefing}) {
+      final built = _present(
+        company,
+        source,
+        keys,
+        config.shares.of(difficulty),
+      );
+      _publishListFor(source, built);
+      return _case(
+        source,
+        built,
+        round: round,
+        deadline: briefing ? null : now + config.connectionDeadline,
+      );
+    },
   );
+
+  /// See [NeighbourLists.publish].
+  void _publishListFor(GateSource source, BuiltConnection built) {
+    for (final neighbour in names.neighbours()) {
+      if (neighbour.namespace != built.issuer.namespace) continue;
+      neighbourLists.publish(
+        neighbour.slug,
+        revoking: switch (source) {
+          AttackSource(attack: GateAttack.revoked) =>
+            built.presentation.certificate,
+          _ => null,
+        },
+      );
+    }
+  }
 
   /// The [attack] as the projection explains it. It is built for a customer of
   /// a neighbour, as those of the round may name a pupils' company.
@@ -129,6 +163,7 @@ class ConnectionSupply {
     switch (source) {
       case StudentSource(:final issuer, :final certificate):
         certificate.presentedTo.add(company.slug);
+        if (source is StolenSource) source.notice.presentations++;
         final named = (name: issuer.name, namespace: issuer.namespace);
         return (
           target: certificate.answered.request.hostName,

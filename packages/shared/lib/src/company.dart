@@ -1,6 +1,7 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
 import 'desk.dart';
+import 'directory.dart';
 import 'game_status.dart';
 import 'onboarding.dart';
 import 'settlement.dart';
@@ -53,6 +54,8 @@ class CompanyView with CompanyViewMappable {
     required this.trust,
     required this.briefings,
     required this.unreadBriefings,
+    required this.canPublishRevocationList,
+    this.revocationList,
     this.desk,
     this.standings,
   });
@@ -78,6 +81,12 @@ class CompanyView with CompanyViewMappable {
   /// The rounds whose briefing the company has yet to confirm. Until then it
   /// has no [desk].
   final List<int> unreadBriefings;
+
+  /// From round 4 on, also between the rounds, for an operational company.
+  final bool canPublishRevocationList;
+
+  /// The company's own; null if it has published none.
+  final PublishedRevocationList? revocationList;
 
   /// Only during a round, and only for an operational company.
   final DeskView? desk;

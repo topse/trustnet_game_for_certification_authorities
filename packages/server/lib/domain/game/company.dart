@@ -4,6 +4,7 @@ import '../pki/pki.dart';
 import 'counter.dart';
 import 'gate.dart';
 import 'namespace.dart';
+import 'revocation_list.dart';
 
 /// A CA certificate the Root has signed and the company still has to import.
 typedef PendingCa = ({Certificate certificate, bool nameChanged});
@@ -53,8 +54,22 @@ class Company {
   /// The Root has signed; an earlier signature that was not imported is void.
   void receiveCa(PendingCa ca) => _pendingCa = ca;
 
-  /// The company has imported the certificate signed last.
+  /// Whether its present CA has signed the [certificate]. What the CA before
+  /// has signed is worthless, and no list of the company can revoke it.
+  bool hasSigned(Certificate certificate) =>
+      verifySignature(certificate, caCertificate!.publicKey);
+
+  /// The one published last with the present CA.
+  PublishedList? revocationList;
+
+  /// Whether that one has the serial number of the [certificate].
+  bool hasRevoked(Certificate certificate) =>
+      revocationList?.contains(certificate) ?? false;
+
+  /// The company has imported the certificate signed last. The revocation list
+  /// belongs to the CA before.
   void completeOnboarding() {
+    revocationList = null;
     _caCertificate = _pendingCa!.certificate;
     _pendingCa = null;
     _operational = true;

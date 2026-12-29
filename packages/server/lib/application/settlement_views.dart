@@ -13,20 +13,30 @@ import '../domain/scoring/scorebook.dart';
 import '../domain/scoring/scoring_event.dart';
 import 'case_resolution.dart';
 import 'desk_view.dart';
+import 'notice_resolution.dart';
 import 'request_resolution.dart';
 
 /// All rounds the [company] has behind it, the running one not among them.
 SettlementsView settlementsView(Scorebook scores, Company company) =>
     SettlementsView(
       rounds: [
-        for (final round in scores.settled)
+        for (final (index, round) in scores.settled.indexed)
           // A company that got its first CA later has no part in it.
           for (final standing in round.ranking)
-            if (standing.company == company) _roundSettlement(round, standing),
+            if (standing.company == company)
+              _roundSettlement(
+                round,
+                standing,
+                upToRound: scores.settled.take(index + 1),
+              ),
       ],
     );
 
-RoundSettlement _roundSettlement(PlayedRound round, Standing standing) {
+RoundSettlement _roundSettlement(
+  PlayedRound round,
+  Standing standing, {
+  required Iterable<PlayedRound> upToRound,
+}) {
   final company = standing.company;
   final events = round.eventsOf(company).toList();
   return RoundSettlement(
@@ -38,12 +48,16 @@ RoundSettlement _roundSettlement(PlayedRound round, Standing standing) {
     companyCount: round.ranking.length,
     trustBefore: rounded(round.trustBefore),
     trustAfter: rounded(round.trustAfter),
-    cases: _settledCases(company, events),
+    cases: _settledCases(company, events, upToRound),
     ownCertificates: _ownCertificates(round, company),
   );
 }
 
-List<SettledCase> _settledCases(Company company, List<ScoringEvent> events) {
+List<SettledCase> _settledCases(
+  Company company,
+  List<ScoringEvent> events,
+  Iterable<PlayedRound> upToRound,
+) {
   // The deduction for a faulty certificate belongs to its case, if that was in
   // the same round.
   final issuedFaulty = {
@@ -57,7 +71,12 @@ List<SettledCase> _settledCases(Company company, List<ScoringEvent> events) {
   };
   return [
     for (final event in events)
-      if (event is! FaultDue || !due.containsKey(event.certificate))
+      if (event is NoticeSettled)
+        settledNotice(event, ofRound: events, upToRound: upToRound)
+      else if (event is StolenCertificateUsed)
+        // It stands in the line of its notice.
+        ...const <SettledCase>[]
+      else if (event is! FaultDue || !due.containsKey(event.certificate))
         _settledCase(
           company,
           event,
@@ -123,7 +142,10 @@ SettledCase _settledCase(Company company, ScoringEvent event, FaultDue? due) {
       subject: judged.connection.target,
       verdict: verdictOn(judged.decision),
       reason: judged.reason,
-      resolution: connectionResolution(judged.assessment),
+      resolution: connectionResolution(
+        judged.assessment,
+        decision: judged.decision,
+      ),
     ),
     ConnectionExpired(:final assessment) => (
       id: assessment.connection.id,
@@ -132,6 +154,8 @@ SettledCase _settledCase(Company company, ScoringEvent event, FaultDue? due) {
       reason: null,
       resolution: connectionResolution(assessment, expired: true),
     ),
+    NoticeSettled() ||
+    StolenCertificateUsed() => throw ArgumentError.value(event, 'event'),
   };
   return SettledCase(
     id: id,
@@ -214,6 +238,9 @@ ProjectedSettlement? projectedSettlement(Game game) {
             resolution: switch (featured) {
               GateAttack() => connectionResolution(
                 game.exampleConnection(featured),
+              ),
+              TheftAttack() => stolenExampleResolution(
+                game.exampleConnection(GateAttack.revoked),
               ),
               CounterAttack() => attackRequestResolution(
                 game.exampleRequest(featured),

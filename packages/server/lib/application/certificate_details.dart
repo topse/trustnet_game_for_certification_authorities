@@ -1,6 +1,9 @@
+import 'dart:math';
+
 import 'package:trustnet_shared/trustnet_shared.dart' as shared;
 
 import '../domain/game/hex.dart';
+import '../domain/game/revocation_list.dart';
 import '../domain/pki/pki.dart';
 
 /// The fields of a certificate in the form the client shows them.
@@ -57,6 +60,30 @@ List<String>? _extendedKeyUsages(CertificateExtensions extensions) =>
         ...extensions.otherExtendedKeyUsages,
       ],
     };
+
+/// Null if there is no [list].
+shared.PublishedRevocationList? revocationListView(PublishedList? list) =>
+    list == null
+    ? null
+    : shared.PublishedRevocationList(
+        publishedAt: list.at,
+        serialNumbers: [
+          for (final serial in list.crl.revoked.keys.toList()..sort())
+            hexWithColons(_bytesOf(serial)),
+        ],
+      );
+
+/// As [_serialBytes] has them for the same number.
+List<int> _bytesOf(BigInt serial) {
+  final length = serial.isNegative
+      ? serial.bitLength ~/ 8 + 1
+      : max(1, (serial.bitLength + 7) ~/ 8);
+  final bits = serial.toUnsigned(8 * length);
+  return [
+    for (var i = length - 1; i >= 0; i--)
+      (bits >> (8 * i)).toUnsigned(8).toInt(),
+  ];
+}
 
 /// Without the zero DER puts before a positive number whose first bit is set.
 /// A negative number, which some programs write, is shown as it stands.

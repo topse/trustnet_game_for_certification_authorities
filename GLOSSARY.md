@@ -45,16 +45,16 @@
 | **Pforte** | Arbeitsplatz für Verbindungsanfragen; hier wird im Browser geprüft | `Desk.gate` |
 | **Platz** | Stelle für einen offenen Vorgang mit Frist; jeder Arbeitsplatz hat zwei | `slot` |
 | **Vorgang** | Oberbegriff für alles, was eine Firma bearbeitet | `Case` |
-| **Antrag** | Vorgang am Schalter: Anschreiben, Kundenakte und CSR | `CaseKind.request` |
+| **Antrag** | Vorgang am Schalter: Anschreiben, Kundenakte und CSR | `RequestCase` |
 | **Anschreiben** | der Text, in dem der Kunde sagt, was er will | `coverLetter` |
 | **Kundenakte** | Kundennummer, Name und registrierte Namen eines Kunden | `customerFile` |
 | **CSR** | die Antragsdatei (Certificate Signing Request) | `csr` |
 | **Zweck** | wofür ein Zertifikat beantragt wird: TLS-Server oder TLS-Client | `Purpose` |
-| **Verbindungsanfrage** | Vorgang an der Pforte: ein Ziel und die vorgelegte Kette | `CaseKind.connection` |
+| **Verbindungsanfrage** | Vorgang an der Pforte: ein Ziel und die vorgelegte Kette | `ConnectionCase` |
 | **Ziel** | der Hostname, mit dem sich der Kunde verbinden will | `targetHost` |
 | **Vorgelegte Kette** | das Zertifikat der Gegenseite und alles, was sie mitschickt | `presentedChain` |
-| **Reklamation** | Vorgang am Schalter: Ein eigenes Zertifikat wurde zu Recht abgewiesen und muss neu ausgestellt werden | `CaseKind.complaint` |
-| **Eilmeldung** | Vorgang am Schalter: Ein Kunde meldet einen gestohlenen Schlüssel | `CaseKind.alert` |
+| **Reklamation** | Vorgang am Schalter: Ein eigenes Zertifikat wurde zu Recht abgewiesen und muss neu ausgestellt werden | `ComplaintCase` |
+| **Eilmeldung** | Vorgang am Schalter: Ein Kunde meldet einen gestohlenen Schlüssel | `UrgentNotice` |
 | **Frist** | Zeit, nach der ein Vorgang abläuft | `deadline` |
 | **Spielzeit** | Zeit, die nur weiterläuft, solange das Spiel nicht pausiert; daran hängen Rundenende, Fristen und Wartezeiten | `PlayClock` |
 | **Dienstanweisung** | die Regel, die eine Runde neu einführt, als Text zu Rundenbeginn | `Briefing` |
