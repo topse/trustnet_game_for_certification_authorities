@@ -548,6 +548,7 @@ class CounterSlotMapper extends ClassMapperBase<CounterSlot> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = CounterSlotMapper._());
       RequestCaseMapper.ensureInitialized();
+      JudgedBriefingMapper.ensureInitialized();
       ClosedCaseMapper.ensureInitialized();
     }
     return _instance!;
@@ -562,6 +563,12 @@ class CounterSlotMapper extends ClassMapperBase<CounterSlot> {
     _$request,
     opt: true,
   );
+  static JudgedBriefing? _$briefing(CounterSlot v) => v.briefing;
+  static const Field<CounterSlot, JudgedBriefing> _f$briefing = Field(
+    'briefing',
+    _$briefing,
+    opt: true,
+  );
   static ClosedCase? _$lastClosed(CounterSlot v) => v.lastClosed;
   static const Field<CounterSlot, ClosedCase> _f$lastClosed = Field(
     'lastClosed',
@@ -572,12 +579,14 @@ class CounterSlotMapper extends ClassMapperBase<CounterSlot> {
   @override
   final MappableFields<CounterSlot> fields = const {
     #request: _f$request,
+    #briefing: _f$briefing,
     #lastClosed: _f$lastClosed,
   };
 
   static CounterSlot _instantiate(DecodingData data) {
     return CounterSlot(
       request: data.dec(_f$request),
+      briefing: data.dec(_f$briefing),
       lastClosed: data.dec(_f$lastClosed),
     );
   }
@@ -643,8 +652,13 @@ extension CounterSlotValueCopy<$R, $Out>
 abstract class CounterSlotCopyWith<$R, $In extends CounterSlot, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   RequestCaseCopyWith<$R, RequestCase, RequestCase>? get request;
+  JudgedBriefingCopyWith<$R, JudgedBriefing, JudgedBriefing>? get briefing;
   ClosedCaseCopyWith<$R, ClosedCase, ClosedCase>? get lastClosed;
-  $R call({RequestCase? request, ClosedCase? lastClosed});
+  $R call({
+    RequestCase? request,
+    JudgedBriefing? briefing,
+    ClosedCase? lastClosed,
+  });
   CounterSlotCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
 
@@ -660,18 +674,27 @@ class _CounterSlotCopyWithImpl<$R, $Out>
   RequestCaseCopyWith<$R, RequestCase, RequestCase>? get request =>
       $value.request?.copyWith.$chain((v) => call(request: v));
   @override
+  JudgedBriefingCopyWith<$R, JudgedBriefing, JudgedBriefing>? get briefing =>
+      $value.briefing?.copyWith.$chain((v) => call(briefing: v));
+  @override
   ClosedCaseCopyWith<$R, ClosedCase, ClosedCase>? get lastClosed =>
       $value.lastClosed?.copyWith.$chain((v) => call(lastClosed: v));
   @override
-  $R call({Object? request = $none, Object? lastClosed = $none}) => $apply(
+  $R call({
+    Object? request = $none,
+    Object? briefing = $none,
+    Object? lastClosed = $none,
+  }) => $apply(
     FieldCopyWithData({
       if (request != $none) #request: request,
+      if (briefing != $none) #briefing: briefing,
       if (lastClosed != $none) #lastClosed: lastClosed,
     }),
   );
   @override
   CounterSlot $make(CopyWithData data) => CounterSlot(
     request: data.get(#request, or: $value.request),
+    briefing: data.get(#briefing, or: $value.briefing),
     lastClosed: data.get(#lastClosed, or: $value.lastClosed),
   );
 
@@ -704,7 +727,12 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
     'request',
     _$request,
   );
-  static Duration _$remaining(RequestCase v) => v.remaining;
+  static bool _$briefing(RequestCase v) => v.briefing;
+  static const Field<RequestCase, bool> _f$briefing = Field(
+    'briefing',
+    _$briefing,
+  );
+  static Duration? _$remaining(RequestCase v) => v.remaining;
   static const Field<RequestCase, Duration> _f$remaining = Field(
     'remaining',
     _$remaining,
@@ -714,6 +742,7 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
   final MappableFields<RequestCase> fields = const {
     #id: _f$id,
     #request: _f$request,
+    #briefing: _f$briefing,
     #remaining: _f$remaining,
   };
 
@@ -721,6 +750,7 @@ class RequestCaseMapper extends ClassMapperBase<RequestCase> {
     return RequestCase(
       id: data.dec(_f$id),
       request: data.dec(_f$request),
+      briefing: data.dec(_f$briefing),
       remaining: data.dec(_f$remaining),
     );
   }
@@ -786,7 +816,12 @@ extension RequestCaseValueCopy<$R, $Out>
 abstract class RequestCaseCopyWith<$R, $In extends RequestCase, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   CustomerRequestCopyWith<$R, CustomerRequest, CustomerRequest> get request;
-  $R call({String? id, CustomerRequest? request, Duration? remaining});
+  $R call({
+    String? id,
+    CustomerRequest? request,
+    bool? briefing,
+    Duration? remaining,
+  });
   RequestCaseCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
 
@@ -802,18 +837,24 @@ class _RequestCaseCopyWithImpl<$R, $Out>
   CustomerRequestCopyWith<$R, CustomerRequest, CustomerRequest> get request =>
       $value.request.copyWith.$chain((v) => call(request: v));
   @override
-  $R call({String? id, CustomerRequest? request, Duration? remaining}) =>
-      $apply(
-        FieldCopyWithData({
-          if (id != null) #id: id,
-          if (request != null) #request: request,
-          if (remaining != null) #remaining: remaining,
-        }),
-      );
+  $R call({
+    String? id,
+    CustomerRequest? request,
+    bool? briefing,
+    Object? remaining = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (id != null) #id: id,
+      if (request != null) #request: request,
+      if (briefing != null) #briefing: briefing,
+      if (remaining != $none) #remaining: remaining,
+    }),
+  );
   @override
   RequestCase $make(CopyWithData data) => RequestCase(
     id: data.get(#id, or: $value.id),
     request: data.get(#request, or: $value.request),
+    briefing: data.get(#briefing, or: $value.briefing),
     remaining: data.get(#remaining, or: $value.remaining),
   );
 
@@ -1291,6 +1332,7 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
       MapperContainer.globals.use(_instance = ComplaintCaseMapper._());
       CustomerRequestMapper.ensureInitialized();
       CertificateDetailsMapper.ensureInitialized();
+      ChainPictureMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -1320,6 +1362,11 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
     'defects',
     _$defects,
   );
+  static ChainPicture _$chain(ComplaintCase v) => v.chain;
+  static const Field<ComplaintCase, ChainPicture> _f$chain = Field(
+    'chain',
+    _$chain,
+  );
   static List<String> _$retryDefects(ComplaintCase v) => v.retryDefects;
   static const Field<ComplaintCase, List<String>> _f$retryDefects = Field(
     'retryDefects',
@@ -1333,6 +1380,7 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
     #request: _f$request,
     #certificate: _f$certificate,
     #defects: _f$defects,
+    #chain: _f$chain,
     #retryDefects: _f$retryDefects,
   };
 
@@ -1343,6 +1391,7 @@ class ComplaintCaseMapper extends ClassMapperBase<ComplaintCase> {
       request: data.dec(_f$request),
       certificate: data.dec(_f$certificate),
       defects: data.dec(_f$defects),
+      chain: data.dec(_f$chain),
       retryDefects: data.dec(_f$retryDefects),
     );
   }
@@ -1413,6 +1462,7 @@ abstract class ComplaintCaseCopyWith<$R, $In extends ComplaintCase, $Out>
   CertificateDetailsCopyWith<$R, CertificateDetails, CertificateDetails>
   get certificate;
   ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>> get defects;
+  ChainPictureCopyWith<$R, ChainPicture, ChainPicture> get chain;
   ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>> get retryDefects;
   $R call({
     String? id,
@@ -1420,6 +1470,7 @@ abstract class ComplaintCaseCopyWith<$R, $In extends ComplaintCase, $Out>
     CustomerRequest? request,
     CertificateDetails? certificate,
     List<String>? defects,
+    ChainPicture? chain,
     List<String>? retryDefects,
   });
   ComplaintCaseCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
@@ -1448,6 +1499,9 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
         (v) => call(defects: v),
       );
   @override
+  ChainPictureCopyWith<$R, ChainPicture, ChainPicture> get chain =>
+      $value.chain.copyWith.$chain((v) => call(chain: v));
+  @override
   ListCopyWith<$R, String, ObjectCopyWith<$R, String, String>>
   get retryDefects => ListCopyWith(
     $value.retryDefects,
@@ -1461,6 +1515,7 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
     CustomerRequest? request,
     CertificateDetails? certificate,
     List<String>? defects,
+    ChainPicture? chain,
     List<String>? retryDefects,
   }) => $apply(
     FieldCopyWithData({
@@ -1469,6 +1524,7 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
       if (request != null) #request: request,
       if (certificate != null) #certificate: certificate,
       if (defects != null) #defects: defects,
+      if (chain != null) #chain: chain,
       if (retryDefects != null) #retryDefects: retryDefects,
     }),
   );
@@ -1479,6 +1535,7 @@ class _ComplaintCaseCopyWithImpl<$R, $Out>
     request: data.get(#request, or: $value.request),
     certificate: data.get(#certificate, or: $value.certificate),
     defects: data.get(#defects, or: $value.defects),
+    chain: data.get(#chain, or: $value.chain),
     retryDefects: data.get(#retryDefects, or: $value.retryDefects),
   );
 
@@ -1496,6 +1553,7 @@ class GateSlotMapper extends ClassMapperBase<GateSlot> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = GateSlotMapper._());
       ConnectionCaseMapper.ensureInitialized();
+      JudgedBriefingMapper.ensureInitialized();
       ClosedConnectionMapper.ensureInitialized();
     }
     return _instance!;
@@ -1510,6 +1568,12 @@ class GateSlotMapper extends ClassMapperBase<GateSlot> {
     _$connection,
     opt: true,
   );
+  static JudgedBriefing? _$briefing(GateSlot v) => v.briefing;
+  static const Field<GateSlot, JudgedBriefing> _f$briefing = Field(
+    'briefing',
+    _$briefing,
+    opt: true,
+  );
   static ClosedConnection? _$lastClosed(GateSlot v) => v.lastClosed;
   static const Field<GateSlot, ClosedConnection> _f$lastClosed = Field(
     'lastClosed',
@@ -1520,12 +1584,14 @@ class GateSlotMapper extends ClassMapperBase<GateSlot> {
   @override
   final MappableFields<GateSlot> fields = const {
     #connection: _f$connection,
+    #briefing: _f$briefing,
     #lastClosed: _f$lastClosed,
   };
 
   static GateSlot _instantiate(DecodingData data) {
     return GateSlot(
       connection: data.dec(_f$connection),
+      briefing: data.dec(_f$briefing),
       lastClosed: data.dec(_f$lastClosed),
     );
   }
@@ -1588,9 +1654,14 @@ extension GateSlotValueCopy<$R, $Out> on ObjectCopyWith<$R, GateSlot, $Out> {
 abstract class GateSlotCopyWith<$R, $In extends GateSlot, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   ConnectionCaseCopyWith<$R, ConnectionCase, ConnectionCase>? get connection;
+  JudgedBriefingCopyWith<$R, JudgedBriefing, JudgedBriefing>? get briefing;
   ClosedConnectionCopyWith<$R, ClosedConnection, ClosedConnection>?
   get lastClosed;
-  $R call({ConnectionCase? connection, ClosedConnection? lastClosed});
+  $R call({
+    ConnectionCase? connection,
+    JudgedBriefing? briefing,
+    ClosedConnection? lastClosed,
+  });
   GateSlotCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
 
@@ -1606,19 +1677,28 @@ class _GateSlotCopyWithImpl<$R, $Out>
   ConnectionCaseCopyWith<$R, ConnectionCase, ConnectionCase>? get connection =>
       $value.connection?.copyWith.$chain((v) => call(connection: v));
   @override
+  JudgedBriefingCopyWith<$R, JudgedBriefing, JudgedBriefing>? get briefing =>
+      $value.briefing?.copyWith.$chain((v) => call(briefing: v));
+  @override
   ClosedConnectionCopyWith<$R, ClosedConnection, ClosedConnection>?
   get lastClosed =>
       $value.lastClosed?.copyWith.$chain((v) => call(lastClosed: v));
   @override
-  $R call({Object? connection = $none, Object? lastClosed = $none}) => $apply(
+  $R call({
+    Object? connection = $none,
+    Object? briefing = $none,
+    Object? lastClosed = $none,
+  }) => $apply(
     FieldCopyWithData({
       if (connection != $none) #connection: connection,
+      if (briefing != $none) #briefing: briefing,
       if (lastClosed != $none) #lastClosed: lastClosed,
     }),
   );
   @override
   GateSlot $make(CopyWithData data) => GateSlot(
     connection: data.get(#connection, or: $value.connection),
+    briefing: data.get(#briefing, or: $value.briefing),
     lastClosed: data.get(#lastClosed, or: $value.lastClosed),
   );
 
@@ -1662,7 +1742,12 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
     'checks',
     _$checks,
   );
-  static Duration _$remaining(ConnectionCase v) => v.remaining;
+  static bool _$briefing(ConnectionCase v) => v.briefing;
+  static const Field<ConnectionCase, bool> _f$briefing = Field(
+    'briefing',
+    _$briefing,
+  );
+  static Duration? _$remaining(ConnectionCase v) => v.remaining;
   static const Field<ConnectionCase, Duration> _f$remaining = Field(
     'remaining',
     _$remaining,
@@ -1674,6 +1759,7 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
     #target: _f$target,
     #chain: _f$chain,
     #checks: _f$checks,
+    #briefing: _f$briefing,
     #remaining: _f$remaining,
   };
 
@@ -1683,6 +1769,7 @@ class ConnectionCaseMapper extends ClassMapperBase<ConnectionCase> {
       target: data.dec(_f$target),
       chain: data.dec(_f$chain),
       checks: data.dec(_f$checks),
+      briefing: data.dec(_f$briefing),
       remaining: data.dec(_f$remaining),
     );
   }
@@ -1766,6 +1853,7 @@ abstract class ConnectionCaseCopyWith<$R, $In extends ConnectionCase, $Out>
     String? target,
     List<CertificateDetails>? chain,
     List<SignatureCheck>? checks,
+    bool? briefing,
     Duration? remaining,
   });
   ConnectionCaseCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
@@ -1809,14 +1897,16 @@ class _ConnectionCaseCopyWithImpl<$R, $Out>
     String? target,
     List<CertificateDetails>? chain,
     List<SignatureCheck>? checks,
-    Duration? remaining,
+    bool? briefing,
+    Object? remaining = $none,
   }) => $apply(
     FieldCopyWithData({
       if (id != null) #id: id,
       if (target != null) #target: target,
       if (chain != null) #chain: chain,
       if (checks != null) #checks: checks,
-      if (remaining != null) #remaining: remaining,
+      if (briefing != null) #briefing: briefing,
+      if (remaining != $none) #remaining: remaining,
     }),
   );
   @override
@@ -1825,6 +1915,7 @@ class _ConnectionCaseCopyWithImpl<$R, $Out>
     target: data.get(#target, or: $value.target),
     chain: data.get(#chain, or: $value.chain),
     checks: data.get(#checks, or: $value.checks),
+    briefing: data.get(#briefing, or: $value.briefing),
     remaining: data.get(#remaining, or: $value.remaining),
   );
 

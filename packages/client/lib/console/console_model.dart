@@ -98,12 +98,34 @@ class ConsoleModel extends ChangeNotifier {
 
   Future<void> act(GameAction action) async {
     if (stepsDisabled) return;
-    await _request((token) async {
-      final view = await _api.act(_signedIn(token), action);
-      if (!_disposed) _pause = Timer(_stepPause, notifyListeners);
-      return view;
-    }, onFailure: (failure) => _failure = failure);
+    final showsNext = action == GameAction.showNextStep;
+    // So that a second console does not make the projection skip a step.
+    final shownStep = showsNext ? feed.data?.view?.settlement?.step : null;
+    await _request(
+      (token) async {
+        final view = await _api.act(
+          _signedIn(token),
+          action,
+          shownStep: shownStep,
+        );
+        if (!_disposed) _pause = Timer(_stepPause, notifyListeners);
+        return view;
+      },
+      onFailure: (failure) {
+        // Someone else has moved on; the fresh view says where to.
+        final overtaken =
+            showsNext &&
+            failure is RefusedException &&
+            failure.code == ApiErrorCode.actionNotPossible;
+        if (!overtaken) _failure = failure;
+      },
+    );
   }
+
+  Future<void> selectAttack(String id) => _request(
+    (token) => _api.selectAttack(_signedIn(token), id),
+    onFailure: (failure) => _failure = failure,
+  );
 
   Future<void> selectAddress(String address) => _request(
     (token) => _api.selectAddress(_signedIn(token), address),

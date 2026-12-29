@@ -8,9 +8,7 @@ import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/application/game_service.dart';
-import 'package:trustnet_server/domain/game/authorities.dart';
-import 'package:trustnet_server/domain/game/game_config.dart';
-import 'package:trustnet_server/domain/game/key_source.dart';
+import 'package:trustnet_server/domain/game/game.dart' hide ConnectionCase;
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
 
@@ -163,6 +161,89 @@ class TestServer {
     token: token,
   );
 
+  Future<Response> judge(
+    String token,
+    String caseId,
+    Decision decision, [
+    RejectionReason? reason,
+  ]) => send(
+    'POST',
+    ApiPaths.gateVerdict,
+    body: GateVerdictRequest(
+      caseId: caseId,
+      decision: decision,
+      reason: reason,
+    ).toJson(),
+    token: token,
+  );
+
+  /// Confirms the briefings up to that of the [round], by default all of them.
+  Future<CompanyView> confirmBriefings(String token, {int? round}) async =>
+      CompanyViewMapper.fromJson(
+        await post(ApiPaths.confirmBriefings, {
+          'round': round ?? (await company(token)).briefings.last.round,
+        }, token: token),
+      );
+
+  Future<CompanyView> closeBriefing(String token, String caseId) async =>
+      CompanyViewMapper.fromJson(
+        await post(ApiPaths.closeBriefing, {'caseId': caseId}, token: token),
+      );
+
+  /// Founds an operational company; its CA has the key [caKey].
+  Future<String> onboarded(String name, {String caKey = 'ca'}) async {
+    final token = (await found(name)).token;
+    final signed = await submitted(
+      token,
+      buildCsr(
+        subject: DistinguishedName.of(commonName: '$name CA'),
+        key: fixtureKey(caKey),
+      ).encoded,
+    );
+    await confirm(token, signed.onboarding.issued!.certificate.fingerprint);
+    return token;
+  }
+
+  /// Confirms the briefings of the running round and gets its briefing cases
+  /// out of the way, both judged rightly. Both desks then hold cases that
+  /// count. The certificate issued here goes into circulation.
+  Future<void> passBriefing(
+    String token, {
+    String company = 'NordCert',
+    String caKey = 'ca',
+  }) async {
+    final desk = (await confirmBriefings(token)).desk!;
+    if (desk.counter.first.request case RequestCase(
+      briefing: true,
+      :final id,
+      :final request,
+    )) {
+      final certificate = signRequest(
+        request.csrPem,
+        now: now,
+        company: company,
+        signingKey: fixtureKey(caKey),
+      );
+      await _ok(await issue(token, id, certificate.encoded));
+      await closeBriefing(token, id);
+    }
+    if (desk.gate.first.connection case ConnectionCase(
+      briefing: true,
+      :final id,
+    )) {
+      await _ok(await judge(token, id, Decision.reject, RejectionReason.chain));
+      await closeBriefing(token, id);
+    }
+  }
+
+  Future<SettlementsView> settlements(String token) async =>
+      SettlementsViewMapper.fromJson(
+        await get(ApiPaths.settlements, token: token),
+      );
+
+  Future<ConsoleView> console(String token) async =>
+      ConsoleViewMapper.fromJson(await get(ApiPaths.console, token: token));
+
   Future<DirectoryView> directory(String token) async =>
       DirectoryViewMapper.fromJson(await get(ApiPaths.directory, token: token));
 
@@ -179,18 +260,76 @@ class TestServer {
     await post(ApiPaths.consoleLogin, {'password': password}),
   );
 
-  Future<ConsoleView> act(String token, GameAction action) async =>
-      ConsoleViewMapper.fromJson(
-        await post(ApiPaths.consoleAction, {
-          'action': action.name,
-        }, token: token),
-      );
+  Future<ConsoleView> act(
+    String token,
+    GameAction action, {
+    SettlementStep? shownStep,
+  }) async => ConsoleViewMapper.fromJson(
+    await _ok(
+      await send(
+        'POST',
+        ApiPaths.consoleAction,
+        body: GameActionRequest(action, shownStep: shownStep).toJson(),
+        token: token,
+      ),
+    ),
+  );
+
+  Future<ConsoleView> showNextStep(String token) async => act(
+    token,
+    GameAction.showNextStep,
+    shownStep: (await console(token)).settlement!.step,
+  );
 
   Future<String> _ok(Response response) async {
     final body = await response.readAsString();
     expect(response.statusCode, 200, reason: body);
     return body;
   }
+}
+
+/// Confirms the briefings of the running round for the [company] and gets its
+/// briefing cases out of the way, both judged rightly. Both desks then hold
+/// cases that count, and nobody meets the certificate issued here.
+void passBriefing(
+  Game game,
+  Company company, {
+  required DateTime now,
+  String caKey = 'ca',
+}) {
+  game
+    ..confirmBriefings(company, game.issuedBriefings.last.round)
+    ..advance();
+  final request = game.deskOf(company)?.first.open;
+  if (request != null && request.briefing) {
+    game.issueCertificate(
+      company,
+      request.id,
+      signRequest(
+        request.request.csr.toPem(),
+        now: now,
+        company: company.name,
+        signingKey: fixtureKey(caKey),
+      ).encoded,
+    );
+    // As if it had been presented as often as it may be.
+    company.counter.issued.last.presentedTo.addAll([
+      for (var i = 0; i < game.config.maxPresentations; i++) 'somebody $i',
+    ]);
+    game.closeBriefing(company, request.id);
+  }
+  final connection = game.gateOf(company)?.first.open;
+  if (connection != null && connection.briefing) {
+    game
+      ..judgeConnection(
+        company,
+        connection.id,
+        Decision.reject,
+        RejectionReason.chain,
+      )
+      ..closeBriefing(company, connection.id);
+  }
+  game.advance();
 }
 
 /// The certificate a team makes in XCA for the request [csrPem], by default a

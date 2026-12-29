@@ -2,6 +2,7 @@
 /// customer certificate. DER and pointycastle stay behind this library.
 library;
 
+export 'src/chain_trace.dart' show ChainLink, LinkOrigin, traceChain;
 export 'src/certificate.dart'
     show
         Certificate,

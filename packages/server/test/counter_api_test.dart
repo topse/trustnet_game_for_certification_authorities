@@ -34,6 +34,7 @@ class _Round {
     );
     await server.act(console, GameAction.prepareRounds);
     await server.act(console, GameAction.startRound);
+    await server.passBriefing(token);
     return _Round(server, token, console);
   }
 
@@ -46,13 +47,19 @@ class _Round {
     await server.get(ApiPaths.console, token: console),
   ).companies.first.counter;
 
+  /// The latest first, without the one of the briefing case.
+  Future<List<IssuedRecord>> issued() async {
+    final all = (await record()).issued;
+    return all.sublist(0, all.length - 1);
+  }
+
   Future<IssuedRecord> issuedFor(
     RequestCase request,
     Certificate certificate,
   ) async {
     final answer = await server.issue(token, request.id, certificate.encoded);
     expect(answer.statusCode, 200, reason: await answer.readAsString());
-    return (await record()).issued.first;
+    return (await issued()).first;
   }
 }
 
@@ -261,6 +268,7 @@ void main() {
         signed.onboarding.issued!.certificate.fingerprint,
       );
       await server.act(round.console, GameAction.startNextRound);
+      await server.passBriefing(round.token);
 
       expect(await defects(sign), const [
         notTrusted,
@@ -337,7 +345,7 @@ void main() {
       }, token: round.console);
       await onboardOther('ca');
 
-      expect((await round.record()).issued.single.defects, expected);
+      expect((await round.issued()).single.defects, expected);
     });
   });
 
@@ -356,7 +364,7 @@ void main() {
       );
 
       expect((await round.first()).id, request.id);
-      expect((await round.record()).issued, isEmpty);
+      expect(await round.issued(), isEmpty);
     }
 
     test('with a private key in the file', () async {
@@ -428,7 +436,7 @@ void main() {
       409,
       ApiErrorCode.caseClosed,
     );
-    expect((await round.record()).issued, hasLength(1));
+    expect(await round.issued(), hasLength(1));
   });
 
   test('another company cannot answer a case', () async {
@@ -448,7 +456,7 @@ void main() {
     final second = (await round.counter()).last.request!;
     await round.issuedFor(second, sign(second));
 
-    expect((await round.record()).issued.map((i) => i.customerName), [
+    expect((await round.issued()).map((i) => i.customerName), [
       second.request.customer.name,
       first.request.customer.name,
     ]);

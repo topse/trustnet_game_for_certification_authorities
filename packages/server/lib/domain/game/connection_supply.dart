@@ -59,19 +59,45 @@ class ConnectionSupply {
         now,
         round: round,
         student: () => _presentable(company),
-        build: (source, keys) {
-          final (:target, :presentation) = _present(company, source, keys);
+        build: (source, keys, {required briefing}) {
+          final (:target, :namedCompany, :presentation) = _present(
+            company,
+            source,
+            keys,
+          );
           return ConnectionCase(
             id: newCaseId(random),
             round: round,
-            deadline: now + config.connectionDeadline,
+            deadline: briefing ? null : now + config.connectionDeadline,
             source: source,
             target: target,
+            namedCompany: namedCompany,
             certificate: presentation.certificate,
             sentAlong: presentation.sentAlong,
           );
         },
       );
+
+  /// The [attack] as the projection explains it. It is built for a customer of
+  /// a neighbour, as those of the round may name a pupils' company.
+  ConnectionCase example(GateAttack attack) {
+    final (:listing, :customer, :hostName) = _host(_neighbours());
+    final presentation = _attack(attack, listing, customer, hostName, [
+      // Nobody ever connects to it, so any keys at hand will do.
+      authorities.foreignCa.key,
+      authorities.foreignRoot.key,
+    ]);
+    return ConnectionCase(
+      id: newCaseId(random),
+      round: attack.round,
+      deadline: null,
+      source: AttackSource(attack),
+      target: hostName,
+      namedCompany: listing.name,
+      certificate: presentation.certificate,
+      sentAlong: presentation.sentAlong,
+    );
+  }
 
   Set<String> _targetsOf(Company company) => {
     for (final connection in company.gate.places.open) connection.target,
@@ -85,8 +111,9 @@ class ConnectionSupply {
       if (issuer != company &&
           issued.answered.request.purpose == Purpose.tlsServer &&
           issued.inCirculation &&
-          issued.presentedTo.length < 2 &&
+          issued.presentedTo.length < config.maxPresentations &&
           !issued.presentedTo.contains(company.slug) &&
+          !issued.knownTo.contains(company.slug) &&
           !targets.contains(issued.answered.request.hostName)) {
         return StudentSource(issuer, issued);
       }
@@ -94,7 +121,7 @@ class ConnectionSupply {
     return null;
   }
 
-  ({String target, Presentation presentation}) _present(
+  ({String target, String namedCompany, Presentation presentation}) _present(
     Company company,
     GateSource source,
     List<PrivateKey> newKeys,
@@ -105,18 +132,20 @@ class ConnectionSupply {
         certificate.presentedTo.add(company.slug);
         return (
           target: certificate.answered.request.hostName,
+          namedCompany: issuer.name,
           presentation: (
             certificate: certificate.certificate,
             sentAlong: issuer.caCertificate!,
           ),
         );
       case NeighbourSource():
-        final (:listing, :customer, :hostName) = _otherHost(
-          company,
+        final (:listing, :customer, :hostName) = _host(
           _neighbours(),
+          taken: _targetsOf(company),
         );
         return (
           target: hostName,
+          namedCompany: listing.name,
           presentation: certifiedBy(
             authorities.neighbours[listing.slug]!,
             hostName: hostName,
@@ -127,42 +156,55 @@ class ConnectionSupply {
           ),
         );
       case AttackSource(:final attack):
-        final (:listing, :customer, :hostName) = _otherHost(
-          company,
+        final (:listing, :customer, :hostName) = _host(
           _attacked(company),
+          taken: _targetsOf(company),
         );
         return (
           target: hostName,
-          presentation: switch (attack) {
-            GateAttack.selfSigned => selfSigned(
-              listing.certificate,
-              hostName: hostName,
-              customer: customer,
-              key: newKeys.single,
-              now: now,
-              random: random,
-            ),
-            GateAttack.foreignRoot => certifiedBy(
-              authorities.foreignCa,
-              hostName: hostName,
-              customer: customer,
-              key: newKeys.single,
-              now: now,
-              random: random,
-            ),
-            GateAttack.forgedIssuer => forgedIssuer(
-              listing.certificate,
-              namespace: listing.namespace,
-              caKey: newKeys.first,
-              hostName: hostName,
-              customer: customer,
-              key: newKeys.last,
-              now: now,
-              random: random,
-            ),
-          },
+          namedCompany: listing.name,
+          presentation: _attack(attack, listing, customer, hostName, newKeys),
         );
     }
+  }
+
+  /// The [attack] with a name of the [listing]'s [customer].
+  Presentation _attack(
+    GateAttack attack,
+    DirectoryListing listing,
+    Customer customer,
+    String hostName,
+    List<PrivateKey> newKeys,
+  ) {
+    final now = clock.now();
+    return switch (attack) {
+      GateAttack.selfSigned => selfSigned(
+        listing.certificate,
+        hostName: hostName,
+        customer: customer,
+        key: newKeys.last,
+        now: now,
+        random: random,
+      ),
+      GateAttack.foreignRoot => certifiedBy(
+        authorities.foreignCa,
+        hostName: hostName,
+        customer: customer,
+        key: newKeys.last,
+        now: now,
+        random: random,
+      ),
+      GateAttack.forgedIssuer => forgedIssuer(
+        listing.certificate,
+        namespace: listing.namespace,
+        caKey: newKeys.first,
+        hostName: hostName,
+        customer: customer,
+        key: newKeys.last,
+        now: now,
+        random: random,
+      ),
+    };
   }
 
   List<DirectoryListing> _neighbours() => directory()
@@ -184,24 +226,22 @@ class ConnectionSupply {
     return directory().where((l) => l.slug == next.issuer.slug).toList();
   }
 
-  /// A server name of a customer of one of the [others] that the [company] has
-  /// no open connection to.
-  ({DirectoryListing listing, Customer customer, String hostName}) _otherHost(
-    Company company,
-    List<DirectoryListing> others,
-  ) {
-    final listing = others[random.nextInt(others.length)];
+  /// A server name of a customer of one of the [owners], none of the [taken].
+  ({DirectoryListing listing, Customer customer, String hostName}) _host(
+    List<DirectoryListing> owners, {
+    Set<String> taken = const {},
+  }) {
+    final listing = owners[random.nextInt(owners.length)];
     final customers =
         _neighbourCustomers[listing.slug] ??
         companies()
             .firstWhere((other) => other.slug == listing.slug)
             .counter
             .customers;
-    final targets = _targetsOf(company);
     final hosts = hostsFor(
       a1,
       customers,
-    ).where((host) => !targets.contains(host.hostName)).toList();
+    ).where((host) => !taken.contains(host.hostName)).toList();
     final (:customer, :hostName) = hosts[random.nextInt(hosts.length)];
     return (listing: listing, customer: customer, hostName: hostName);
   }

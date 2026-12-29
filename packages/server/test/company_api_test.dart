@@ -144,6 +144,8 @@ void main() {
         gameAddress: addresses.first,
         companies: const [CompanySummary(name: 'NordCert', operational: false)],
         game: const GameStatus(state: GameState.lobby),
+        trust: 100,
+        handledCases: 0,
       ),
     );
     expect(body, isNot(contains(nord.view.joinCode)));

@@ -151,8 +151,8 @@ Es gibt keinen Schritt „annehmen". Ein Vorgang erscheint und kann sofort bearb
 |---|---|---|
 | Antrag | 6 min | ja, am Schalter |
 | Verbindungsanfrage | 3 min | ja, an der Pforte |
-| Reklamation | bis Rundenende | nein |
-| Eilmeldung | bis Rundenende | nein |
+| Reklamation | keine; sie bleibt über das Rundenende hinaus offen (§11) | nein |
+| Eilmeldung | keine; sie bleibt über das Rundenende hinaus offen (§11) | nein |
 
 Jeder Arbeitsplatz hat **zwei Plätze**. Wird ein Platz frei (Vorgang erledigt oder abgelaufen), erzeugt der Koordinator nach einer Wartezeit von 5 Sekunden den nächsten Vorgang. Reklamationen und Eilmeldungen kommen zusätzlich und belegen keinen Platz.
 
@@ -189,6 +189,8 @@ Jeder Arbeitsplatz hat **zwei Plätze**. Wird ein Platz frei (Vorgang erledigt o
 - Angriffe benutzen nur Hostnamen anderer Firmen, nie die eigenen Kunden: Zulässige Verbindungsanfragen kommen nie aus dem eigenen Namensraum, ein eigener Hostname wäre also schon die Auflösung.
 - Wessen Hostnamen ein Angriff benutzt, würfelt der Koordinator im Verhältnis der Anteile von Schüler- und Nachbarzertifikaten (§10). Einen Namen aus dem Namensraum einer Schülerfirma nimmt er nur, wenn dieser Firma gerade auch ein echtes Schülerzertifikat vorgelegt werden könnte. So verrät der Namensraum nichts: Vor dem ersten hochgeladenen Zertifikat wäre sonst jeder Name einer Schülerfirma ein sicherer Angriff.
 - Die Wiederholungsregel läuft in Durchgängen: Jeder wählbare Angriff kommt je Durchgang einmal vor, in zufälliger Reihenfolge und nie zweimal direkt hintereinander. Eine strenge Auslegung ergäbe nach dem ersten Durchgang eine feste, vorhersagbare Folge.
+- Das neue Zertifikat aus einer Reklamation bekommt keine Firma, der schon das alte vorlag: Dass derselbe Name wiederkommt, verriete ihr noch in der Runde, wie sie geurteilt hat.
+- Ein Schülerzertifikat, über das in einer beendeten Runde geurteilt wurde oder dessen Frist dort ablief, wird nicht noch einmal vorgelegt, denn die Abrechnung hat es schon aufgelöst.
 - Ein Schülerzertifikat gilt als vorgelegt, sobald die Verbindungsanfrage erscheint – auch wenn sie abläuft oder die Runde endet.
 - Die zwei offenen Verbindungsanfragen haben verschiedene Ziele.
 - Die Nachbarfirmen haben wie die Schülerfirmen je Spiel sechs feste Kunden.
@@ -324,7 +326,7 @@ Eine Reklamation entsteht, wenn eine Firma an der Pforte ein Zertifikat einer **
 - Weist eine Firma ein *einwandfreies* Schülerzertifikat ab, entsteht keine Reklamation. Der Aussteller erfährt davon nichts.
 - Der Mangel `GESPERRT` löst nie eine Reklamation aus und führt nie zum Abzug „fehlerhaft ausgestellt": Ein gesperrtes Zertifikat abzuweisen, ist der gewollte Verlauf.
 - Maßgeblich sind nur wirksame Mängel (§5.2). Auch die Reklamation nennt nur diese; Mängel späterer Runden verrät sie nicht. Aufgeführt sind die Mängel aus der Prüfung an der Pforte und aus der stillen Prüfung am Schalter, damit die Firma alles sieht, was das neue Zertifikat erfüllen muss.
-- Ist die ausstellende Firma beim Rundenende noch nicht fertig, ist die Reklamation verworfen; das alte Zertifikat bleibt aus dem Umlauf.
+- Ist die ausstellende Firma beim Rundenende noch nicht fertig, bleibt die Reklamation offen und lässt sich in der nächsten Runde beheben; zwischen den Runden ruht sie. Es zählen dann die Mängel, die in der neuen Runde wirksam sind. Mit dem Spielende verfällt sie.
 - Ein neues Zertifikat, das wieder wirksame Mängel hat, wird nicht angenommen und kommt nicht in den Umlauf.
 
 ### 6.4 Hinweise
@@ -341,17 +343,17 @@ Für die Handgriffe an der Werkbank während einer Runde (§13.3) gibt es keine 
 
 ## 7. Dienstanweisung und Einweisungsfall
 
-Zu Beginn jeder Runde zeigt der Client die **Dienstanweisung** der Runde bildschirmfüllend an. Die Firma bestätigt mit „Verstanden"; erst dann sieht sie das Firmenpult und erhält Vorgänge (§4.3). Die Rundenzeit läuft währenddessen bereits.
+Zu Beginn jeder Runde zeigt der Client die **Dienstanweisung** der Runde bildschirmfüllend an. Die Firma bestätigt mit „Verstanden"; erst dann sieht sie das Firmenpult und erhält Vorgänge (§4.3). Die Rundenzeit läuft währenddessen bereits. Eine Firma, die später einsteigt, bestätigt alle bis dahin erschienenen Dienstanweisungen, bekommt aber nur die Einweisungsfälle der laufenden Runde. Bei einer wiederholten Runde bleibt Bestätigtes bestätigt, und ein schon beurteilter Einweisungsfall kommt nicht noch einmal.
 
-**Platztausch:** Zur Hälfte der Rundenzeit zeigt der Client allen Firmen für zehn Sekunden den Hinweis „Halbzeit – tauscht die Plätze". So arbeitet in jeder Runde jede Person an beiden Arbeitsplätzen. Das Spiel erzwingt den Tausch nicht. Die Texte stehen im [`Katalog.md`](Katalog.md).
+**Platztausch:** Zur Hälfte der Rundenzeit (Verlängerungen eingerechnet) zeigt der Client allen Firmen für zehn Sekunden den Hinweis „Halbzeit – tauscht die Plätze". So arbeitet in jeder Runde jede Person an beiden Arbeitsplätzen. Das Spiel erzwingt den Tausch nicht. Die Texte stehen im [`Katalog.md`](Katalog.md).
 
 Der **Einweisungsfall** ist der erste Vorgang zu einer neuen Regel:
 
 - Er ist als „Einweisung" gekennzeichnet.
 - Nach dem Urteil zeigt der Client sofort die Auflösung mit Erklärtext.
-- Er wird nicht gewertet, verursacht keinen Schaden und hat keine Frist.
+- Er wird nicht gewertet, verursacht keinen Schaden und hat keine Frist. Hat das Zertifikat aus dem Einweisungsfall der Runde 1 einen Mangel, entfällt für den Aussteller auch später der Abzug „fehlerhaft ausgestellt". Wer es an der Pforte durchlässt, verliert Punkte und verursacht Schaden wie sonst; eine Reklamation dazu entsteht und lässt sich beheben wie jede andere.
 - Er belegt einen Platz, bis die Firma die Auflösung mit „Weiter" schließt.
-- Ein Einweisungsfall am Schalter verlangt kein Hochladen aus XCA, wenn das richtige Urteil „ablehnen" ist. Ist das richtige Urteil „ausstellen" (nur Runde 1), muss die Firma tatsächlich ausstellen und hochladen; der Koordinator zeigt danach die Prüfliste aus §5.2 mit dem Ergebnis für dieses Zertifikat.
+- Ein Einweisungsfall am Schalter verlangt kein Hochladen aus XCA, wenn das richtige Urteil „ablehnen" ist. Ist das richtige Urteil „ausstellen" (nur Runde 1), muss die Firma tatsächlich ausstellen und hochladen; der Koordinator zeigt danach die Prüfliste aus §5.2 mit dem Ergebnis für dieses Zertifikat, beschränkt auf die Punkte, die in der laufenden Runde schon gelten.
 
 Welche Einweisungsfälle es je Runde gibt:
 
@@ -401,11 +403,11 @@ Ab Runde 4 darf eine Firma jedes eigene Zertifikat sperren. Dafür gibt es keine
 ## 9. Netzvertrauen
 
 - Startwert 100, Höchstwert 100, Mindestwert 0.
-- **Umrechnung auf die Klassengröße:** tatsächlicher Schaden = Schadenswert aus dem Game Design × 8 ÷ Anzahl der Schülerfirmen mit abgeschlossener Betriebsaufnahme (mindestens 2). Gerechnet wird mit einer Nachkommastelle, angezeigt wird ganzzahlig gerundet.
+- **Umrechnung auf die Klassengröße:** tatsächlicher Schaden = Schadenswert aus dem Game Design × 8 ÷ Anzahl der Schülerfirmen mit abgeschlossener Betriebsaufnahme (mindestens 2). Maßgeblich ist die Zahl der Firmen im Augenblick des Urteils. Gerechnet wird mit einer Nachkommastelle, angezeigt wird ganzzahlig gerundet.
 - Schaden aus einer Runde wird gesammelt und erst in der Abrechnung dieser Runde abgezogen.
 - **Erholung:** Beim Start jeder Runde außer der ersten steigt das Netzvertrauen um 15, höchstens bis 100.
-- **Netzausfall:** Ergibt die Abrechnung einen Stand von 0, zeigt die Projektion „Netzausfall". Die Spielleitung wählt:
-  - **Runde wiederholen:** Das Netzvertrauen wird auf den Stand vor dieser Runde zurückgesetzt. Firmenpunkte bleiben.
+- **Netzausfall:** Ergibt die Abrechnung einen Stand von (gerundet) 0, zeigt die Projektion „Netzausfall". Die Spielleitung wählt:
+  - **Runde wiederholen:** Das Netzvertrauen wird auf den Stand zu Beginn dieser Runde zurückgesetzt (die Erholung eingerechnet). Firmenpunkte bleiben.
   - **Fortsetzen:** Das Netzvertrauen wird auf 50 gesetzt; die Erholung entfällt für die nächste Runde.
 - **Ergebnis der Klasse** nach der letzten gespielten Runde: ab 75 „stabil", ab 40 „angeschlagen", darunter „kritisch".
 
@@ -436,7 +438,15 @@ Beim Rundenende geschieht in dieser Reihenfolge:
 
 **Angriff der Runde:** Der Koordinator schlägt den Angriff vor, bei dem der Anteil falscher Urteile am höchsten war (mindestens drei Urteile insgesamt; bei Gleichstand der Angriff der laufenden Runde vor älteren). Die Spielleitung kann im Leitstand einen anderen wählen.
 
-**Rangliste:** nach Firmenpunkten absteigend; bei Gleichstand die Firma mit weniger verursachtem Schaden vorn.
+Hatte kein Angriff drei Urteile, gilt der höchste Anteil unter den übrigen: So hat auch eine kleine Klasse einen Angriff der Runde. Gab es gar keinen Angriff, entfällt der Schritt.
+
+**Rangliste:** nach Firmenpunkten absteigend; bei Gleichstand die Firma mit weniger verursachtem Schaden vorn. Ist auch der Schaden gleich, teilen sich die Firmen den Rang. Aufgeführt sind nur Firmen, die ihre Betriebsaufnahme abgeschlossen haben.
+
+**Fällig in einer späteren Runde:** Wird der Abzug „fehlerhaft ausgestellt" erst in einer späteren Runde fällig, steht er in deren Abrechnung als eigene Zeile. Ein fehlerhaftes Zertifikat, für das noch nichts fällig ist, erscheint in der Abrechnung seiner Runde mit 0 Punkten und seinen wirksamen Mängeln.
+
+**Einweisungsfälle** zählen weder bei den Vorfällen an der Projektion noch beim Angriff der Runde mit.
+
+**Beispiel beim Angriff der Runde:** Gezeigt wird ein eigens gebautes Beispiel mit einem Kunden einer Nachbarfirma, damit an der Projektion keine Schülerfirma genannt wird.
 
 ---
 

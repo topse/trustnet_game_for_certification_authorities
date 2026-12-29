@@ -1,0 +1,220 @@
+import 'dart:math';
+
+import 'package:trustnet_shared/trustnet_shared.dart'
+    show ClassResult, Decision, Desk;
+
+import '../game/company.dart';
+import '../game/complaint.dart';
+import '../game/counter.dart';
+import '../game/effective_defects.dart';
+import '../game/game_config.dart';
+import '../game/gate.dart';
+import '../game/gate_judgement.dart';
+import 'network_trust.dart';
+import 'played_round.dart';
+import 'ranking.dart';
+import 'scoring_event.dart';
+
+/// The verdicts of a company at one desk.
+typedef Tally = ({int right, int wrong, int expired});
+
+/// The scores of one game: what every closed case brings and what becomes of
+/// the network's trust (Spielregeln §6 and §9).
+class Scorebook {
+  Scorebook({required this.config, required this.companies})
+    : trust = NetworkTrust(config.trust);
+
+  final GameConfig config;
+
+  /// The pupils' companies as they are now.
+  final List<Company> Function() companies;
+
+  final NetworkTrust trust;
+
+  final List<PlayedRound> _rounds = [];
+
+  /// The last one may be running.
+  List<PlayedRound> get rounds => List.unmodifiable(_rounds);
+
+  bool _running = false;
+
+  /// The rounds behind the companies.
+  Iterable<PlayedRound> get settled =>
+      _running ? _rounds.take(_rounds.length - 1) : _rounds;
+
+  PlayedRound? get running => _running ? _rounds.last : null;
+
+  /// The certificates whose deduction is due already.
+  final Set<IssuedCertificate> _faultsDue = {};
+
+  void startRound(int number, {required bool repeated}) {
+    trust.startRound(repeated: repeated);
+    _rounds.add(PlayedRound(number: number, trustBefore: trust.now));
+    _running = true;
+  }
+
+  PlayedRound endRound() {
+    final round = _rounds.last;
+    _running = false;
+    trust.suffer(round.damage);
+    return round
+      ..trustAfter = trust.now
+      ..ranking = ranking();
+  }
+
+  void issued(Company company, IssuedCertificate certificate) {
+    final defects = effectiveDefects(certificate.defects, certificate.round);
+    final counts = !certificate.answered.briefing && defects.isEmpty;
+    _add(
+      RequestIssued(
+        company,
+        certificate,
+        defects: defects,
+        points: counts ? config.points.issuedCorrectly : 0,
+      ),
+    );
+  }
+
+  void requestExpired(Company company, CounterCase request) =>
+      _add(RequestExpired(company, request, points: config.points.expired));
+
+  void complaintResolved(Company company, Complaint complaint) => _add(
+    ComplaintResolved(
+      company,
+      complaint,
+      defects: complaint.defects,
+      chain: complaint.chain,
+      points: config.points.complaintResolved,
+    ),
+  );
+
+  void connectionExpired(Company company, Assessment assessment) => _add(
+    ConnectionExpired(company, assessment, points: config.points.expired),
+  );
+
+  void connectionJudged(Company company, GateVerdict verdict) {
+    final damages =
+        verdict.decision == Decision.trust &&
+        !verdict.decisionRight &&
+        !verdict.connection.briefing;
+    _add(
+      ConnectionJudged(
+        company,
+        verdict,
+        points: verdict.connection.briefing ? 0 : _pointsFor(verdict),
+        damage: damages
+            ? trust.damageOf(
+                verdict.connection.source is AttackSource
+                    ? config.trust.attackTrusted
+                    : config.trust.faultyCertificateTrusted,
+                companies: companies().where((c) => c.operational).length,
+              )
+            : 0,
+      ),
+    );
+    if (verdict.connection.source case StudentSource(
+      :final issuer,
+      :final certificate,
+    )) {
+      _chargeFault(issuer, certificate, verdict);
+    }
+  }
+
+  int _pointsFor(GateVerdict verdict) => switch (verdict) {
+    GateVerdict(decision: Decision.trust, decisionRight: true) =>
+      config.points.trustedRightly,
+    GateVerdict(decision: Decision.trust) => config.points.trustedFaulty,
+    GateVerdict(decisionRight: false) => config.points.rejectedFlawless,
+    GateVerdict(reasonRight: true) => config.points.rejectedRightReason,
+    _ => config.points.rejectedWrongReason,
+  };
+
+  /// The first company that judges a faulty certificate makes the deduction
+  /// due: either it complains or the harm is done.
+  void _chargeFault(
+    Company issuer,
+    IssuedCertificate certificate,
+    GateVerdict verdict,
+  ) {
+    if (certificate.answered.briefing) return;
+    final round = verdict.connection.round;
+    final defects = complaintDefects(
+      atGate: verdict.effectiveDefects,
+      atCounter: certificate.defects,
+      round: round,
+    );
+    if (defects.isEmpty || !_faultsDue.add(certificate)) return;
+    _add(
+      FaultDue(
+        issuer,
+        certificate,
+        defects: defects,
+        points: config.points.issuedFaulty,
+      ),
+    );
+  }
+
+  void _add(ScoringEvent event) => _rounds.last.events.add(event);
+
+  /// The score of the [company], with the running round or not.
+  int pointsOf(Company company, {bool withRunning = false}) =>
+      _scoreOf(company, withRunning ? _rounds : settled).points;
+
+  ({Company company, int points, Tenths damage}) _scoreOf(
+    Company company,
+    Iterable<PlayedRound> rounds,
+  ) {
+    var points = 0;
+    var damage = 0;
+    for (final round in rounds) {
+      for (final event in round.eventsOf(company)) {
+        points += event.points;
+        damage += event.damage;
+      }
+    }
+    return (company: company, points: points, damage: damage);
+  }
+
+  /// After the last settlement. A company that never had a CA is not in it; one
+  /// that is replacing its CA is.
+  List<Standing> ranking() => rank([
+    for (final company in companies())
+      if (company.caCertificate != null) _scoreOf(company, settled),
+  ]);
+
+  /// The one before [ranking]; empty if there was none.
+  List<Standing> get previousRanking => settled.length < 2
+      ? const []
+      : settled.elementAt(settled.length - 2).ranking;
+
+  /// Of the running round or the one last played; briefing cases don't count.
+  Tally tallyOf(Company company, Desk desk) {
+    var right = 0, wrong = 0, expired = 0;
+    for (final event
+        in _rounds.lastOrNull?.eventsOf(company) ?? const <ScoringEvent>[]) {
+      if (event.desk != desk || event.briefing || event is FaultDue) continue;
+      if (!event.judged) {
+        expired++;
+      } else if (event.right) {
+        right++;
+      } else {
+        wrong++;
+      }
+    }
+    return (right: right, wrong: wrong, expired: expired);
+  }
+
+  /// How many cases have been judged in the running round.
+  int get handledCases =>
+      running?.events.where((e) => e.judged && !e.briefing).length ?? 0;
+
+  /// What the running round will take from the trust so far.
+  Tenths get runningDamage => min(running?.damage ?? 0, trust.now);
+
+  /// What has become of the network.
+  ClassResult get classResult => switch (rounded(trust.now)) {
+    final now when now >= config.trust.stableFrom => ClassResult.stable,
+    final now when now >= config.trust.damagedFrom => ClassResult.damaged,
+    _ => ClassResult.critical,
+  };
+}

@@ -12,9 +12,12 @@ void main() {
           number: 1,
           topic: 'Kette',
           remaining: Duration(minutes: 11, seconds: 59, milliseconds: 500),
+          untilHalftime: Duration(minutes: 5, seconds: 59),
           paused: true,
         ),
       ),
+      trust: 88,
+      handledCases: 12,
     );
 
     final json = view.toJson();
@@ -36,6 +39,10 @@ void main() {
         issued: null,
       ),
       game: GameStatus(state: GameState.lobby),
+      points: 0,
+      trust: 100,
+      briefings: [],
+      unreadBriefings: [],
     );
 
     expect(CompanyViewMapper.fromJson(view.toJson()), view);

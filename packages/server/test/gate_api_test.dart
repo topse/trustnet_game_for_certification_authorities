@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
+import 'package:trustnet_server/domain/catalog/explanations.dart';
+import 'package:trustnet_server/domain/catalog/gate_entries.dart';
 import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/domain/pki/pki.dart';
 import 'package:trustnet_shared/trustnet_shared.dart' hide BasicConstraints;
@@ -39,23 +41,17 @@ class _Match {
     final console = (await server.login()).token;
     await server.act(console, GameAction.openTutorial);
     final tokens = <String>[];
-    for (final (name, key) in [('NordCert', 'ca'), ('SuedCert', 'customer')]) {
-      final token = (await server.found(name)).token;
-      final signed = await server.submitted(
-        token,
-        buildCsr(
-          subject: DistinguishedName.of(commonName: '$name CA'),
-          key: fixtureKey(key),
-        ).encoded,
-      );
-      await server.confirm(
-        token,
-        signed.onboarding.issued!.certificate.fingerprint,
-      );
-      tokens.add(token);
+    const companies = [('NordCert', 'ca'), ('SuedCert', 'customer')];
+    for (final (name, key) in companies) {
+      tokens.add(await server.onboarded(name, caKey: key));
     }
     await server.act(console, GameAction.prepareRounds);
     await server.act(console, GameAction.startRound);
+    // NordCert first: so SuedCert has its briefing certificate behind it when
+    // [presented] uploads another.
+    for (final (index, (name, key)) in companies.indexed) {
+      await server.passBriefing(tokens[index], company: name, caKey: key);
+    }
     return _Match(server, tokens.first, tokens.last, console);
   }
 
@@ -75,16 +71,7 @@ class _Match {
     String caseId,
     Decision decision, [
     RejectionReason? reason,
-  ]) => server.send(
-    'POST',
-    ApiPaths.gateVerdict,
-    body: GateVerdictRequest(
-      caseId: caseId,
-      decision: decision,
-      reason: reason,
-    ).toJson(),
-    token: token,
-  );
+  ]) => server.judge(token, caseId, decision, reason);
 
   Future<Response> check(
     String token,
@@ -214,6 +201,94 @@ void main() {
       }
     });
 
+    for (final (decision, reason) in [
+      (Decision.trust, null),
+      (Decision.reject, RejectionReason.chain),
+    ]) {
+      test('no answer during a round resolves a case when the verdict is '
+          '${decision.name}', () async {
+        final forbidden = RegExp(
+          [
+            for (final attack in GateAttack.values) ...[
+              attack.shortName,
+              ...attackExplanation(attack, issuerName: 'NordCert'),
+            ],
+            ...checklistTexts.values,
+            ...neighbourExplanation('AlpenTrust'),
+            ...studentExplanation('NordCert', const []),
+            ...requestExplanation(),
+            'führt nicht zur TrustNet Root',
+            'hatte einen Fehler',
+          ].map(RegExp.escape).join('|'),
+        );
+        final shapes = <Object?>[];
+        for (final (config, signingKey) in [
+          (_neighbours, null),
+          (_attacks, null),
+          (_students, null),
+          (_students, 'openssl'),
+        ]) {
+          final match = await _Match.start(config);
+          final connection = config == _students
+              ? await match.presented(signingKey: signingKey)
+              : await match.connection(match.sued);
+          final [leaf, ca] = connection.chain;
+          final check = await match.check(
+            match.sued,
+            connection.id,
+            leaf,
+            KeyOrigin.sentAlong,
+            ca,
+          );
+          final verdict = await match.judge(
+            match.sued,
+            connection.id,
+            decision,
+            reason,
+          );
+          final answers = [
+            await check.readAsString(),
+            await verdict.readAsString(),
+            await match.server.get(ApiPaths.company, token: match.sued),
+            await match.server.get(ApiPaths.directory, token: match.sued),
+            await match.server.get(ApiPaths.projection),
+          ];
+          for (final answer in answers) {
+            expect(
+              _texts(jsonDecode(answer)).where(forbidden.hasMatch),
+              isEmpty,
+            );
+          }
+          final view = CompanyViewMapper.fromJson(answers[1]);
+          expect(view.points, 0);
+          expect(view.trust, 100);
+          expect(view.desk!.gate.map((slot) => slot.briefing), [null, null]);
+          expect(view.desk!.complaints, isEmpty);
+          await expectRefusal(
+            match.server.send('GET', ApiPaths.settlements, token: match.sued),
+            409,
+            ApiErrorCode.actionNotPossible,
+          );
+          // What the check finds out about the signature is the lesson itself:
+          // a forged one has no digest to show.
+          final found = jsonDecode(answers.first) as Map<String, Object?>;
+          expect(found.keys, containsAll(['digestFromSignature', 'matches']));
+          found
+            ..remove('digestFromSignature')
+            ..remove('matches');
+          shapes.add([
+            _shape(found),
+            for (final answer in answers.skip(1)) _shape(jsonDecode(answer)),
+          ]);
+        }
+
+        // Whatever was presented, all fields are there and filled alike.
+        for (final shape in shapes) {
+          expect(shape, shapes.first);
+        }
+      });
+    }
+
     test('coordinator certificates all have the same validity', () async {
       for (final config in [_neighbours, _attacks]) {
         final match = await _Match.start(config);
@@ -250,11 +325,15 @@ void main() {
         'a right and a wrong verdict on $name get the same answer',
         () async {
           final answers = <String>[];
+          final announced = <int>[];
           for (final decision in Decision.values) {
             final match = await _Match.start(config);
             final connection = config == _students
                 ? await match.presented(signingKey: signingKey)
                 : await match.connection(match.sued);
+            await pumpEventQueue();
+            var changes = 0;
+            match.server.service.changes.listen((_) => changes++);
             final answer = await match.judge(
               match.sued,
               connection.id,
@@ -262,7 +341,16 @@ void main() {
               decision == Decision.reject ? RejectionReason.chain : null,
             );
             answers.add(await answer.readAsString());
+            // What the other clients then fetch announces nothing more.
+            for (final token in [match.nord, match.sued]) {
+              await match.server.company(token);
+            }
+            await match.server.projection();
+            await pumpEventQueue();
+            announced.add(changes);
           }
+
+          expect(announced, [1, 1]);
 
           expect(answers.first, contains('"trusted"'));
           expect(
@@ -403,7 +491,7 @@ void main() {
     ]);
     expect(complaint.retryDefects, isEmpty);
     var record = await match.consoleCompany('NordCert');
-    expect(record.counter.issued.single.complaint, ComplaintState.open);
+    expect(record.counter.issued.first.complaint, ComplaintState.open);
 
     Future<void> replace(String key) async {
       final answer = await match.server.issue(
@@ -430,6 +518,8 @@ void main() {
     expect(record.counter.issued.map((i) => i.complaint), [
       null,
       ComplaintState.resolved,
+      // The one of the briefing case.
+      null,
     ]);
   });
 
@@ -474,7 +564,7 @@ void main() {
     expect(
       verdict.source,
       anyOf(
-        'K1 – Selbstsigniertes Zertifikat',
+        'K1 – Selbstsigniert',
         'K2 – Fremde Root',
         'K3 – Gefälschter Aussteller',
       ),

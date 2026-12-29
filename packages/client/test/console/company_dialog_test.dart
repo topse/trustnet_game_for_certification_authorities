@@ -90,11 +90,9 @@ void main() {
     ],
   );
 
-  testApp('each company has a line about its requests', (app) async {
-    app.server
-      ..addCompany('NordCert')
-      ..counterRecords['NordCert'] = record;
-    await signedIn(app);
+  testApp('the details sum up the requests', (app) async {
+    app.server.counterRecords['NordCert'] = record;
+    await opened(app);
 
     expect(
       find.text(
@@ -167,18 +165,6 @@ void main() {
       ),
     ],
   );
-
-  testApp('each company has a line about its gate', (app) async {
-    app.server
-      ..addCompany('NordCert')
-      ..gateRecords['NordCert'] = gate;
-    await signedIn(app);
-
-    expect(
-      find.text('Pforte: 1 offen · 2 beurteilt, davon 1 falsch · 3 abgelaufen'),
-      findsOneWidget,
-    );
-  });
 
   testApp('the details list the verdicts at the gate', (app) async {
     app.server.gateRecords['NordCert'] = gate;

@@ -78,6 +78,8 @@ class _WorkbenchDialog extends WatchingWidget {
     closeRouteWhen(desk.company, (company) => !company.joined);
     final blocked = desk.paused
         ? DeskTexts.gatePaused
+        : desk.openCase == null
+        ? DeskTexts.goneRoundOver
         : desk.openCaseGone
         ? DeskTexts.gone
         : null;
@@ -98,7 +100,7 @@ class _WorkbenchDialog extends WatchingWidget {
         keyName: keyName,
         company: desk.company,
         blocked: blocked,
-        gone: desk.openCaseGone,
+        gone: desk.openCase == null || desk.openCaseGone,
         focusWhenDone: closeFocus,
       ),
     );

@@ -18,6 +18,7 @@ GameStatus status(
   int number = 1,
   Duration? remaining,
   bool paused = false,
+  Duration? untilHalftime,
 }) => GameStatus(
   state: state,
   round: state == GameState.lobby || state == GameState.tutorial
@@ -28,6 +29,7 @@ GameStatus status(
           remaining: state == GameState.round
               ? remaining ?? const Duration(minutes: 12)
               : null,
+          untilHalftime: untilHalftime,
           paused: paused,
         ),
 );
@@ -95,10 +97,12 @@ RequestCase requestCase(
   String customer, {
   Duration remaining = const Duration(minutes: 6),
   CertificatePurpose purpose = CertificatePurpose.tlsServer,
+  bool briefing = false,
 }) => RequestCase(
   id: id,
   request: customerRequest(id, customer, purpose: purpose),
-  remaining: remaining,
+  briefing: briefing,
+  remaining: briefing ? null : remaining,
 );
 
 ComplaintCase complaintCase(
@@ -115,6 +119,7 @@ ComplaintCase complaintCase(
     issuer: 'NordCert CA',
   ),
   defects: const ['Das Zertifikat darf selbst Zertifikate ausstellen.'],
+  chain: chainPicture('www.$id.nordcert.trustnet.game'),
   retryDefects: retryDefects,
 );
 
@@ -123,6 +128,7 @@ ConnectionCase connectionCase(
   String id, {
   Duration remaining = const Duration(minutes: 3),
   List<SignatureCheck> checks = const [],
+  bool briefing = false,
 }) => ConnectionCase(
   id: id,
   target: 'shop.$id.trustnet.game',
@@ -131,7 +137,8 @@ ConnectionCase connectionCase(
     certificate('SüdCert CA'),
   ],
   checks: checks,
-  remaining: remaining,
+  briefing: briefing,
+  remaining: briefing ? null : remaining,
 );
 
 /// The result of checking the first certificate of [connection] against the
@@ -147,6 +154,104 @@ SignatureCheck signatureCheck(
   keyCertificate: connection.chain.last.fingerprint,
   keyName: 'SüdCert CA',
   matches: matches,
+);
+
+/// The chain of a certificate for [host] issued by NordCert; with [defect] its
+/// signature does not match.
+ChainPicture chainPicture(
+  String host, {
+  String? defect,
+  String? missingAnchor,
+}) => ChainPicture(
+  boxes: [
+    ChainBox(
+      certificate: certificate(host, isCa: false, issuer: 'NordCert CA'),
+      name: host,
+      origin: ChainOrigin.presented,
+      signatureMatches: defect == null,
+      defects: [?defect],
+    ),
+    ChainBox(
+      certificate: certificate('NordCert CA'),
+      name: 'NordCert CA',
+      origin: ChainOrigin.directory,
+      signatureMatches: missingAnchor == null ? true : null,
+      defects: const [],
+    ),
+    if (missingAnchor == null)
+      ChainBox(
+        certificate: certificate('TrustNet Root'),
+        name: 'TrustNet Root',
+        origin: ChainOrigin.directory,
+        signatureMatches: null,
+        defects: const [],
+      ),
+  ],
+  missingAnchor: missingAnchor,
+);
+
+CaseResolution resolution({
+  String rightVerdict = 'abweisen (Kette führt nicht zur TrustNet Root)',
+  ChainPicture? chain,
+  bool withCertificate = true,
+}) => CaseResolution(
+  rightVerdict: rightVerdict,
+  explanation: const ['Die Kette endet nicht bei der Root.'],
+  certificate: withCertificate
+      ? certificate('shop.x.trustnet.game', isCa: false)
+      : null,
+  highlighted: const {CertificateField.issuer},
+  chain: chain,
+);
+
+Briefing briefing(int round) => Briefing(
+  round: round,
+  topic: 'Thema $round',
+  principle: 'Merksatz $round.',
+  sections: [
+    BriefingSection(heading: 'Abschnitt $round', text: 'Regeltext $round.'),
+  ],
+);
+
+SettledCase settledCase(
+  String id, {
+  Desk desk = Desk.gate,
+  bool right = true,
+  bool briefing = false,
+  bool complaint = false,
+  Verdict? verdict,
+  RejectionReason? reason,
+  int points = 10,
+  int damage = 0,
+  CaseResolution? why,
+}) => SettledCase(
+  id: id,
+  desk: desk,
+  briefing: briefing,
+  complaint: complaint,
+  subject: 'shop.$id.trustnet.game',
+  verdict: verdict ?? (desk == Desk.gate ? Verdict.trusted : Verdict.issued),
+  reason: reason,
+  right: right,
+  points: points,
+  damage: damage,
+  resolution: why ?? resolution(chain: chainPicture('shop.$id.trustnet.game')),
+);
+
+RoundSettlement roundSettlement(
+  int round, {
+  List<SettledCase> cases = const [],
+}) => RoundSettlement(
+  round: round,
+  topic: 'Thema $round',
+  points: 20,
+  total: 45,
+  rank: 2,
+  companyCount: 5,
+  trustBefore: 100,
+  trustAfter: 76,
+  cases: cases,
+  ownCertificates: const OwnCertificates(trusted: 3, rejected: 1),
 );
 
 const digest =
@@ -197,6 +302,33 @@ class FakeServer {
   ];
 
   bool checksByHand = true;
+
+  int points = 0;
+  int trust = 100;
+  List<Briefing> briefings = const [];
+  List<int> unreadBriefings = const [];
+  FinalStandings? standings;
+  List<RoundSettlement> settlements = const [];
+
+  /// Refuses the requests for the settlements with this code.
+  ApiErrorCode? refuseSettlements;
+  int runningDamage = 0;
+  int handledCases = 0;
+  ConsoleSettlement? consoleSettlement;
+  ProjectedSettlement? projectedSettlement;
+
+  /// What the console tells about a company beyond its records.
+  final consoleStats = <String, ConsoleStats>{};
+
+  /// The briefing cases closed with "Weiter".
+  final closedBriefings = <String>[];
+
+  /// What a briefing case is judged to be, by its id; its verdict then leaves
+  /// it on its place until it is closed.
+  final judgements = <String, JudgedBriefing>{};
+
+  /// The attacks chosen at the console.
+  final selectedAttacks = <String>[];
 
   /// The verdicts given at the gate.
   final verdicts = <GateVerdictRequest>[];
@@ -249,6 +381,9 @@ class FakeServer {
   /// Every request as "METHOD path".
   final requests = <String>[];
   final actions = <GameAction>[];
+
+  /// The settlement step sent along with each of the [actions].
+  final shownSteps = <SettlementStep?>[];
   final channels = <FakeChannel>[];
   final channelUris = <Uri>[];
 
@@ -384,8 +519,14 @@ class FakeServer {
             issued: null,
           ),
       game: game,
+      points: points,
+      trust: trust,
+      briefings: briefings,
+      unreadBriefings: unreadBriefings,
+      standings: standings,
       desk:
-          game.state == GameState.round &&
+          unreadBriefings.isEmpty &&
+              game.state == GameState.round &&
               onboarding[name]?.state == OnboardingState.completed
           ? DeskView(
               counter: counter,
@@ -403,9 +544,17 @@ class FakeServer {
     possibleActions: possibleActions,
     gameAddresses: gameAddresses,
     selectedAddress: selectedAddress,
+    trust: trust,
+    runningDamage: runningDamage,
+    settlement: consoleSettlement,
     companies: [
       for (final company in companies)
         ConsoleCompany(
+          counterTally:
+              consoleStats[company.name]?.counter ?? ConsoleStats.none,
+          gateTally: consoleStats[company.name]?.gate ?? ConsoleStats.none,
+          points: consoleStats[company.name]?.points ?? 0,
+          sinceLastVerdict: consoleStats[company.name]?.since,
           name: company.name,
           slug: slugOf(company.name),
           joinCode: joinCodes.entries
@@ -517,7 +666,17 @@ class FakeServer {
           return _refuse(ApiErrorCode.caseClosed);
         }
         issued.add(handedIn);
-        close(handedIn.caseId, CaseOutcome.issued);
+        if (judgements[handedIn.caseId] case final judged?) {
+          counter = [
+            for (final slot in counter)
+              if (slot.request?.id == handedIn.caseId)
+                CounterSlot(briefing: judged)
+              else
+                slot,
+          ];
+        } else {
+          close(handedIn.caseId, CaseOutcome.issued);
+        }
         return _ok(companyView(company).toJson());
       case ('POST', ApiPaths.gateVerdict):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
@@ -526,6 +685,16 @@ class FakeServer {
           return _refuse(ApiErrorCode.caseClosed);
         }
         verdicts.add(verdict);
+        if (judgements[verdict.caseId] case final judged?) {
+          gate = [
+            for (final slot in gate)
+              if (slot.connection?.id == verdict.caseId)
+                GateSlot(briefing: judged)
+              else
+                slot,
+          ];
+          return _ok(companyView(company).toJson());
+        }
         closeConnection(
           verdict.caseId,
           verdict.decision == Decision.trust
@@ -533,6 +702,35 @@ class FakeServer {
               : GateOutcome.rejected,
         );
         return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.confirmBriefings):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final upTo = ConfirmBriefingsRequestMapper.fromJson(request.body).round;
+        unreadBriefings = [...unreadBriefings.where((round) => round > upTo)];
+        return _ok(companyView(company).toJson());
+      case ('POST', ApiPaths.closeBriefing):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        final id = body['caseId'] as String;
+        closedBriefings.add(id);
+        counter = [
+          for (final slot in counter)
+            slot.briefing?.id == id ? const CounterSlot() : slot,
+        ];
+        gate = [
+          for (final slot in gate)
+            slot.briefing?.id == id ? const GateSlot() : slot,
+        ];
+        return _ok(companyView(company).toJson());
+      case ('GET', ApiPaths.settlements):
+        if (company == null) return _refuse(ApiErrorCode.unauthorized);
+        if (refuseSettlements case final code?) return _refuse(code);
+        return _ok(SettlementsView(rounds: settlements).toJson());
+      case ('POST', ApiPaths.consoleAttack):
+        if (!console) return _refuse(ApiErrorCode.unauthorized);
+        selectedAttacks.add(body['id'] as String);
+        consoleSettlement = consoleSettlement?.copyWith(
+          selectedAttack: body['id'] as String,
+        );
+        return _ok(consoleView.toJson());
       case ('POST', ApiPaths.signatureCheck):
         if (company == null) return _refuse(ApiErrorCode.unauthorized);
         final check = SignatureCheckRequestMapper.fromJson(request.body);
@@ -559,6 +757,10 @@ class FakeServer {
             gameAddress: selectedAddress,
             companies: companies,
             game: game,
+            trust: trust,
+            handledCases: handledCases,
+            settlement: projectedSettlement,
+            standings: standings,
           ).toJson(),
         );
       case ('POST', ApiPaths.consoleLogin):
@@ -573,7 +775,9 @@ class FakeServer {
         return _ok(consoleView.toJson());
       case ('POST', ApiPaths.consoleAction):
         if (!console) return _refuse(ApiErrorCode.unauthorized);
-        actions.add(GameActionMapper.fromValue(body['action']));
+        final sent = GameActionRequestMapper.fromJson(request.body);
+        actions.add(sent.action);
+        shownSteps.add(sent.shownStep);
         return _ok(consoleView.toJson());
       case ('POST', ApiPaths.consoleAddress):
         if (!console) return _refuse(ApiErrorCode.unauthorized);
@@ -644,6 +848,23 @@ class FakeServer {
     statusCode,
     headers: {'content-type': 'application/json; charset=utf-8'},
   );
+}
+
+/// The figures of a company at the console.
+class ConsoleStats {
+  const ConsoleStats({
+    this.counter = none,
+    this.gate = none,
+    this.points = 0,
+    this.since,
+  });
+
+  static const none = DeskTally(right: 0, wrong: 0, expired: 0, open: 0);
+
+  final DeskTally counter;
+  final DeskTally gate;
+  final int points;
+  final Duration? since;
 }
 
 class FakeChannel extends Fake implements WebSocketChannel {

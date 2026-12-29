@@ -293,14 +293,23 @@ void main() {
       await app.serverChanges(() => app.server.close('a', CaseOutcome.issued));
       await expectGone(app, 'schon ein Zertifikat eingereicht');
     });
+  });
 
-    testApp('when the round ends', (app) async {
-      await entered(app);
-      await app.serverChanges(
-        () => app.server.game = status(GameState.settlement),
-      );
-      await expectGone(app, 'Die Runde ist vorbei');
-    });
+  testApp('the end of the round closes the open case and says what was lost', (
+    app,
+  ) async {
+    await atDesk(app);
+    await app.tap(mueller);
+    await app.enter(pasteLabel, pem);
+
+    await app.serverChanges(
+      () => app.server.game = status(GameState.settlement),
+    );
+
+    expect(find.text(back), findsNothing);
+    expect(find.textContaining('Die Runde ist vorbei'), findsOneWidget);
+    expect(find.textContaining('nicht eingereicht'), findsOneWidget);
+    expect(sent(app), 0);
   });
 
   testApp('a text that was sent is not called not handed in', (app) async {

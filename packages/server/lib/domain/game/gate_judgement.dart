@@ -6,43 +6,94 @@ import '../pki/pki.dart';
 import 'effective_defects.dart';
 import 'gate.dart';
 
-/// What is right about a verdict, by the state at this moment (Spielregeln
-/// §6.2). An attack is judged by the catalog; every other certificate is checked
-/// against the [directory] as it is now.
-GateVerdict judgeVerdict(
-  ConnectionCase connection, {
-  required Decision decision,
-  required RejectionReason? reason,
-  required DirectorySnapshot directory,
-  required DateTime now,
-}) {
-  final source = connection.source;
-  final found = source is AttackSource
-      ? source.attack.defects
-      : checkCertificate(
-          cert: connection.certificate,
-          presentedChain: [connection.sentAlong],
-          directory: directory,
-          purpose: Purpose.tlsServer,
-          now: now,
-          targetHost: connection.target,
-        );
-  final defects = effectiveDefects(found, connection.round);
-  final rightReasons = source is AttackSource
-      ? source.attack.rightReasons
-      : reasonsFor(defects);
-  final rejected = decision == Decision.reject;
-  final decisionRight = rejected == defects.isNotEmpty;
-  return GateVerdict(
-    connection: connection,
-    decision: decision,
-    reason: reason,
-    decisionRight: decisionRight,
-    reasonRight: rejected && decisionRight
-        ? rightReasons.contains(reason)
-        : null,
-    effectiveDefects: defects,
+/// What the coordinator knows about a connection at one moment.
+class Assessment {
+  Assessment._({
+    required this.connection,
+    required this.directory,
+    required this.found,
+    required this.defects,
+    required this.rightReasons,
+  });
+
+  /// By the state at this moment (Spielregeln §6.2). An attack is judged by the
+  /// catalog; every other certificate is checked against the [directory] as it
+  /// is now.
+  factory Assessment.of(
+    ConnectionCase connection, {
+    required DirectorySnapshot directory,
+    required DateTime now,
+  }) {
+    final source = connection.source;
+    final found = source is AttackSource
+        ? source.attack.defects
+        : checkCertificate(
+            cert: connection.certificate,
+            presentedChain: [connection.sentAlong],
+            directory: directory,
+            purpose: Purpose.tlsServer,
+            now: now,
+            targetHost: connection.target,
+          );
+    final defects = effectiveDefects(found, connection.round);
+    return Assessment._(
+      connection: connection,
+      directory: directory,
+      found: found,
+      defects: defects,
+      rightReasons: source is AttackSource
+          ? source.attack.rightReasons
+          : reasonsFor(defects),
+    );
+  }
+
+  final ConnectionCase connection;
+  final DirectorySnapshot directory;
+
+  /// All defects, whichever round they count from.
+  final List<Defect> found;
+
+  /// Those that count in the round of the [connection].
+  final List<Defect> defects;
+
+  final Set<RejectionReason> rightReasons;
+
+  /// The way from the certificate towards the Root.
+  late final List<ChainLink> chain = trace(defects);
+
+  /// The same with other [defects].
+  List<ChainLink> trace(List<Defect> defects) => traceChain(
+    connection.certificate,
+    [connection.sentAlong],
+    directory,
+    defects,
   );
+}
+
+/// A verdict a company has given, with what the server knows about it.
+class GateVerdict {
+  const GateVerdict(
+    this.assessment, {
+    required this.decision,
+    required this.reason,
+  });
+
+  final Assessment assessment;
+  final Decision decision;
+  final RejectionReason? reason;
+
+  /// With its round and source.
+  ConnectionCase get connection => assessment.connection;
+
+  List<Defect> get effectiveDefects => assessment.defects;
+
+  bool get decisionRight =>
+      (decision == Decision.reject) == effectiveDefects.isNotEmpty;
+
+  /// Null unless the certificate was rightly rejected.
+  bool? get reasonRight => decision == Decision.reject && decisionRight
+      ? assessment.rightReasons.contains(reason)
+      : null;
 }
 
 /// What a rightly rejected certificate is complained about, in the order of the

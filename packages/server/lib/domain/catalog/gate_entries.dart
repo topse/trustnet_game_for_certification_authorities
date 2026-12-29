@@ -13,7 +13,7 @@ String studentSourceName(String company) => 'Zertifikat von $company';
 enum GateAttack {
   selfSigned(
     id: 'K1',
-    shortName: 'Selbstsigniertes Zertifikat',
+    shortName: 'Selbstsigniert',
     round: 1,
     defects: [Defect.chain],
     rightReasons: {RejectionReason.chain},
@@ -60,7 +60,4 @@ enum GateAttack {
   final int keysNeeded;
 
   String get title => '$id – $shortName';
-
-  /// Attacks of the running round come twice as often (Spielregeln §4.4).
-  int weightIn(int round) => this.round == round ? 2 : 1;
 }

@@ -3,6 +3,7 @@ import 'package:dart_mappable/dart_mappable.dart';
 import 'desk.dart';
 import 'game_status.dart';
 import 'onboarding.dart';
+import 'settlement.dart';
 
 part 'company.mapper.dart';
 
@@ -48,7 +49,12 @@ class CompanyView with CompanyViewMappable {
     required this.vanishesOnLeaving,
     required this.onboarding,
     required this.game,
+    required this.points,
+    required this.trust,
+    required this.briefings,
+    required this.unreadBriefings,
     this.desk,
+    this.standings,
   });
 
   final String name;
@@ -61,8 +67,23 @@ class CompanyView with CompanyViewMappable {
   final OnboardingView onboarding;
   final GameStatus game;
 
+  /// The score and the network's trust after the last settlement. What the
+  /// running round has changed is not in them.
+  final int points;
+  final int trust;
+
+  /// All that have been issued, the first round first.
+  final List<Briefing> briefings;
+
+  /// The rounds whose briefing the company has yet to confirm. Until then it
+  /// has no [desk].
+  final List<int> unreadBriefings;
+
   /// Only during a round, and only for an operational company.
   final DeskView? desk;
+
+  /// Only in [GameState.ended].
+  final FinalStandings? standings;
 }
 
 /// What everyone may know about a company.

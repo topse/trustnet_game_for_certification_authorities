@@ -61,15 +61,25 @@ class CertificateActions extends StatelessWidget {
 Future<void> showCertificate(
   BuildContext context,
   CertificateDetails certificate,
-  CompanyModel company,
-) => showDialog<void>(
+  CompanyModel company, {
+  Set<CertificateField> highlighted = const {},
+}) => showDialog<void>(
   context: context,
-  builder: (context) =>
-      _CertificateDialog(certificate: certificate, company: company),
+  builder: (context) => _CertificateDialog(
+    certificate: certificate,
+    company: company,
+    highlighted: highlighted,
+  ),
 );
 
 class _CertificateDialog extends WatchingWidget {
-  const _CertificateDialog({required this.certificate, required this.company});
+  const _CertificateDialog({
+    required this.certificate,
+    required this.company,
+    required this.highlighted,
+  });
+
+  final Set<CertificateField> highlighted;
 
   final CertificateDetails certificate;
   final CompanyModel company;
@@ -87,7 +97,10 @@ class _CertificateDialog extends WatchingWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
-      child: CertificateView(certificate: certificate),
+      child: CertificateView(
+        certificate: certificate,
+        highlighted: highlighted,
+      ),
     );
   }
 }

@@ -2,16 +2,28 @@ import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 import '../files/pem_actions.dart';
+import '../settlement/settlement_texts.dart';
 import '../theme/theme.dart';
 import '../widgets/copyable_area.dart';
 import 'certificate_texts.dart';
 
 /// A certificate with all its fields in a fixed order (Bildschirme.md §2.11).
-/// It states facts and neither judges nor highlights.
+/// It states facts and never judges; only where a case is resolved are the
+/// [highlighted] fields marked.
 class CertificateView extends StatelessWidget {
-  const CertificateView({super.key, required this.certificate});
+  const CertificateView({
+    super.key,
+    required this.certificate,
+    this.highlighted = const {},
+    this.excerpt = false,
+  });
 
   final CertificateDetails certificate;
+  final Set<CertificateField> highlighted;
+
+  /// Only holder, issuer and the [highlighted] fields, without anything to
+  /// operate: for the projection.
+  final bool excerpt;
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +31,17 @@ class CertificateView extends StatelessWidget {
     List<String> list(List<String>? values) =>
         values == null || values.isEmpty ? absent : values;
     final constraints = certificate.basicConstraints;
+
+    Widget? field(CertificateField? id, String label, List<String> values) {
+      final marked = highlighted.contains(id);
+      final always =
+          id == CertificateField.subject || id == CertificateField.issuer;
+      if (excerpt && !marked && !always) return null;
+      final shown = _Field(label, values);
+      return marked
+          ? Highlight(label: SettlementTexts.decisive, child: shown)
+          : shown;
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -31,12 +54,18 @@ class CertificateView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 8,
               children: [
-                _Field(CertificateTexts.subject, [certificate.subject]),
-                _Field(CertificateTexts.issuer, [certificate.issuer]),
-                _Field(CertificateTexts.serialNumber, [
-                  certificate.serialNumber,
+                ?field(CertificateField.subject, CertificateTexts.subject, [
+                  certificate.subject,
                 ]),
-                _Field(CertificateTexts.validity, [
+                ?field(CertificateField.issuer, CertificateTexts.issuer, [
+                  certificate.issuer,
+                ]),
+                ?field(
+                  CertificateField.serialNumber,
+                  CertificateTexts.serialNumber,
+                  [certificate.serialNumber],
+                ),
+                ?field(CertificateField.validity, CertificateTexts.validity, [
                   CertificateTexts.from(
                     CertificateTexts.time(certificate.validFrom),
                   ),
@@ -44,39 +73,51 @@ class CertificateView extends StatelessWidget {
                     CertificateTexts.time(certificate.validUntil),
                   ),
                 ]),
-                _Field(
+                ?field(
+                  CertificateField.subjectAltNames,
                   CertificateTexts.subjectAltNames,
                   list(certificate.subjectAltNames),
                 ),
-                _Field(CertificateTexts.basicConstraints, [
-                  if (constraints == null)
-                    CertificateTexts.absent
-                  else
-                    CertificateTexts.constraints(constraints),
-                ]),
-                _Field(CertificateTexts.keyUsage, [
+                ?field(
+                  CertificateField.basicConstraints,
+                  CertificateTexts.basicConstraints,
+                  [
+                    if (constraints == null)
+                      CertificateTexts.absent
+                    else
+                      CertificateTexts.constraints(constraints),
+                  ],
+                ),
+                ?field(CertificateField.keyUsage, CertificateTexts.keyUsage, [
                   list(certificate.keyUsage).join(', '),
                 ]),
-                _Field(CertificateTexts.extendedKeyUsage, [
-                  list(certificate.extendedKeyUsage).join(', '),
-                ]),
+                ?field(
+                  CertificateField.extendedKeyUsage,
+                  CertificateTexts.extendedKeyUsage,
+                  [list(certificate.extendedKeyUsage).join(', ')],
+                ),
                 // Belongs to CA certificates; shown wherever it occurs.
                 if ((constraints?.isCa ?? false) ||
                     certificate.nameConstraints != null)
-                  _Field(
+                  ?field(
+                    null,
                     CertificateTexts.nameConstraints,
                     list(certificate.nameConstraints),
                   ),
-                _Field(CertificateTexts.keyIds, [
+                ?field(null, CertificateTexts.keyIds, [
                   CertificateTexts.subjectKeyId(certificate.subjectKeyId),
                   CertificateTexts.authorityKeyId(certificate.authorityKeyId),
                 ]),
-                _Field(CertificateTexts.fingerprint, [certificate.fingerprint]),
+                ?field(
+                  CertificateField.fingerprint,
+                  CertificateTexts.fingerprint,
+                  [certificate.fingerprint],
+                ),
               ],
             ),
           ),
         ),
-        PemActions(pem: certificate.pem),
+        if (!excerpt) PemActions(pem: certificate.pem),
       ],
     );
   }

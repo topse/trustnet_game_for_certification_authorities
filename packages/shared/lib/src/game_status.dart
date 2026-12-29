@@ -25,7 +25,9 @@ class RoundStatus with RoundStatusMappable {
     required this.number,
     required this.topic,
     this.remaining,
+    this.untilHalftime,
     this.paused = false,
+    this.last = false,
   });
 
   final int number;
@@ -37,5 +39,12 @@ class RoundStatus with RoundStatusMappable {
   /// be wrong.
   final Duration? remaining;
 
+  /// Time left until the companies are told to swap desks; null once that is
+  /// over, and outside [GameState.round].
+  final Duration? untilHalftime;
+
   final bool paused;
+
+  /// Whether no further round follows this one.
+  final bool last;
 }

@@ -6,10 +6,13 @@ import 'package:watch_it/watch_it.dart';
 import '../server/api_client.dart';
 import '../server/view_feed.dart';
 import '../services.dart';
+import '../settlement/ranking_table.dart';
+import '../settlement/settlement_texts.dart';
 import '../theme/theme.dart';
 import '../widgets/company_status.dart';
 import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
+import 'projected_settlement.dart';
 import 'projection_texts.dart';
 
 /// What the beamer shows under `/projektion`. Nothing to operate, and
@@ -28,6 +31,8 @@ class ProjectionPage extends WatchingWidget {
     );
     watch(feed);
     final view = feed.data;
+    final arrival = createOnce(_Arrival.new, dispose: (_) {});
+    final animate = arrival.follow(view);
     return Scaffold(
       body: Padding(
         padding: const EdgeInsets.all(16),
@@ -44,7 +49,7 @@ class ProjectionPage extends WatchingWidget {
                         child: Text(ProjectionTexts.loading),
                       ),
                     )
-                  : _Screen(feed: feed, view: view),
+                  : _Screen(feed: feed, view: view, animate: animate),
             ),
           ],
         ),
@@ -53,29 +58,60 @@ class ProjectionPage extends WatchingWidget {
   }
 }
 
+/// Tells a projection that was there when the round ended from one that comes
+/// later: only the first shows the incidents happening.
+class _Arrival {
+  bool _sawRound = false;
+
+  bool follow(ProjectionView? view) {
+    if (view?.game.state == GameState.round) {
+      _sawRound = true;
+    } else if (view?.settlement?.step case final step?
+        when step != SettlementStep.damage) {
+      _sawRound = false;
+    }
+    return _sawRound;
+  }
+}
+
 class _Screen extends StatelessWidget {
-  const _Screen({required this.feed, required this.view});
+  const _Screen({
+    required this.feed,
+    required this.view,
+    required this.animate,
+  });
 
   final ViewFeed<ProjectionView> feed;
   final ProjectionView view;
+  final bool animate;
 
   @override
   Widget build(BuildContext context) => switch (view.game.state) {
     GameState.lobby => _Lobby(view: view),
     GameState.ready => _Ready(view: view),
-    GameState.round => _Round(feed: feed, round: view.game.round!),
+    GameState.round => _Round(feed: feed, view: view),
     GameState.tutorial => const _Notice(
       title: ProjectionTexts.tutorialTitle,
       text: ProjectionTexts.tutorialText,
     ),
-    GameState.settlement => const _Notice(
-      title: ProjectionTexts.settlementTitle,
-      text: ProjectionTexts.settlementText,
-    ),
-    GameState.ended => const _Notice(
-      title: ProjectionTexts.endedTitle,
-      text: ProjectionTexts.endedText,
-    ),
+    GameState.settlement => switch (view.settlement) {
+      final settlement? => ProjectedSettlementView(
+        key: ValueKey(view.game.round?.number),
+        settlement: settlement,
+        animate: animate,
+      ),
+      null => const _Notice(
+        title: ProjectionTexts.settlementTitle,
+        text: ProjectionTexts.settlementText,
+      ),
+    },
+    GameState.ended => switch (view.standings) {
+      final standings? => _Final(standings),
+      null => const _Notice(
+        title: ProjectionTexts.endedTitle,
+        text: ProjectionTexts.endedText,
+      ),
+    },
   };
 }
 
@@ -240,13 +276,14 @@ class _Ready extends StatelessWidget {
 }
 
 class _Round extends WatchingWidget {
-  const _Round({required this.feed, required this.round});
+  const _Round({required this.feed, required this.view});
 
   final ViewFeed<ProjectionView> feed;
-  final RoundStatus round;
+  final ProjectionView view;
 
   @override
   Widget build(BuildContext context) {
+    final round = view.game.round!;
     final remaining = watch(feed.countdown).value;
     final text = AppText.of(context);
     return ScreenField(
@@ -269,10 +306,41 @@ class _Round extends WatchingWidget {
             round.paused ? ProjectionTexts.pause : '',
             style: text.largeNumber,
           ),
+          SegmentBar(
+            label: SettlementTexts.trust,
+            value: view.trust,
+            large: true,
+          ),
+          Text(ProjectionTexts.handled(view.handledCases)),
         ],
       ),
     );
   }
+}
+
+/// What has become of the network, and who did how well.
+class _Final extends StatelessWidget {
+  const _Final(this.standings);
+
+  final FinalStandings standings;
+
+  @override
+  Widget build(BuildContext context) => FitScreen(
+    title: ProjectionTexts.endedTitle,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        Heading(SettlementTexts.classResult(standings.result)),
+        SegmentBar(
+          label: SettlementTexts.trust,
+          value: standings.trust,
+          large: true,
+        ),
+        RankingTable(ranking: standings.ranking, perColumn: 8),
+      ],
+    ),
+  );
 }
 
 class _Notice extends StatelessWidget {

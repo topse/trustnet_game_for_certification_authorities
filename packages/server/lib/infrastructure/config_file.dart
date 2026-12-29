@@ -1,0 +1,297 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:yaml/yaml.dart';
+
+import '../domain/game/game_config.dart';
+
+/// Why the configuration file can't be used, in words for the facilitator.
+class ConfigFileException implements Exception {
+  const ConfigFileException(this.message, {required this.invalid});
+
+  final String message;
+
+  /// Whether the content is at fault, not the access.
+  final bool invalid;
+
+  @override
+  String toString() => message;
+}
+
+/// Reads the game's numbers from the YAML file at [path]. A value the file
+/// leaves out keeps its default, and so do all of them if an [optional] file
+/// is not there.
+GameConfig readConfigFile(String path, {bool optional = false}) {
+  final String text;
+  try {
+    final file = File(path);
+    if (optional &&
+        FileSystemEntity.typeSync(path) == FileSystemEntityType.notFound) {
+      return const GameConfig();
+    }
+    text = utf8.decode(file.readAsBytesSync());
+  } on FileSystemException catch (error) {
+    throw ConfigFileException(
+      'Die Konfigurationsdatei "$path" lässt sich nicht lesen: '
+      '${error.osError?.message.trim() ?? error.message}.',
+      invalid: false,
+    );
+  } on FormatException {
+    throw ConfigFileException(
+      'Die Konfigurationsdatei "$path" ist kein UTF-8-Text.',
+      invalid: true,
+    );
+  }
+
+  final YamlNode document;
+  try {
+    document = loadYamlNode(text);
+  } on YamlException catch (error) {
+    final line = error.span?.start.line;
+    throw ConfigFileException(
+      'Die Konfigurationsdatei "$path" ist kein gültiges YAML'
+      '${line == null ? '' : ' (Zeile ${line + 1})'}: ${error.message}',
+      invalid: true,
+    );
+  }
+  return _read(
+    _Section(path, document, line: document.span.start.line, leaves: {}),
+  );
+}
+
+/// Every key the file may have, those of a section as `section.key`.
+Set<String> get configFileKeys {
+  final empty = _Section('', YamlScalar.wrap(null), line: 0, leaves: {});
+  _read(empty);
+  return empty.leaves;
+}
+
+GameConfig _read(_Section file) {
+  const defaults = GameConfig();
+  Duration minutes(String key, Duration fallback) =>
+      Duration(minutes: file.number(key, fallback.inMinutes, min: 1));
+
+  final shares = file.section('gateShares');
+  final attackShare = shares.number('attack', defaults.attackShare);
+  final studentShare = shares.number('student', defaults.studentShare);
+  final neighbourShare = shares.number('neighbour', defaults.neighbourShare);
+  if (attackShare + studentShare + neighbourShare == 0) {
+    file.fail('gateShares', 'braucht mindestens einen Anteil über 0');
+  }
+
+  final config = GameConfig(
+    roundDuration: minutes('roundDurationMinutes', defaults.roundDuration),
+    extension: minutes('extensionMinutes', defaults.extension),
+    roundCount: file.number('roundCount', defaults.roundCount, min: 1, max: 4),
+    slotsPerDesk: file.number(
+      'slotsPerDesk',
+      defaults.slotsPerDesk,
+      min: 1,
+      max: 6,
+    ),
+    refillDelay: Duration(
+      seconds: file.number(
+        'refillDelaySeconds',
+        defaults.refillDelay.inSeconds,
+      ),
+    ),
+    requestDeadline: minutes(
+      'requestDeadlineMinutes',
+      defaults.requestDeadline,
+    ),
+    connectionDeadline: minutes(
+      'connectionDeadlineMinutes',
+      defaults.connectionDeadline,
+    ),
+    attackShare: attackShare,
+    studentShare: studentShare,
+    neighbourShare: neighbourShare,
+    maxPresentations: file.number(
+      'maxPresentations',
+      defaults.maxPresentations,
+      min: 1,
+    ),
+    currentRoundWeight: file.number(
+      'currentRoundWeight',
+      defaults.currentRoundWeight,
+      min: 1,
+    ),
+    handCheckRounds: file.numbers(
+      'handCheckRounds',
+      defaults.handCheckRounds,
+      min: 1,
+      max: 4,
+    ),
+    points: _readPoints(file.section('points')),
+    trust: _readTrust(file.section('trust')),
+  );
+  shares.rejectUnknownKeys();
+  file.rejectUnknownKeys();
+  return config;
+}
+
+PointValues _readPoints(_Section points) {
+  const defaults = PointValues();
+  int gain(String key, int fallback) => points.number(key, fallback);
+  int loss(String key, int fallback) =>
+      points.number(key, fallback, min: null, max: 0);
+
+  final values = PointValues(
+    issuedCorrectly: gain('issuedCorrectly', defaults.issuedCorrectly),
+    issuedFaulty: loss('issuedFaulty', defaults.issuedFaulty),
+    complaintResolved: gain('complaintResolved', defaults.complaintResolved),
+    trustedRightly: gain('trustedRightly', defaults.trustedRightly),
+    rejectedRightReason: gain(
+      'rejectedRightReason',
+      defaults.rejectedRightReason,
+    ),
+    rejectedWrongReason: gain(
+      'rejectedWrongReason',
+      defaults.rejectedWrongReason,
+    ),
+    rejectedFlawless: loss('rejectedFlawless', defaults.rejectedFlawless),
+    trustedFaulty: loss('trustedFaulty', defaults.trustedFaulty),
+    expired: loss('expired', defaults.expired),
+  );
+  points.rejectUnknownKeys();
+  return values;
+}
+
+TrustValues _readTrust(_Section trust) {
+  const defaults = TrustValues();
+  final values = TrustValues(
+    start: trust.number('start', defaults.start, min: 1),
+    recovery: trust.number('recovery', defaults.recovery),
+    afterOutage: trust.number('afterOutage', defaults.afterOutage, min: 1),
+    attackTrusted: trust.number('attackTrusted', defaults.attackTrusted),
+    faultyCertificateTrusted: trust.number(
+      'faultyCertificateTrusted',
+      defaults.faultyCertificateTrusted,
+    ),
+    referenceCompanies: trust.number(
+      'referenceCompanies',
+      defaults.referenceCompanies,
+      min: 1,
+    ),
+    stableFrom: trust.number('stableFrom', defaults.stableFrom),
+    damagedFrom: trust.number('damagedFrom', defaults.damagedFrom),
+  );
+  trust.rejectUnknownKeys();
+  if (values.afterOutage > values.start) {
+    trust.fail('afterOutage', 'darf nicht über start (${values.start}) liegen');
+  }
+  if (values.stableFrom > values.start) {
+    trust.fail('stableFrom', 'darf nicht über start (${values.start}) liegen');
+  }
+  if (values.damagedFrom >= values.stableFrom) {
+    trust.fail(
+      'damagedFrom',
+      'muss unter stableFrom (${values.stableFrom}) liegen',
+    );
+  }
+  return values;
+}
+
+/// The keys of one level of the file. Those nobody has asked for by the time of
+/// [rejectUnknownKeys] are unknown.
+class _Section {
+  _Section(
+    this.path,
+    YamlNode node, {
+    required this.line,
+    required this.leaves,
+    this.prefix = '',
+  }) {
+    if (node is YamlMap) {
+      for (final MapEntry(:key, :value) in node.nodes.entries) {
+        final keyNode = key as YamlNode;
+        _entries['${keyNode.value}'] = (
+          line: keyNode.span.start.line,
+          value: value,
+        );
+      }
+    } else if (node.value != null) {
+      _failAt(
+        line,
+        prefix.isEmpty
+            ? 'Die Datei muss aus Einträgen „Schlüssel: Wert“ bestehen'
+            : '„${prefix.substring(0, prefix.length - 1)}“ erwartet '
+                  'eingerückte Einträge „Schlüssel: Wert“',
+      );
+    }
+  }
+
+  final String path;
+
+  /// What stands before a key of this level in messages.
+  final String prefix;
+
+  /// Where the section begins, counted from 0.
+  final int line;
+
+  final _entries = <String, ({int line, YamlNode value})>{};
+  final _known = <String>{};
+
+  /// The keys of values asked for so far, in all sections of the file.
+  final Set<String> leaves;
+
+  _Section section(String key) {
+    _known.add(key);
+    final entry = _entries[key];
+    return _Section(
+      path,
+      entry?.value ?? YamlScalar.wrap(null),
+      line: entry?.line ?? line,
+      leaves: leaves,
+      prefix: '$prefix$key.',
+    );
+  }
+
+  ({int line, YamlNode value})? _valueOf(String key) {
+    _known.add(key);
+    leaves.add('$prefix$key');
+    return _entries[key];
+  }
+
+  /// A whole number from [min] to [max]; null means unbounded.
+  int number(String key, int fallback, {int? min = 0, int? max}) {
+    final entry = _valueOf(key);
+    if (entry == null) return fallback;
+    return _checked(key, entry.value.value, min, max);
+  }
+
+  Set<int> numbers(
+    String key,
+    Set<int> fallback, {
+    required int min,
+    required int max,
+  }) {
+    final entry = _valueOf(key);
+    if (entry == null) return fallback;
+    final list = entry.value;
+    if (list is! YamlList) fail(key, 'erwartet eine Liste, z. B. [1, 2]');
+    return {for (final value in list) _checked(key, value, min, max)};
+  }
+
+  int _checked(String key, Object? value, int? min, int? max) {
+    if (value is! int) fail(key, 'erwartet eine ganze Zahl');
+    if (min != null && value < min) fail(key, 'muss mindestens $min sein');
+    if (max != null && value > max) fail(key, 'darf höchstens $max sein');
+    return value;
+  }
+
+  void rejectUnknownKeys() {
+    for (final key in _entries.keys) {
+      if (!_known.contains(key)) fail(key, 'ist ein unbekannter Schlüssel');
+    }
+  }
+
+  /// Names the line of [key], or of the section if the file leaves it out.
+  Never fail(String key, String problem) =>
+      _failAt(_entries[key]?.line ?? line, '„$prefix$key“ $problem');
+
+  Never _failAt(int line, String problem) => throw ConfigFileException(
+    'Konfigurationsdatei "$path", Zeile ${line + 1}: $problem.',
+    invalid: true,
+  );
+}

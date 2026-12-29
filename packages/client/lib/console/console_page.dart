@@ -28,6 +28,7 @@ class ConsolePage extends WatchingWidget {
     final data = model.feed.data;
     final view = data?.view;
     return TopAlignedPage(
+      maxWidth: 1080,
       header: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -51,8 +52,10 @@ class ConsolePage extends WatchingWidget {
         spacing: 16,
         children: [
           if (view != null) ...[
+            if (view.settlement case final settlement?)
+              _Settlement(model: model, settlement: settlement),
             _Projection(model: model, view: view),
-            _Companies(model: model, companies: view.companies),
+            _Companies(model: model, view: view),
             Align(
               alignment: Alignment.centerRight,
               child: AppButton.secondary(
@@ -148,6 +151,19 @@ class _Control extends WatchingWidget {
                   ),
               ],
             ),
+          Wrap(
+            spacing: 16,
+            children: [
+              Text(ConsoleTexts.trust(view.trust)),
+              if (view.game.state == GameState.round)
+                Text(ConsoleTexts.runningDamage(view.runningDamage)),
+            ],
+          ),
+          if (view.settlement case ConsoleSettlement(
+            outage: true,
+            :final trustAfterOutage,
+          ))
+            InlineMessage.notice(ConsoleTexts.outage(trustAfterOutage)),
           if (view.possibleActions.isEmpty)
             const Text(ConsoleTexts.noActions)
           else
@@ -163,6 +179,7 @@ class _Control extends WatchingWidget {
                     model: model,
                     action: action,
                     round: round?.number,
+                    settlement: view.settlement,
                     primary: index == 0,
                   ),
               ],
@@ -182,8 +199,11 @@ class _ActionButton extends StatelessWidget {
     required this.model,
     required this.action,
     required this.round,
+    required this.settlement,
     required this.primary,
   });
+
+  final ConsoleSettlement? settlement;
 
   final ConsoleModel model;
   final GameAction action;
@@ -192,7 +212,11 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final caption = ConsoleTexts.action(action, round);
+    final caption = ConsoleTexts.action(
+      action,
+      round,
+      trustAfterOutage: settlement?.trustAfterOutage,
+    );
     final onPressed = model.stepsDisabled ? null : () => _run(context, caption);
     return primary
         ? AppButton(label: caption, onPressed: onPressed)
@@ -200,7 +224,11 @@ class _ActionButton extends StatelessWidget {
   }
 
   Future<void> _run(BuildContext context, String caption) async {
-    final consequence = ConsoleTexts.consequence(action, round);
+    final consequence = ConsoleTexts.consequence(
+      action,
+      round,
+      outage: settlement?.outage ?? false,
+    );
     if (consequence != null) {
       final confirmed = await confirm(
         context,
@@ -280,50 +308,167 @@ class _Projection extends StatelessWidget {
 /// The server offers this address only when it found no network.
 bool _isLocalhost(String address) => Uri.parse(address).host == 'localhost';
 
-/// The companies; a click on one opens its details.
-class _Companies extends StatelessWidget {
-  const _Companies({required this.model, required this.companies});
+/// What the facilitator chooses in the settlement.
+class _Settlement extends StatelessWidget {
+  const _Settlement({required this.model, required this.settlement});
 
   final ConsoleModel model;
-  final List<ConsoleCompany> companies;
+  final ConsoleSettlement settlement;
 
   @override
   Widget build(BuildContext context) => AppWindow(
-    title: ConsoleTexts.companies,
+    title: ConsoleTexts.settlement,
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 12,
       children: [
-        if (companies.isEmpty) const Text(ConsoleTexts.noCompanies),
-        for (final company in companies)
-          Wrap(
-            key: ValueKey(company.slug),
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              AppButton.secondary(
-                label: company.name,
-                onPressed: () => _open(context, company.slug),
-              ),
-              Text(operationalStatus(company.operational)),
-              SizedBox(
-                width: double.infinity,
-                child: Text(ConsoleTexts.counterLine(company.counter)),
-              ),
-              SizedBox(
-                width: double.infinity,
-                child: Text(ConsoleTexts.gateLine(company.gate)),
-              ),
-            ],
+        Text(ConsoleTexts.step(settlement.step)),
+        const Heading(ConsoleTexts.attack),
+        if (settlement.attacks.isEmpty) const Text(ConsoleTexts.noAttacks),
+        for (final choice in settlement.attacks)
+          AppButton.secondary(
+            key: ValueKey(choice.id),
+            label: ConsoleTexts.attackChoice(choice),
+            icon: choice.id == settlement.selectedAttack ? Icons.check : null,
+            selected: choice.id == settlement.selectedAttack,
+            onPressed: model.busy ? null : () => model.selectAttack(choice.id),
           ),
-        // A company that is gone has no dialog left to say this in.
-        if (model.companyFailure case (:final slug, :final failure)
-            when companies.every((company) => company.slug != slug))
-          InlineMessage.error(ConsoleTexts.failure(failure)),
       ],
     ),
+  );
+}
+
+/// The companies with their figures; a click on one opens its details.
+class _Companies extends StatelessWidget {
+  const _Companies({required this.model, required this.view});
+
+  final ConsoleModel model;
+  final ConsoleView view;
+
+  /// Below this width, at normal text size, each company stands on its own.
+  static const _tableFrom = 900.0;
+
+  static const _columns = [
+    ConsoleTexts.company,
+    ConsoleTexts.companyStatus,
+    ConsoleTexts.counterColumn,
+    ConsoleTexts.gateColumn,
+    ConsoleTexts.points,
+    ConsoleTexts.lastActive,
+  ];
+
+  List<Widget> _cells(BuildContext context, ConsoleCompany company) => [
+    Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        AppButton.secondary(
+          label: company.name,
+          onPressed: () => _open(context, company.slug),
+        ),
+        Text(ConsoleTexts.deviceCount(company.deviceCount)),
+      ],
+    ),
+    Text(operationalStatus(company.operational)),
+    Text(ConsoleTexts.tally(company.counterTally)),
+    Text(ConsoleTexts.tally(company.gateTally)),
+    Text('${company.points}'),
+    _LastActive(model: model, view: view, since: company.sinceLastVerdict),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final companies = view.companies;
+    return AppWindow(
+      title: ConsoleTexts.companies,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          if (companies.isEmpty)
+            const Text(ConsoleTexts.noCompanies)
+          else
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+                return constraints.maxWidth >= _tableFrom * scale
+                    ? _table(context)
+                    : _list(context);
+              },
+            ),
+          // A company that is gone has no dialog left to say this in.
+          if (model.companyFailure case (:final slug, :final failure)
+              when companies.every((company) => company.slug != slug))
+            InlineMessage.error(ConsoleTexts.failure(failure)),
+        ],
+      ),
+    );
+  }
+
+  Widget _table(BuildContext context) {
+    Widget padded(Widget child) =>
+        Padding(padding: const EdgeInsets.all(6), child: child);
+    return Table(
+      columnWidths: const {
+        0: FlexColumnWidth(2),
+        1: FlexColumnWidth(1.6),
+        2: FlexColumnWidth(2),
+        3: FlexColumnWidth(2),
+        4: FlexColumnWidth(),
+        5: FlexColumnWidth(1.6),
+      },
+      border: const TableBorder(
+        horizontalInside: BorderSide(
+          color: Palette.edgeDark,
+          width: AppEdge.width,
+        ),
+      ),
+      children: [
+        TableRow(
+          children: [
+            for (final column in _columns)
+              padded(Text(column, style: AppText.of(context).data)),
+          ],
+        ),
+        for (final company in view.companies)
+          TableRow(
+            key: ValueKey(company.slug),
+            children: [
+              for (final cell in _cells(context, company)) padded(cell),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _list(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [
+      for (final company in view.companies)
+        PaperSheet(
+          key: ValueKey(company.slug),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 8,
+            children: [
+              for (final (index, cell) in _cells(context, company).indexed)
+                if (index == 0)
+                  cell
+                else
+                  MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_columns[index], style: AppText.of(context).data),
+                        cell,
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        ),
+    ],
   );
 
   void _open(BuildContext context, String slug) {
@@ -332,5 +477,33 @@ class _Companies extends StatelessWidget {
       context: context,
       builder: (context) => CompanyDialog(model: model, slug: slug),
     );
+  }
+}
+
+/// How long a company has not judged anything; it counts on with the round's
+/// time, so it stands still with it.
+class _LastActive extends WatchingWidget {
+  const _LastActive({
+    required this.model,
+    required this.view,
+    required this.since,
+  });
+
+  final ConsoleModel model;
+  final ConsoleView view;
+  final Duration? since;
+
+  static const _idleFrom = Duration(minutes: 3);
+
+  @override
+  Widget build(BuildContext context) {
+    final left = watch(model.feed.countdown).value;
+    var time = since;
+    if (time == null) return const Text(ConsoleTexts.noVerdictYet);
+    final atAnswer = view.game.round?.remaining;
+    if (atAnswer != null && left != null) time += atAnswer - left;
+    final shown = Text(ConsoleTexts.sinceVerdict(Counter.format(time)));
+    final idle = view.game.state == GameState.round && time >= _idleFrom;
+    return idle ? Highlight(label: ConsoleTexts.idle, child: shown) : shown;
   }
 }

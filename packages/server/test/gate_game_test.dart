@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:clock/clock.dart';
 import 'package:test/test.dart';
 import 'package:trustnet_server/domain/catalog/gate_entries.dart';
 import 'package:trustnet_server/domain/game/game.dart';
@@ -12,163 +11,20 @@ import 'package:trustnet_shared/trustnet_shared.dart'
 
 import 'pki/profile.dart';
 import 'support.dart';
+import 'table.dart';
 
 const _neighbours = ['alpentrust', 'hansesign', 'rheincert'];
-
-const _onlyAttacks = GameConfig(
-  attackShare: 100,
-  studentShare: 0,
-  neighbourShare: 0,
-);
-const _onlyNeighbours = GameConfig(
-  attackShare: 0,
-  studentShare: 0,
-  neighbourShare: 100,
-);
-const _onlyStudents = GameConfig(
-  attackShare: 0,
-  studentShare: 100,
-  neighbourShare: 0,
-);
-
-/// A game with companies whose CA keys are fixtures.
-class _Table {
-  _Table({GameConfig config = const GameConfig(), int seed = 1}) {
-    game = Game(
-      clock: Clock(() => now),
-      random: Random(seed),
-      authorities: testAuthorities(now),
-      keys: keys,
-      config: config,
-    )..apply(GameAction.openTutorial);
-  }
-
-  DateTime now = DateTime.utc(2027, 1, 11, 8);
-  final TestKeys keys = TestKeys();
-  late final Game game;
-  final _caKeys = <Company, String>{};
-
-  Company join(String name, String caKey) {
-    final company = game.found(name);
-    game.submitCaRequest(
-      company,
-      buildCsr(
-        subject: DistinguishedName.of(commonName: '$name CA'),
-        key: fixtureKey(caKey),
-      ).encoded,
-    );
-    game.confirmCaImport(
-      company,
-      hexWithColons(company.pendingCa!.certificate.fingerprint),
-    );
-    _caKeys[company] = caKey;
-    return company;
-  }
-
-  void start() {
-    game
-      ..apply(GameAction.prepareRounds)
-      ..apply(GameAction.startRound)
-      ..advance();
-  }
-
-  void nextRound() {
-    game
-      ..apply(GameAction.endRound)
-      ..apply(GameAction.startNextRound)
-      ..advance();
-  }
-
-  void repeatRound() {
-    game
-      ..apply(GameAction.endRound)
-      ..apply(GameAction.repeatRound)
-      ..advance();
-  }
-
-  void wait(Duration duration) {
-    now = now.add(duration);
-    game.advance();
-  }
-
-  List<ConnectionCase> connections(Company company) => [
-    for (final place in game.gateOf(company)!) ?place.open,
-  ];
-
-  /// Answers the [company]'s first request at the counter.
-  CounterCase upload(
-    Company company, {
-    String? signingKey,
-    String? caseId,
-    CounterCase? of,
-    bool isCa = false,
-  }) {
-    final answered = of ?? game.deskOf(company)!.first.open!;
-    game.issueCertificate(
-      company,
-      caseId ?? answered.id,
-      signRequest(
-        answered.request.csr.toPem(),
-        now: now,
-        company: company.name,
-        signingKey: fixtureKey(signingKey ?? _caKeys[company]!),
-        isCa: isCa,
-      ).encoded,
-    );
-    return answered;
-  }
-
-  List<Defect> check(ConnectionCase connection) => checkCertificate(
-    cert: connection.certificate,
-    presentedChain: [connection.sentAlong],
-    directory: DirectorySnapshot(
-      root: game.rootCertificate,
-      companies: [
-        for (final listing in game.directory)
-          DirectoryCompany(
-            caCertificate: listing.certificate,
-            namespace: listing.namespace,
-          ),
-      ],
-    ),
-    purpose: Purpose.tlsServer,
-    now: now,
-    targetHost: connection.target,
-  );
-
-  GateVerdict judge(
-    Company company,
-    ConnectionCase connection,
-    Decision decision, [
-    RejectionReason? reason,
-  ]) {
-    game.judgeConnection(company, connection.id, decision, reason);
-    return game.gateRecordOf(company).verdicts.last;
-  }
-
-  /// One connection of each attack, as far as the seed leads to them.
-  Map<GateAttack, ConnectionCase> attacks(Company company) {
-    final seen = <GateAttack, ConnectionCase>{};
-    for (var i = 0; i < 6 && seen.length < GateAttack.values.length; i++) {
-      for (final connection in connections(company)) {
-        seen[(connection.source as AttackSource).attack] = connection;
-      }
-      repeatRound();
-    }
-    return seen;
-  }
-}
 
 Matcher _refused(ApiErrorCode code) =>
     throwsA(isA<Refusal>().having((r) => r.code, 'code', code));
 
 void main() {
   group('the gate', () {
-    late _Table table;
+    late GameTable table;
     late Company nord;
 
     setUp(() {
-      table = _Table(config: _onlyNeighbours);
+      table = GameTable(config: onlyNeighbours);
       nord = table.join('NordCert', 'ca');
       table.start();
     });
@@ -281,7 +137,7 @@ void main() {
 
   group('a neighbour certificate (P1)', () {
     test('is flawless and comes with the CA from the directory', () {
-      final table = _Table(config: _onlyNeighbours);
+      final table = GameTable(config: onlyNeighbours);
       final nord = table.join('NordCert', 'ca');
       table.start();
 
@@ -308,7 +164,7 @@ void main() {
     });
 
     test('is of one of six fixed customers of each neighbour', () {
-      final table = _Table(config: _onlyNeighbours);
+      final table = GameTable(config: onlyNeighbours);
       final nord = table.join('NordCert', 'ca');
       table.start();
 
@@ -334,8 +190,8 @@ void main() {
     final xca = profileOf(readCertificate(fixture('xca_tls_server.crt')));
 
     test('has the profile of XCA\'s TLS_server template', () {
-      for (final config in [_onlyNeighbours, _onlyAttacks]) {
-        final table = _Table(config: config);
+      for (final config in [onlyNeighbours, onlyAttacks]) {
+        final table = GameTable(config: config);
         final nord = table.join('NordCert', 'ca');
         table.start();
 
@@ -363,8 +219,8 @@ void main() {
     });
 
     test('and its signatures are read the same way at the workbench', () {
-      for (final config in [_onlyNeighbours, _onlyAttacks]) {
-        final table = _Table(config: config);
+      for (final config in [onlyNeighbours, onlyAttacks]) {
+        final table = GameTable(config: config);
         final nord = table.join('NordCert', 'ca');
         table.start();
 
@@ -396,7 +252,7 @@ void main() {
     );
 
     test('is never a pupil company\'s before anything was uploaded', () {
-      final table = _Table();
+      final table = GameTable();
       final nord = table.join('NordCert', 'ca');
       table.join('SuedCert', 'customer');
       table.start();
@@ -410,7 +266,7 @@ void main() {
     });
 
     test('does not tell how likely an attack is', () {
-      final table = _Table();
+      final table = GameTable();
       final nord = table.join('NordCert', 'ca');
       final others = [
         table.join('SuedCert', 'customer'),
@@ -443,12 +299,12 @@ void main() {
   });
 
   group('the attacks', () {
-    late _Table table;
+    late GameTable table;
     late Company nord;
     late Map<GateAttack, ConnectionCase> attacks;
 
     setUp(() {
-      table = _Table(config: _onlyAttacks);
+      table = GameTable(config: onlyAttacks);
       nord = table.join('NordCert', 'ca');
       table.join('SuedCert', 'customer');
       table.start();
@@ -541,13 +397,14 @@ void main() {
   });
 
   test('every attack is seen once before one comes again', () {
-    final table = _Table(config: _onlyAttacks);
+    final table = GameTable(config: onlyAttacks);
     final nord = table.join('NordCert', 'ca');
     table.join('SuedCert', 'customer');
     table.start();
 
-    final seen = <GateAttack>[];
-    for (var i = 0; i < 15; i++) {
+    // The briefing case counts too.
+    final seen = [GateAttack.selfSigned];
+    for (var i = 0; i < 16; i++) {
       for (final connection in table.connections(nord)) {
         seen.add((connection.source as AttackSource).attack);
       }
@@ -563,7 +420,7 @@ void main() {
   });
 
   test('the three sources come in their shares', () {
-    final table = _Table();
+    final table = GameTable();
     final nord = table.join('NordCert', 'ca');
     final others = [
       table.join('SuedCert', 'customer'),
@@ -592,13 +449,13 @@ void main() {
   });
 
   group('the certificate of another company (P2)', () {
-    late _Table table;
+    late GameTable table;
     late Company nord;
     late Company sued;
     late Company west;
 
     setUp(() {
-      table = _Table(config: _onlyStudents);
+      table = GameTable(config: onlyStudents);
       nord = table.join('NordCert', 'ca');
       sued = table.join('SuedCert', 'customer');
       west = table.join('WestCert', 'attacker');
@@ -726,12 +583,12 @@ void main() {
 
       final open = table.game.complaintsOf(nord).single;
       expect(open.retry!.defects, [Defect.chain, Defect.signature]);
-      expect(table.game.counterRecordOf(nord).issued, hasLength(1));
+      expect(table.issued(nord), hasLength(1));
 
       table.upload(nord, of: answered, caseId: id);
 
       expect(table.game.complaintsOf(nord), isEmpty);
-      final issued = table.game.counterRecordOf(nord).issued;
+      final issued = table.issued(nord);
       expect(issued.map((c) => c.complaint), [ComplaintState.resolved, null]);
       expect(issued.last.defects, isEmpty);
       // Only the replacement is left to present.
@@ -762,13 +619,77 @@ void main() {
 
       expect(
         () => table.upload(nord, of: answered, caseId: id),
-        _refused(ApiErrorCode.caseClosed),
+        _refused(ApiErrorCode.actionNotPossible),
       );
+      expect(table.game.complaintsOf(nord).single.id, id);
+      expect(table.issued(nord).single.complaint, ComplaintState.open);
+    });
+
+    test('takes a replacement in the next round, by its rules', () {
+      final answered = table.upload(nord, signingKey: 'openssl', isCa: true);
+      refill(sued);
+      table.judge(
+        sued,
+        students(sued).single,
+        Decision.reject,
+        RejectionReason.chain,
+      );
+      final complaint = table.game.complaintsOf(nord).single;
+      expect(complaint.defects, [Defect.chain, Defect.signature]);
+
+      table.nextRound();
+
+      expect(table.game.complaintsOf(nord).single, same(complaint));
+      expect(complaint.defects, [
+        Defect.chain,
+        Defect.signature,
+        Defect.caRight,
+      ]);
+      expect({
+        for (final link in complaint.chain) ...link.defects,
+      }, complaint.defects.toSet());
+      table.upload(nord, of: answered, caseId: complaint.id, isCa: true);
+      expect(complaint.retry!.defects, [Defect.caRight]);
+      table.upload(nord, of: answered, caseId: complaint.id);
       expect(table.game.complaintsOf(nord), isEmpty);
-      expect(
-        table.game.counterRecordOf(nord).issued.single.complaint,
-        ComplaintState.discarded,
+    });
+
+    test('is not replaced before the briefing has been read', () {
+      final answered = table.upload(nord, signingKey: 'openssl');
+      refill(sued);
+      table.judge(
+        sued,
+        students(sued).single,
+        Decision.reject,
+        RejectionReason.chain,
       );
+      final id = table.game.complaintsOf(nord).single.id;
+      table.game
+        ..apply(GameAction.endRound)
+        ..apply(GameAction.startNextRound);
+
+      expect(
+        () => table.upload(nord, of: answered, caseId: id),
+        _refused(ApiErrorCode.actionNotPossible),
+      );
+    });
+
+    test('is not replaced any more once the game has ended', () {
+      table.upload(nord, signingKey: 'openssl');
+      refill(sued);
+      table.judge(
+        sued,
+        students(sued).single,
+        Decision.reject,
+        RejectionReason.chain,
+      );
+
+      table.game
+        ..apply(GameAction.endRound)
+        ..apply(GameAction.endGame);
+
+      expect(table.game.complaintsOf(nord), isEmpty);
+      expect(table.issued(nord).single.complaint, ComplaintState.discarded);
     });
 
     test('of an issuer that was reset is complained about without harm', () {
@@ -798,13 +719,13 @@ void main() {
   });
 
   group('a complaint', () {
-    late _Table table;
+    late GameTable table;
     late Company nord;
     late Company sued;
     late Company west;
 
     setUp(() {
-      table = _Table(config: _onlyStudents);
+      table = GameTable(config: onlyStudents);
       nord = table.join('NordCert', 'ca');
       sued = table.join('SuedCert', 'customer');
       west = table.join('WestCert', 'attacker');
@@ -919,7 +840,7 @@ void main() {
       table.upload(nord, of: answered, caseId: id, isCa: true);
 
       expect(table.game.complaintsOf(nord), isEmpty);
-      final replacement = table.game.counterRecordOf(nord).issued.last;
+      final replacement = table.issued(nord).last;
       expect(replacement.defects, [Defect.caRight]);
       refill(west);
       expect(
@@ -970,12 +891,12 @@ void main() {
   });
 
   group('a certificate counts as presented', () {
-    for (final (name, close) in <(String, void Function(_Table))>[
+    for (final (name, close) in <(String, void Function(GameTable))>[
       ('expires', (table) => table.wait(const Duration(minutes: 3))),
       ('is cut off by the round\'s end', (table) {}),
     ]) {
       test('even if the case $name', () {
-        final table = _Table(config: _onlyStudents);
+        final table = GameTable(config: onlyStudents);
         final nord = table.join('NordCert', 'ca');
         final sued = table.join('SuedCert', 'customer');
         table.start();
@@ -1000,15 +921,155 @@ void main() {
     }
   });
 
+  group('a certificate stays away from those it would tell something', () {
+    late GameTable table;
+    late Company nord;
+    late Company sued;
+    late Company west;
+    late List<Company> others;
+
+    void open([GameConfig config = onlyStudents]) {
+      table = GameTable(config: config);
+      nord = table.join('NordCert', 'ca');
+      sued = table.join('SuedCert', 'customer');
+      west = table.join('WestCert', 'attacker');
+      others = [table.join('OstCert', 'ca'), table.join('MitteCert', 'ca')];
+      table.start();
+    }
+
+    List<IssuedCertificate> shown(Company company) => [
+      for (final connection in table.connections(company))
+        if (connection.source case StudentSource(:final certificate))
+          certificate,
+    ];
+
+    void refill(Iterable<Company> companies) {
+      for (final company in companies) {
+        for (final connection in table.connections(company)) {
+          table.judge(company, connection, Decision.trust);
+        }
+      }
+      table.wait(const Duration(seconds: 5));
+    }
+
+    /// The [company] rejects what it is shown of NordCert, which replaces it.
+    void replace(
+      Company company,
+      CounterCase answered,
+      RejectionReason reason, {
+      bool isCa = false,
+    }) {
+      final connection = table
+          .connections(company)
+          .singleWhere((c) => c.source is StudentSource);
+      table
+        ..judge(company, connection, Decision.reject, reason)
+        ..upload(
+          nord,
+          of: answered,
+          caseId: table.game.complaintsOf(nord).single.id,
+          isCa: isCa,
+        );
+    }
+
+    test('a replacement from all that have seen one before it', () {
+      open();
+      final answered = table.upload(nord, signingKey: 'openssl');
+      refill([sued, west]);
+      final old = table.issued(nord).single;
+      expect(shown(sued), [same(old)]);
+      expect(shown(west), [same(old)]);
+
+      // Its CA right counts from round 2 on.
+      replace(sued, answered, RejectionReason.chain, isCa: true);
+      final second = table.issued(nord).last;
+      refill([sued, west]);
+      expect(shown(sued), isEmpty);
+      expect(shown(west), isEmpty);
+
+      table.nextRound();
+      expect(shown(sued), isEmpty);
+      expect(shown(west), isEmpty);
+      // Having been seen before does not use up its presentations.
+      for (final company in others) {
+        expect(shown(company), [same(second)]);
+      }
+
+      replace(others.first, answered, RejectionReason.caRight);
+      refill([sued, west, ...others]);
+      for (final company in [sued, west, ...others]) {
+        expect(shown(company), isEmpty);
+      }
+    });
+
+    for (final (name, go) in <(String, void Function(GameTable))>[
+      ('next', (table) => table.nextRound()),
+      ('repeated', (table) => table.repeatRound()),
+    ]) {
+      test('one the settlement has explained from everybody in the $name '
+          'round', () {
+        open();
+        table.upload(nord);
+        refill([sued]);
+        expect(shown(sued), hasLength(1));
+        refill([sued]);
+
+        go(table);
+
+        for (final company in [sued, west, ...others]) {
+          expect(shown(company), isEmpty);
+        }
+      });
+    }
+
+    test('one that expired at a gate from everybody in the next round', () {
+      open();
+      table.upload(nord);
+      refill([sued]);
+      expect(shown(sued), hasLength(1));
+
+      // To the end of the round at once, so that nobody else is shown it.
+      table.wait(const Duration(minutes: 12));
+      expect(table.game.status.state, GameState.settlement);
+      table.game
+        ..apply(GameAction.repeatRound)
+        ..advance();
+
+      for (final company in [sued, west, ...others]) {
+        expect(table.connections(company), hasLength(2));
+        expect(shown(company), isEmpty);
+      }
+    });
+
+    test('one presented as often as the configuration says', () {
+      open(
+        const GameConfig(
+          attackShare: 0,
+          studentShare: 100,
+          neighbourShare: 0,
+          maxPresentations: 1,
+        ),
+      );
+      table.upload(nord);
+
+      refill([sued]);
+      refill([west]);
+
+      expect(shown(sued), hasLength(1));
+      expect(shown(west), isEmpty);
+    });
+  });
+
   group('a key is missing', () {
     test('and the place waits without choosing again', () {
-      final table = _Table(config: _onlyAttacks);
+      final table = GameTable(config: onlyAttacks);
       final nord = table.join('NordCert', 'ca');
-      table.keys.empty = true;
       table.start();
+      table.keys.empty = true;
+      table.wait(const Duration(minutes: 3));
+      table.wait(const Duration(minutes: 1));
 
       expect(table.connections(nord), isEmpty);
-      table.wait(const Duration(minutes: 1));
       table.keys.arrive();
       table.game.advance();
 
@@ -1021,14 +1082,14 @@ void main() {
   });
 
   group('the workbench', () {
-    late _Table table;
+    late GameTable table;
     late Company nord;
     late ConnectionCase connection;
 
     String print(Certificate c) => hexWithColons(c.fingerprint);
 
     setUp(() {
-      table = _Table(config: _onlyNeighbours);
+      table = GameTable(config: onlyNeighbours);
       nord = table.join('NordCert', 'ca');
       table.start();
       connection = table.connections(nord).first;

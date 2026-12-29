@@ -494,4 +494,137 @@ void main() {
 
     expect(app.server.actions, [GameAction.openTutorial]);
   });
+
+  group('settlement', () {
+    const choices = [
+      AttackChoice(id: 'k2', name: 'Fremde Root', wrong: 3, verdicts: 5),
+      AttackChoice(id: 'z4', name: 'Falscher Zweck', wrong: 1, verdicts: 4),
+    ];
+
+    Future<void> inSettlement(TestApp app, {bool outage = false}) async {
+      await signedIn(app);
+      await app.serverChanges(() {
+        inState(app, GameState.settlement, [
+          GameAction.showNextStep,
+          if (outage) GameAction.continueAfterOutage,
+          GameAction.repeatRound,
+          GameAction.endGame,
+        ]);
+        app.server
+          ..trust = outage ? 0 : 64
+          ..consoleSettlement = ConsoleSettlement(
+            step: SettlementStep.damage,
+            outage: outage,
+            trustAfterOutage: 30,
+            attacks: choices,
+            selectedAttack: 'k2',
+          );
+      });
+    }
+
+    testApp('the facilitator switches the projection', (app) async {
+      await inSettlement(app);
+
+      await app.tap('PROJEKTION: NÄCHSTER SCHRITT');
+
+      expect(app.server.actions, [GameAction.showNextStep]);
+      expect(app.server.shownSteps, [SettlementStep.damage]);
+      expect(find.text('Netzvertrauen: 64'), findsOneWidget);
+    });
+
+    testApp('a step another console has taken already is no error', (
+      app,
+    ) async {
+      await inSettlement(app);
+      app.server
+        ..consoleSettlement = app.server.consoleSettlement!.copyWith(
+          step: SettlementStep.ranking,
+        )
+        ..refuseNext = ApiErrorCode.actionNotPossible;
+
+      await app.tap('PROJEKTION: NÄCHSTER SCHRITT');
+
+      expect(find.text('Die Projektion zeigt: die Rangliste'), findsOneWidget);
+      expect(find.textContaining('Das geht gerade nicht'), findsNothing);
+    });
+
+    testApp('the attack of the round can be chosen', (app) async {
+      await inSettlement(app);
+
+      await app.tap('FALSCHER ZWECK: 1 VON 4 FALSCH');
+
+      expect(app.server.selectedAttacks, ['z4']);
+      expect(button(app, 'FALSCHER ZWECK: 1 VON 4 FALSCH').selected, isTrue);
+    });
+
+    testApp('an outage is explained and can be gone past', (app) async {
+      await inSettlement(app, outage: true);
+
+      expect(find.textContaining('Netzausfall:'), findsOneWidget);
+      await app.tap('RUNDE WIEDERHOLEN');
+      expect(find.textContaining('wie vor dieser Runde'), findsNWidgets(1));
+      await app.tapInDialog('ABBRECHEN');
+      await app.tap('FORTSETZEN MIT 30');
+
+      expect(app.server.actions, [GameAction.continueAfterOutage]);
+    });
+  });
+
+  group('overview', () {
+    Future<void> running(TestApp app, {Size? size}) async {
+      app.server
+        ..addCompany('NordCert', operational: true)
+        ..consoleStats['NordCert'] = const ConsoleStats(
+          counter: DeskTally(right: 3, wrong: 1, expired: 0, open: 2),
+          gate: DeskTally(right: 2, wrong: 0, expired: 1, open: 1),
+          points: 37,
+          since: Duration(minutes: 2, seconds: 50),
+        );
+      await signedIn(app);
+      if (size != null) setWindow(app.tester, size);
+      await app.serverChanges(() {
+        inState(app, GameState.round, [GameAction.pauseRound]);
+        app.server
+          ..trust = 90
+          ..runningDamage = 12;
+      });
+    }
+
+    const idle = 'Lange ohne Urteil';
+
+    testApp('shows each company\'s round', (app) async {
+      await running(app);
+
+      expect(
+        find.text('richtig 3 · falsch 1 · abgelaufen 0 · offen 2'),
+        findsOneWidget,
+      );
+      expect(find.text('37'), findsOneWidget);
+      expect(
+        find.text('In dieser Runde aufgelaufener Schaden: 12'),
+        findsOneWidget,
+      );
+    });
+
+    testApp('highlights a company after three minutes without a verdict', (
+      app,
+    ) async {
+      await running(app);
+      expect(find.text('vor 02:50'), findsOneWidget);
+      expect(find.text(idle), findsNothing);
+
+      await app.tester.pump(const Duration(seconds: 10));
+
+      expect(find.text('vor 03:00'), findsOneWidget);
+      expect(find.text(idle), findsOneWidget);
+    });
+
+    testApp('lists the companies one below the other when narrow', (app) async {
+      await running(app, size: const Size(480, 800));
+
+      expect(find.byType(Table), findsNothing);
+      expect(find.text('Zuletzt aktiv'), findsOneWidget);
+      expect(app.tester.takeException(), isNull);
+    });
+  });
 }

@@ -6,11 +6,11 @@ import 'signed.dart';
 
 /// Far longer than any chain of the game; bounds the search through the
 /// certificates a counterpart sends along.
-const _maxChainLength = 8;
+const maxChainLength = 8;
 
 /// A counterpart sends a chain, not a collection. Together with the length this
 /// bounds the number of ways through them.
-const _maxPresented = 8;
+const maxPresented = 8;
 
 /// XCA takes the start of the validity from the pupil's computer, whose clock
 /// may be ahead of the server's.
@@ -55,14 +55,14 @@ List<Defect> checkCertificate({
         certificate,
         issuer.publicKey,
       );
-  final presented = presentedChain.take(_maxPresented).toList();
+  final presented = presentedChain.take(maxPresented).toList();
 
   var hasChain = false;
   var hasSoundChain = false;
   final pool = {...presented, ...directoryCas}.toList();
   for (final chain in _chains([cert], pool, directory.root, signed)) {
     hasChain = true;
-    if (_issuersAreCas(chain)) {
+    if (firstUnfitIssuer(chain) == null) {
       hasSoundChain = true;
       break;
     }
@@ -123,7 +123,7 @@ Iterable<List<Certificate>> _chains(
     yield path;
     return;
   }
-  if (path.length >= _maxChainLength) return;
+  if (path.length >= maxChainLength) return;
   for (final issuer in pool) {
     if (issuer.subject == path.last.issuer &&
         !path.contains(issuer) &&
@@ -133,23 +133,26 @@ Iterable<List<Certificate>> _chains(
   }
 }
 
-/// Whether everything above the first certificate may act as it does.
-bool _issuersAreCas(List<Certificate> chain) {
+/// The index in the [chain] of the first certificate above the customer's that
+/// may not act as it does; null if all may. A CA too many is the one below the
+/// path length it exceeds.
+int? firstUnfitIssuer(List<Certificate> chain) {
   // CA certificates below the current one; self-issued ones do not count
   // against a path length (RFC 5280).
   var casBelow = 0;
-  for (final certificate in chain.skip(1)) {
+  for (var i = 1; i < chain.length; i++) {
+    final certificate = chain[i];
     final constraints = certificate.extensions.basicConstraints;
     if (constraints == null ||
         !constraints.isCa ||
         !(certificate.extensions.keyUsage?.contains(KeyUsage.keyCertSign) ??
-            false) ||
-        casBelow > (constraints.pathLength ?? _maxChainLength)) {
-      return false;
+            false)) {
+      return i;
     }
+    if (casBelow > (constraints.pathLength ?? maxChainLength)) return i - 1;
     if (certificate.subject != certificate.issuer) casBelow++;
   }
-  return true;
+  return null;
 }
 
 bool _belongsToApplicant(List<String> names, RequestContext request) {

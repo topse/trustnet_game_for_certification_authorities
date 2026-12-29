@@ -13,6 +13,7 @@ export 'counter.dart';
 export 'edges.dart';
 export 'folder.dart';
 export 'inline_message.dart';
+export 'marks.dart';
 export 'palette.dart';
 export 'paper_sheet.dart';
 export 'pressable.dart';

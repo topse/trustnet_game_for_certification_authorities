@@ -6,6 +6,8 @@ import '../../certificate/certificate_actions.dart';
 import '../../files/file_input.dart';
 import '../../files/pem_actions.dart';
 import '../../server/api_client.dart';
+import '../../settlement/chain_picture_view.dart';
+import '../../settlement/settlement_texts.dart';
 import '../../theme/theme.dart';
 import '../../widgets/copyable_area.dart';
 import '../xca_language.dart';
@@ -37,6 +39,8 @@ class CaseView extends WatchingWidget {
       children: [
         BackToDesk(desk),
         if (gone) InlineMessage.notice(_whyGone()),
+        if (request.briefing)
+          const InlineMessage.notice(DeskTexts.briefingHint),
         RequestPapers(
           id: request.id,
           request: request.request,
@@ -59,7 +63,6 @@ class CaseView extends WatchingWidget {
       CaseOutcome.issued when desk.openUnanswered => DeskTexts.goneArrived,
       CaseOutcome.issued => DeskTexts.goneIssued,
       CaseOutcome.expired => DeskTexts.goneExpired,
-      null when !desk.roundRunning => DeskTexts.goneRoundOver,
       null => DeskTexts.gone,
     };
     return _withUnsent(desk, why);
@@ -94,14 +97,7 @@ class ComplaintView extends WatchingWidget {
       children: [
         BackToDesk(desk),
         if (gone)
-          InlineMessage.notice(
-            _withUnsent(
-              desk,
-              desk.roundRunning
-                  ? DeskTexts.goneComplaint
-                  : DeskTexts.goneComplaintRoundOver,
-            ),
-          ),
+          InlineMessage.notice(_withUnsent(desk, DeskTexts.goneComplaint)),
         PaperSheet(
           child: CopyableArea(
             child: Column(
@@ -145,6 +141,14 @@ class ComplaintView extends WatchingWidget {
             company: desk.company,
           ),
         ),
+        AppWindow(
+          title: SettlementTexts.chainTitle,
+          child: ChainPictureView(
+            picture: complaint.chain,
+            onInspect: (certificate) =>
+                showCertificate(context, certificate, desk.company),
+          ),
+        ),
         _IssueWindow(
           desk: desk,
           id: id,
@@ -166,9 +170,10 @@ class ComplaintView extends WatchingWidget {
 
 /// The way back, and what takes the focus when a case is opened.
 class BackToDesk extends StatelessWidget {
-  const BackToDesk(this.desk, {super.key});
+  const BackToDesk(this.desk, {super.key, this.autofocus = true});
 
   final DeskModel desk;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -176,7 +181,7 @@ class BackToDesk extends StatelessWidget {
       AppButton.secondary(
         label: DeskTexts.back,
         icon: Icons.arrow_back,
-        autofocus: true,
+        autofocus: autofocus,
         onPressed: desk.close,
       ),
     ],

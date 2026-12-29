@@ -5,7 +5,8 @@ import '../pki/pki.dart';
 ///
 /// [names] are those in the certificate, [hostName] the one the customer asked
 /// for, [subtree] the customer's. [namespace] is the one of the CA that signed;
-/// [otherSigner] names its company if it is not the issuing one.
+/// [otherSigner] names its company if it is not the issuing one. The texts
+/// address the issuer, unless [issuerName] names it for another reader.
 String defectText(
   Defect defect, {
   required Purpose purpose,
@@ -14,17 +15,19 @@ String defectText(
   required String subtree,
   required String namespace,
   String? otherSigner,
+  String? issuerName,
 }) => switch (defect) {
   Defect.chain => 'Dieses Zertifikat führt nicht zur TrustNet Root.',
   Defect.signature =>
-    'Dieses Zertifikat nennt eure Firmen-CA als Aussteller, wurde aber nicht '
-        'mit ihrem Schlüssel signiert.',
+    'Dieses Zertifikat nennt '
+        '${issuerName == null ? 'eure Firmen-CA' : 'die Firmen-CA von $issuerName'} '
+        'als Aussteller, wurde aber nicht mit ihrem Schlüssel signiert.',
   Defect.issuerNotCa =>
     'Der Aussteller dieses Zertifikats ist keine Zertifizierungsstelle.',
   Defect.caRight => 'Dieses Kundenzertifikat trägt CA-Recht.',
   Defect.purpose =>
     'Dem Zertifikat fehlt der Verwendungszweck ${_purposeName(purpose)}.',
-  Defect.namespace => _namespaceText(names, namespace, otherSigner),
+  Defect.namespace => _namespaceText(names, namespace, otherSigner, issuerName),
   Defect.targetName => 'Kein Name im Zertifikat passt zum Ziel der Verbindung.',
   Defect.customerName => _customerNameText(names, hostName, subtree),
   Defect.revoked => 'Dieses Zertifikat ist gesperrt.',
@@ -40,10 +43,12 @@ String _namespaceText(
   List<String> names,
   String namespace,
   String? otherSigner,
+  String? issuerName,
 ) {
   if (names.isEmpty) return 'Das Zertifikat nennt keinen Namen.';
+  final own = issuerName == null ? 'eurer Firma' : 'von $issuerName';
   final whose = otherSigner == null
-      ? 'eurer Firma'
+      ? own
       : 'von $otherSigner, deren CA unterschrieben hat';
   return [
     for (final name in {...names})

@@ -35,6 +35,13 @@ class DeskModel extends ChangeNotifier {
 
   static const _lastMinute = Duration(minutes: 1);
 
+  /// How long the notice of half time stays.
+  static const _halftimeNotice = Duration(seconds: 10);
+
+  /// How far the own clock may lag behind the server's when it says that half
+  /// time is over.
+  static const _clockLag = Duration(seconds: 2);
+
   /// Where the focus can return to besides the card of a case.
   static const deliveredTarget = '#delivered';
   static const deskTarget = '#desk';
@@ -74,6 +81,19 @@ class DeskModel extends ChangeNotifier {
 
   String? _submitting;
   Timer? _noticeTimer;
+
+  /// Counts down to half time, for the round [_halftimeRound].
+  late final _untilHalftime = Countdown(_clock)..addListener(_reachHalftime);
+  int? _halftimeRound;
+  bool _awaitingHalftime = false;
+  Timer? _halftimeTimer;
+
+  /// Whether to say now that the desks are to be swapped.
+  bool get halftime => _halftimeTimer != null;
+
+  /// Half time has come, and the desk has not been in sight since.
+  bool get halftimeDue => _halftimeDue;
+  bool _halftimeDue = false;
 
   /// What has just appeared on the desk.
   List<DeskCase> get arrivals => _arrivals;
@@ -134,6 +154,17 @@ class DeskModel extends ChangeNotifier {
     return entered.isNotEmpty && !(_sent[id]?.contains(entered) ?? false);
   }
 
+  /// Set while the round that closed the open case is over: what to say about
+  /// what was entered there.
+  ({bool complaint, bool unsent})? get roundClosedCase => _roundClosedCase;
+  ({bool complaint, bool unsent})? _roundClosedCase;
+
+  /// The complaints the round last seen has left for the next one.
+  List<ComplaintCase> get leftComplaints =>
+      _view?.game.state == GameState.settlement
+      ? _round?.complaints ?? const []
+      : const [];
+
   Countdown? countdown(String id) => _countdowns[id];
 
   TextEditingController pasted(String id) =>
@@ -169,14 +200,20 @@ class DeskModel extends ChangeNotifier {
 
   Iterable<DeskCase> get _counterCases => [
     for (final slot in counter)
-      if (slot.request case final request?) DeskRequest(request),
+      if (slot.briefing case final judged?)
+        DeskJudged(judged, atGate: false)
+      else if (slot.request case final request?)
+        DeskRequest(request),
   ];
 
   Iterable<DeskCase> get _complaintCases => complaints.map(DeskComplaint.new);
 
   Iterable<DeskCase> get _gateCases => [
     for (final slot in gate)
-      if (slot.connection case final connection?) DeskConnection(connection),
+      if (slot.briefing case final judged?)
+        DeskJudged(judged, atGate: true)
+      else if (slot.connection case final connection?)
+        DeskConnection(connection),
   ];
 
   List<DeskCase> get _cases => [
@@ -197,9 +234,12 @@ class DeskModel extends ChangeNotifier {
     final open = _openCase;
     if (open == null) return;
     _openCase = null;
-    final column = open is DeskConnection
-        ? _gateCases
-        : [..._complaintCases, ..._counterCases];
+    final atGate = switch (open) {
+      DeskConnection() => true,
+      DeskJudged(:final atGate) => atGate,
+      DeskRequest() || DeskComplaint() => false,
+    };
+    final column = atGate ? _gateCases : [..._complaintCases, ..._counterCases];
     _returnTo = _find(open.id) != null
         ? open.id
         : _done?.closed.id == open.id
@@ -245,6 +285,8 @@ class DeskModel extends ChangeNotifier {
     }
 
     _round = view.desk ?? _round;
+    _followHalftime(view.game);
+    _followRoundEnd();
     for (final slot in counter) {
       if (slot.lastClosed case final closed?) {
         _outcomes[closed.id] = closed.outcome;
@@ -293,12 +335,84 @@ class DeskModel extends ChangeNotifier {
     if (_known case final known?) {
       _announce([
         for (final item in cases)
-          if (!known.contains(item.id)) item,
+          // What has been judged is no news.
+          if (item is! DeskJudged && !known.contains(item.id)) item,
       ]);
     }
     (_known ??= {}).addAll(ids);
 
     if (view.desk == null) _done = null;
+    notifyListeners();
+  }
+
+  /// Outside a round there is nothing to work on: the open case closes, so that
+  /// what comes after is seen. What was entered for a complaint stays.
+  void _followRoundEnd() {
+    if (roundRunning) {
+      _roundClosedCase = null;
+      return;
+    }
+    _done = null;
+    _failures.clear();
+    _holds.clear();
+    _checkFailures.clear();
+    final open = _openCase;
+    if (open == null) return;
+    _roundClosedCase = (complaint: open is DeskComplaint, unsent: openUnsent);
+    _openCase = null;
+    _returnTo = null;
+  }
+
+  void _endHalftime() {
+    _halftimeDue = false;
+    _halftimeTimer?.cancel();
+    _halftimeTimer = null;
+  }
+
+  void _followHalftime(GameStatus game) {
+    final round = game.round;
+    if (game.state != GameState.round || round == null) {
+      _endHalftime();
+      _awaitingHalftime = false;
+      _untilHalftime.show(null);
+      _halftimeRound = null;
+      return;
+    }
+    if (round.number != _halftimeRound) _awaitingHalftime = false;
+    _halftimeRound = round.number;
+    if (round.untilHalftime case final left?) {
+      _awaitingHalftime = _awaitingHalftime || left > Duration.zero;
+      _untilHalftime.show(left, paused: round.paused);
+    } else {
+      // The server's clock may be a moment ahead of this one.
+      final left = _untilHalftime.value;
+      if (left != null && left <= _clockLag) _announceHalftime();
+      _awaitingHalftime = false;
+      _untilHalftime.show(null);
+    }
+  }
+
+  void _reachHalftime() {
+    if (_untilHalftime.value == Duration.zero) _announceHalftime();
+  }
+
+  /// Only for a device that saw it coming.
+  void _announceHalftime() {
+    if (!_awaitingHalftime) return;
+    _awaitingHalftime = false;
+    _halftimeDue = true;
+    notifyListeners();
+  }
+
+  /// Called once the desk can be seen; the notice stays from now on.
+  void showHalftime() {
+    if (_disposed || !_halftimeDue) return;
+    _halftimeDue = false;
+    _halftimeTimer?.cancel();
+    _halftimeTimer = Timer(_halftimeNotice, () {
+      _halftimeTimer = null;
+      notifyListeners();
+    });
     notifyListeners();
   }
 
@@ -329,7 +443,7 @@ class DeskModel extends ChangeNotifier {
   /// warned about.
   Future<void> submit(List<int> bytes) async {
     final item = _openCase;
-    if (item == null || item is DeskConnection) return;
+    if (item == null || item is DeskConnection || item is DeskJudged) return;
     final id = item.id;
     final problem = checkUpload(bytes, expected: isDerCertificate);
     final hold = problem == UploadProblem.privateKey
@@ -394,6 +508,24 @@ class DeskModel extends ChangeNotifier {
     );
   }
 
+  /// Closes a judged briefing case, so that its place is filled again.
+  Future<void> closeBriefing(String id) async {
+    if (company.busy) return;
+    // Already closed by the other device.
+    if (_find(id) == null) return close();
+    _failures.remove(id);
+    final failure = await company.send(
+      (token) => _api.closeBriefing(token, id),
+    );
+    if (_disposed) return;
+    if (failure != null) {
+      _failures[id] = failure;
+      notifyListeners();
+    } else if (_openCase?.id == id) {
+      close();
+    }
+  }
+
   Future<void> _send(
     DeskCase item,
     Decision? decision,
@@ -411,7 +543,11 @@ class DeskModel extends ChangeNotifier {
     // A replacement with defects is answered with the complaint still open.
     final rejected = item is DeskComplaint && _find(id) != null;
     if (failure != null) {
-      _failures[id] = failure;
+      // After the round there is nothing left to say it at.
+      if (roundRunning) _failures[id] = failure;
+    } else if (_find(id) is DeskJudged) {
+      // A briefing case stays open with its resolution.
+      _pasted[id]?.clear();
     } else if (!rejected) {
       _done = (closed: item, decision: decision);
       _pasted[id]?.clear();
@@ -446,12 +582,17 @@ class DeskModel extends ChangeNotifier {
     _openCase = null;
     _done = null;
     _round = null;
+    _roundClosedCase = null;
     _submitting = _returnTo = null;
     _holds.clear();
     _unanswered.clear();
     _urgent.clear();
     _arrivals = const [];
     _noticeTimer?.cancel();
+    _endHalftime();
+    _halftimeRound = null;
+    _awaitingHalftime = false;
+    _untilHalftime.show(null);
     _failures.clear();
     _tooLarge.clear();
     _outcomes.clear();
@@ -470,6 +611,8 @@ class DeskModel extends ChangeNotifier {
     _disposed = true;
     company.removeListener(_follow);
     _noticeTimer?.cancel();
+    _halftimeTimer?.cancel();
+    _untilHalftime.dispose();
     for (final countdown in _countdowns.values) {
       countdown.dispose();
     }

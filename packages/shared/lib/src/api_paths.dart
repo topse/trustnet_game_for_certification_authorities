@@ -37,6 +37,15 @@ abstract final class ApiPaths {
   /// POST [SignatureCheckRequest], company: [SignatureSteps].
   static const signatureCheck = '/api/company/signature-check';
 
+  /// POST [ConfirmBriefingsRequest], company: [CompanyView].
+  static const confirmBriefings = '/api/company/briefings/confirm';
+
+  /// POST [CloseBriefingRequest], company: [CompanyView].
+  static const closeBriefing = '/api/company/briefing-case/close';
+
+  /// GET, company: [SettlementsView]. Refused as not possible during a round.
+  static const settlements = '/api/company/settlements';
+
   /// GET, company: [DirectoryView].
   static const directory = '/api/directory';
 
@@ -51,6 +60,9 @@ abstract final class ApiPaths {
 
   /// POST [GameActionRequest], console: [ConsoleView].
   static const consoleAction = '/api/console/action';
+
+  /// POST [SelectAttackRequest], console: [ConsoleView].
+  static const consoleAttack = '/api/console/attack';
 
   /// POST [SelectAddressRequest], console: [ConsoleView].
   static const consoleAddress = '/api/console/address';

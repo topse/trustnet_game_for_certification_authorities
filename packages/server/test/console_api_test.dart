@@ -50,8 +50,19 @@ void main() {
             onboardingResettable: false,
             counter: const CounterRecord(open: 0, expired: 0, issued: []),
             gate: const GateRecord(open: 0, expired: 0, verdicts: []),
+            counterTally: const DeskTally(
+              right: 0,
+              wrong: 0,
+              expired: 0,
+              open: 0,
+            ),
+            gateTally: const DeskTally(right: 0, wrong: 0, expired: 0, open: 0),
+            points: 0,
+            sinceLastVerdict: null,
           ),
         ],
+        trust: 100,
+        runningDamage: 0,
       ),
     );
     expect(
@@ -78,6 +89,7 @@ void main() {
       for (final (method, path, body) in [
         ('GET', ApiPaths.console, null),
         ('POST', ApiPaths.consoleAction, {'action': 'skipTutorial'}),
+        ('POST', ApiPaths.consoleAttack, {'id': 'K1'}),
         ('POST', ApiPaths.consoleAddress, {'address': addresses.last}),
         ('POST', ApiPaths.consoleRefreshAddresses, null),
       ]) {
@@ -108,6 +120,7 @@ void main() {
         number: 1,
         topic: 'Kette und Vertrauensanker',
         remaining: Duration(minutes: 10),
+        untilHalftime: Duration(minutes: 4),
       ),
     );
     expect(view.game.state, GameState.round);

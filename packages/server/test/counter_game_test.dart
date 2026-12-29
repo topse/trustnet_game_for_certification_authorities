@@ -52,6 +52,12 @@ void main() {
     game.advance();
   }
 
+  /// Without the one of the briefing case.
+  List<IssuedCertificate> issued() => [
+    for (final certificate in game.counterRecordOf(company).issued)
+      if (!certificate.answered.briefing) certificate,
+  ];
+
   /// The places of a company that has a desk.
   List<SlotState> slots() => game.deskOf(company)!;
 
@@ -79,6 +85,7 @@ void main() {
       game
         ..apply(GameAction.startRound)
         ..advance();
+      passBriefing(game, company, now: now);
     });
 
     test('starts with both places filled by requests for a server', () {
@@ -182,9 +189,8 @@ void main() {
       final slot = slots().first;
       expect(slot.open, isNull);
       expect(slot.lastClosed!.outcome, CaseOutcome.issued);
-      final issued = game.counterRecordOf(company).issued.single;
-      expect(issued.answered, same(answered));
-      expect(issued.defects, isEmpty);
+      expect(issued().single.answered, same(answered));
+      expect(issued().single.defects, isEmpty);
     });
 
     test('takes none from the deadline on, even unadvanced', () {
@@ -195,7 +201,7 @@ void main() {
         () => upload(answered.id, answered),
         refused(ApiErrorCode.caseClosed),
       );
-      expect(game.counterRecordOf(company).issued, isEmpty);
+      expect(issued(), isEmpty);
     });
 
     test('takes no certificate for the case of another company', () {
@@ -251,6 +257,7 @@ void main() {
       game
         ..apply(GameAction.startNextRound)
         ..advance();
+      passBriefing(game, company, now: now);
 
       expect(first().id, isNot(id));
       expect(first().round, 2);
@@ -266,7 +273,10 @@ void main() {
     });
 
     test('uses no host name again before all the others', () {
-      final hosts = <String>[];
+      final hosts = [
+        // Of the briefing case.
+        game.counterRecordOf(company).issued.single.answered.request.hostName,
+      ];
       // Six customers with six server prefixes, two cases at a time.
       for (var pair = 0; pair < 18; pair++) {
         hosts.addAll([for (final slot in slots()) slot.open!.request.hostName]);
@@ -276,7 +286,7 @@ void main() {
           ..advance();
       }
 
-      expect(hosts.toSet(), hasLength(36));
+      expect(hosts.take(36).toSet(), hasLength(36));
     });
 
     test('has open cases of different customers', () {
@@ -313,16 +323,19 @@ void main() {
   });
 
   test('without a key a place stays empty until there is one', () {
-    keys.empty = true;
     game.apply(GameAction.openTutorial);
     onboard(company);
     game.apply(GameAction.prepareRounds);
     game
       ..apply(GameAction.startRound)
       ..advance();
+    passBriefing(game, company, now: now);
+    keys.empty = true;
+    wait(const Duration(minutes: 6));
     wait(const Duration(minutes: 2));
     expect(slots().first.open, isNull);
-    expect(game.untilNextEvent, const Duration(minutes: 10));
+    // Only the end of the round is left to wait for.
+    expect(game.untilNextEvent, const Duration(minutes: 4));
 
     keys.arrive();
     expect(game.advance(), isTrue);
@@ -336,7 +349,7 @@ void main() {
     expect(game.deskOf(company), isNull);
 
     onboard(company);
-    game.advance();
+    passBriefing(game, company, now: now);
 
     expect(slots().first.remaining, const Duration(minutes: 6));
     expect(slots().last.open, isNotNull);

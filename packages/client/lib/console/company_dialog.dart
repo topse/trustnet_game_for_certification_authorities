@@ -92,6 +92,7 @@ class CompanyDialog extends WatchingWidget {
               when failed == slug)
             InlineMessage.error(ConsoleTexts.failure(failure)),
           const Heading(ConsoleTexts.issuedCertificates),
+          Text(ConsoleTexts.counterLine(company.counter)),
           if (company.counter.issued.isEmpty)
             const Text(ConsoleTexts.nothingIssued),
           for (final record in company.counter.issued) _Issued(record),

@@ -26,7 +26,11 @@ abstract final class ConsoleTexts {
   static const pause = 'Pause';
   static const noActions = 'Das Spiel ist zu Ende.';
 
-  static String action(GameAction action, int? round) => switch (action) {
+  static String action(
+    GameAction action,
+    int? round, {
+    int? trustAfterOutage,
+  }) => switch (action) {
     GameAction.openTutorial => 'Tutorial freigeben',
     GameAction.skipTutorial => 'Tutorial überspringen',
     GameAction.prepareRounds => 'Spielphase vorbereiten',
@@ -35,16 +39,25 @@ abstract final class ConsoleTexts {
     GameAction.resumeRound => 'Fortsetzen',
     GameAction.extendRound => '+2 Minuten',
     GameAction.endRound => 'Runde beenden',
+    GameAction.showNextStep => 'Projektion: nächster Schritt',
+    GameAction.continueAfterOutage => 'Fortsetzen mit $trustAfterOutage',
     GameAction.startNextRound => 'Nächste Runde',
     GameAction.repeatRound => 'Runde wiederholen',
     GameAction.endGame => 'Spiel beenden',
   };
 
   /// What an action that needs a confirmation leads to; null for the others.
-  static String? consequence(GameAction action, int? round) => switch (action) {
+  static String? consequence(
+    GameAction action,
+    int? round, {
+    bool outage = false,
+  }) => switch (action) {
     GameAction.endRound =>
       'Die laufende Runde endet sofort und geht in die Abrechnung. Die '
           'Restzeit verfällt.',
+    GameAction.repeatRound when outage =>
+      'Runde $round startet sofort noch einmal von vorn. Das Netzvertrauen '
+          'steht dann wieder wie vor dieser Runde, die Punkte bleiben.',
     GameAction.repeatRound =>
       'Runde $round startet sofort noch einmal von vorn. Punkte und Schaden '
           'aus dem ersten Durchlauf bleiben bestehen.',
@@ -58,8 +71,48 @@ abstract final class ConsoleTexts {
     GameAction.pauseRound ||
     GameAction.resumeRound ||
     GameAction.extendRound ||
+    GameAction.showNextStep ||
+    GameAction.continueAfterOutage ||
     GameAction.startNextRound => null,
   };
+
+  static String trust(int trust) => 'Netzvertrauen: $trust';
+  static String runningDamage(int damage) =>
+      'In dieser Runde aufgelaufener Schaden: $damage';
+
+  static const settlement = 'Abrechnung';
+  static String step(SettlementStep step) =>
+      'Die Projektion zeigt: ${switch (step) {
+        SettlementStep.damage => 'den Schaden',
+        SettlementStep.outage => 'den Netzausfall',
+        SettlementStep.attackOfRound => 'den Angriff der Runde',
+        SettlementStep.ranking => 'die Rangliste',
+        SettlementStep.outlook => 'den Ausblick',
+      }}';
+  static String outage(int trustAfterOutage) =>
+      'Netzausfall: Das Netzvertrauen ist auf 0 gefallen. „Runde wiederholen“ '
+      'setzt es auf den Stand vor dieser Runde zurück, „Fortsetzen mit '
+      '$trustAfterOutage“ setzt es auf $trustAfterOutage; eine nächste Runde beginnt dann ohne Erholung. Die '
+      'Punkte der Firmen bleiben in beiden Fällen.';
+  static const attack = 'Angriff der Runde wählen';
+  static const noAttacks = 'In dieser Runde gab es keinen Angriff.';
+  static String attackChoice(AttackChoice choice) =>
+      '${choice.name}: ${choice.wrong} von ${choice.verdicts} falsch';
+
+  static const company = 'Firma';
+  static const companyStatus = 'Zustand';
+  static const counterColumn = 'Schalter';
+  static const gateColumn = 'Pforte';
+  static const points = 'Punkte';
+  static const lastActive = 'Zuletzt aktiv';
+  static String deviceCount(int count) =>
+      count == 1 ? '1 Gerät' : '$count Geräte';
+  static String tally(DeskTally tally) =>
+      'richtig ${tally.right} · falsch ${tally.wrong} · abgelaufen '
+      '${tally.expired} · offen ${tally.open}';
+  static const noVerdictYet = 'noch nicht am Pult';
+  static String sinceVerdict(String time) => 'vor $time';
+  static const idle = 'Lange ohne Urteil';
 
   static const projection = 'Projektion';
   static const openProjection = 'Projektion öffnen';
@@ -79,12 +132,6 @@ abstract final class ConsoleTexts {
     return 'Anträge: ${counter.open} offen · ${counter.issued.length} '
         'ausgestellt, davon $flawed mit Mangel · ${counter.expired} '
         'abgelaufen';
-  }
-
-  static String gateLine(GateRecord gate) {
-    final wrong = gate.verdicts.where((v) => !v.decisionRight).length;
-    return 'Pforte: ${gate.open} offen · ${gate.verdicts.length} beurteilt, '
-        'davon $wrong falsch · ${gate.expired} abgelaufen';
   }
 
   static const gate = 'Pforte';

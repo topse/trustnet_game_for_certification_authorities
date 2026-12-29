@@ -14,3 +14,4 @@ export 'src/directory.dart';
 export 'src/game_status.dart';
 export 'src/onboarding.dart';
 export 'src/projection.dart';
+export 'src/settlement.dart';

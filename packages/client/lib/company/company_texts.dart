@@ -37,6 +37,65 @@ abstract final class CompanyTexts {
             '${company.joinCode} kannst du wieder beitreten.';
 
   static const showCode = 'Beitrittscode anzeigen';
+
+  static String score(int points, int trust) =>
+      'Punkte: $points · Netzvertrauen: $trust';
+  static const briefings = 'Dienstanweisungen';
+  static const closeBriefings = 'Schließen';
+  static const noBriefings = 'Noch keine Dienstanweisung.';
+  static String briefingNumber(int number) => 'Dienstanweisung Nr. $number';
+  static const understood = 'Verstanden';
+
+  static const youIssued = 'Ihr habt ausgestellt.';
+  static String youRejected(String? reason) =>
+      reason == null ? 'Ihr habt abgewiesen.' : 'Ihr habt abgewiesen: $reason.';
+
+  static const settlement = 'Abrechnung';
+  static const noSettlement = 'Für diese Runde gibt es bei euch nichts.';
+  static String leftComplaints(List<String> customers, {required bool last}) =>
+      'Noch offene Reklamationen (${customers.join(', ')}) '
+      '${last ? 'verfallen mit dem Spielende' : 'könnt ihr in der nächsten '
+                'Runde beheben'}.';
+  static String whatNext({required bool last}) => last
+      ? 'Das war die letzte Runde. Wie es weitergeht, entscheidet die '
+            'Spielleitung.'
+      : 'Die nächste Runde startet die Spielleitung.';
+  static String roundPoints(int points) =>
+      'Punkte in dieser Runde: ${_signed(points)}';
+  static String total(int total) => 'Punktestand: $total';
+  static String rank(int rank, int count) => 'Rang $rank von $count';
+  static String trustBefore(int trust) => 'Netzvertrauen vorher: $trust';
+  static const trustNow = 'Netzvertrauen nachher';
+  static const verdicts = 'Eure Urteile';
+  static const noOwnVerdicts = 'Ihr habt in dieser Runde nichts entschieden.';
+  static String ownCertificates(int trusted, int rejected) =>
+      'Eure Zertifikate bei anderen Firmen: $trusted-mal vertraut, '
+      '$rejected-mal abgewiesen.';
+  static const declinedStamp = 'Abgelehnt';
+  static const expiredStamp = 'Abgelaufen';
+  static String ownReason(String reason) => 'Euer Grund: $reason';
+  static const showResolution = 'Auflösung zeigen';
+  static const hideResolution = 'Auflösung zuklappen';
+
+  static String caseKind(SettledCase item) => [
+    item.desk == Desk.counter ? 'Schalter' : 'Pforte',
+    if (item.briefing) 'Einweisung (zählt nicht)',
+    if (item.complaint) 'Reklamation',
+  ].join(' · ');
+
+  static String casePoints(SettledCase item) => [
+    'Punkte: ${_signed(item.points)}',
+    if (item.damage > 0) 'Schaden für das Netz: ${item.damage}',
+  ].join(' · ');
+
+  static String _signed(int number) => number > 0 ? '+$number' : '$number';
+
+  static const standings = 'Endstand';
+  static const allSettlements = 'Eure Abrechnungen';
+  static String ownPlace(int rank, int count, int points) =>
+      'Ihr seid auf Rang $rank von $count mit $points Punkten.';
+  static String roundToRead(int number, int time) =>
+      'Abrechnung Runde $number${time > 1 ? ' ($time. Durchlauf)' : ''}';
   static String round(int number, String topic) => 'Runde $number: $topic';
   static const pause = 'Pause';
 
@@ -63,15 +122,10 @@ abstract final class CompanyTexts {
       paused ? 'Die Runde ist pausiert.' : 'Die Runde läuft.',
     ),
     GameState.settlement => (
-      'Abrechnung',
-      'Die Runde ist vorbei. Die Auflösung deiner Urteile gibt es in dieser '
-          'Version noch nicht. Die nächste Runde startet die Spielleitung.',
+      settlement,
+      'Wie es weitergeht, entscheidet die Spielleitung.',
     ),
-    GameState.ended => (
-      'Endstand',
-      'Das Spiel ist zu Ende. Den Endstand gibt es in dieser Version noch '
-          'nicht.',
-    ),
+    GameState.ended => (standings, 'Das Spiel ist zu Ende.'),
   };
 
   static String failure(ApiException failure) => switch (failure) {

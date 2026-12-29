@@ -4,6 +4,7 @@ Eine Zeile je nennenswerter Änderung, nach Version gruppiert. Einzelheiten steh
 
 ## Unveröffentlicht
 
+- Wertung und Abrechnung: Punkte, Netzvertrauen mit Netzausfall, Dienstanweisungen und Einweisungsfälle, Auflösung jedes Urteils mit Kettenbild, Abrechnung in Schritten an der Projektion, Endstand; alle Zahlenwerte stehen in einer Konfigurationsdatei
 - Pforte: Verbindungsanfragen prüfen und mit Grund abweisen, Signaturprüfung von Hand an der Werkbank, die Angriffe K1 bis K3 und Reklamationen beim Aussteller; der Leitstand zeigt alle Urteile
 - Schalter: Kundenanträge mit Plätzen und Fristen, Zertifikate einreichen mit Annahmeprüfung und stiller Prüfung; der Leitstand zeigt die Mängel
 - XCA-Bezeichnungen in der Anleitung auf Deutsch, umschaltbar auf Englisch

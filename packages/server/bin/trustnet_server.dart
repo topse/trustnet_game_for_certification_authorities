@@ -8,7 +8,9 @@ import 'package:trustnet_server/api/api.dart';
 import 'package:trustnet_server/api/client_files.dart';
 import 'package:trustnet_server/application/game_service.dart';
 import 'package:trustnet_server/domain/game/authorities.dart';
+import 'package:trustnet_server/domain/game/game_config.dart';
 import 'package:trustnet_server/infrastructure/browser.dart';
+import 'package:trustnet_server/infrastructure/config_file.dart';
 import 'package:trustnet_server/infrastructure/key_generation.dart';
 import 'package:trustnet_server/infrastructure/key_pool.dart';
 import 'package:trustnet_server/infrastructure/network_addresses.dart';
@@ -22,6 +24,9 @@ const _defaultClientDir = '../client/build/web';
 
 /// Root and neighbour companies (Architektur.md §10).
 const _defaultDataFile = 'trustnet.sqlite';
+
+/// The game's numbers (Spielregeln §12).
+const _defaultConfigFile = 'trustnet.yaml';
 
 /// Holds the XCA package (Architektur.md §2).
 const _defaultDownloadsDir = 'downloads';
@@ -51,6 +56,11 @@ Future<void> main(List<String> arguments) async {
       'data-file',
       defaultsTo: _defaultDataFile,
       help: 'Datei mit Root und Nachbarfirmen',
+    )
+    ..addOption(
+      'config',
+      defaultsTo: _defaultConfigFile,
+      help: 'Konfigurationsdatei mit den Zahlenwerten',
     )
     ..addOption(
       'password',
@@ -88,6 +98,22 @@ Future<void> main(List<String> arguments) async {
     );
     return;
   }
+
+  final configFile = File(options.option('config')!);
+  final GameConfig config;
+  try {
+    config = readConfigFile(
+      configFile.path,
+      optional: !options.wasParsed('config'),
+    );
+  } on ConfigFileException catch (error) {
+    _fail(error.invalid ? 65 : 74, error.message);
+    return;
+  }
+
+  final usedConfig = configFile.existsSync()
+      ? configFile.absolute.path
+      : 'Voreinstellungen (keine Datei "${configFile.path}" vorhanden)';
 
   // The port comes first: a second start must not get as far as the data file.
   final HttpServer server;
@@ -131,6 +157,7 @@ Future<void> main(List<String> arguments) async {
     findAddresses: findAddresses,
     authorities: authorities,
     keys: keys,
+    config: config,
   );
 
   serveCompressedOn(
@@ -155,6 +182,7 @@ Adresse des Spiels:  ${gameAddresses.join('\n                     ')}
 Projektion:          http://localhost:$port/projektion
 Leitstand:           $console
 Kennwort:            $password
+Konfiguration:       $usedConfig
 
 Beenden mit Strg+C.''');
 

@@ -43,6 +43,10 @@ class GameActionMapper extends EnumMapper<GameAction> {
         return GameAction.extendRound;
       case r'endRound':
         return GameAction.endRound;
+      case r'showNextStep':
+        return GameAction.showNextStep;
+      case r'continueAfterOutage':
+        return GameAction.continueAfterOutage;
       case r'startNextRound':
         return GameAction.startNextRound;
       case r'repeatRound':
@@ -73,6 +77,10 @@ class GameActionMapper extends EnumMapper<GameAction> {
         return r'extendRound';
       case GameAction.endRound:
         return r'endRound';
+      case GameAction.showNextStep:
+        return r'showNextStep';
+      case GameAction.continueAfterOutage:
+        return r'continueAfterOutage';
       case GameAction.startNextRound:
         return r'startNextRound';
       case GameAction.repeatRound:
@@ -408,6 +416,7 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       GameStatusMapper.ensureInitialized();
       GameActionMapper.ensureInitialized();
       ConsoleCompanyMapper.ensureInitialized();
+      ConsoleSettlementMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -437,6 +446,19 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     'companies',
     _$companies,
   );
+  static int _$trust(ConsoleView v) => v.trust;
+  static const Field<ConsoleView, int> _f$trust = Field('trust', _$trust);
+  static int _$runningDamage(ConsoleView v) => v.runningDamage;
+  static const Field<ConsoleView, int> _f$runningDamage = Field(
+    'runningDamage',
+    _$runningDamage,
+  );
+  static ConsoleSettlement? _$settlement(ConsoleView v) => v.settlement;
+  static const Field<ConsoleView, ConsoleSettlement> _f$settlement = Field(
+    'settlement',
+    _$settlement,
+    opt: true,
+  );
 
   @override
   final MappableFields<ConsoleView> fields = const {
@@ -445,6 +467,9 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
     #gameAddresses: _f$gameAddresses,
     #selectedAddress: _f$selectedAddress,
     #companies: _f$companies,
+    #trust: _f$trust,
+    #runningDamage: _f$runningDamage,
+    #settlement: _f$settlement,
   };
 
   static ConsoleView _instantiate(DecodingData data) {
@@ -454,6 +479,9 @@ class ConsoleViewMapper extends ClassMapperBase<ConsoleView> {
       gameAddresses: data.dec(_f$gameAddresses),
       selectedAddress: data.dec(_f$selectedAddress),
       companies: data.dec(_f$companies),
+      trust: data.dec(_f$trust),
+      runningDamage: data.dec(_f$runningDamage),
+      settlement: data.dec(_f$settlement),
     );
   }
 
@@ -528,12 +556,17 @@ abstract class ConsoleViewCopyWith<$R, $In extends ConsoleView, $Out>
     ConsoleCompanyCopyWith<$R, ConsoleCompany, ConsoleCompany>
   >
   get companies;
+  ConsoleSettlementCopyWith<$R, ConsoleSettlement, ConsoleSettlement>?
+  get settlement;
   $R call({
     GameStatus? game,
     List<GameAction>? possibleActions,
     List<String>? gameAddresses,
     String? selectedAddress,
     List<ConsoleCompany>? companies,
+    int? trust,
+    int? runningDamage,
+    ConsoleSettlement? settlement,
   });
   ConsoleViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -575,12 +608,19 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     (v) => call(companies: v),
   );
   @override
+  ConsoleSettlementCopyWith<$R, ConsoleSettlement, ConsoleSettlement>?
+  get settlement =>
+      $value.settlement?.copyWith.$chain((v) => call(settlement: v));
+  @override
   $R call({
     GameStatus? game,
     List<GameAction>? possibleActions,
     List<String>? gameAddresses,
     String? selectedAddress,
     List<ConsoleCompany>? companies,
+    int? trust,
+    int? runningDamage,
+    Object? settlement = $none,
   }) => $apply(
     FieldCopyWithData({
       if (game != null) #game: game,
@@ -588,6 +628,9 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
       if (gameAddresses != null) #gameAddresses: gameAddresses,
       if (selectedAddress != null) #selectedAddress: selectedAddress,
       if (companies != null) #companies: companies,
+      if (trust != null) #trust: trust,
+      if (runningDamage != null) #runningDamage: runningDamage,
+      if (settlement != $none) #settlement: settlement,
     }),
   );
   @override
@@ -597,6 +640,9 @@ class _ConsoleViewCopyWithImpl<$R, $Out>
     gameAddresses: data.get(#gameAddresses, or: $value.gameAddresses),
     selectedAddress: data.get(#selectedAddress, or: $value.selectedAddress),
     companies: data.get(#companies, or: $value.companies),
+    trust: data.get(#trust, or: $value.trust),
+    runningDamage: data.get(#runningDamage, or: $value.runningDamage),
+    settlement: data.get(#settlement, or: $value.settlement),
   );
 
   @override
@@ -612,8 +658,10 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
   static ConsoleCompanyMapper ensureInitialized() {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = ConsoleCompanyMapper._());
+      MapperContainer.globals.useAll([DurationMapper()]);
       CounterRecordMapper.ensureInitialized();
       GateRecordMapper.ensureInitialized();
+      DeskTallyMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -656,6 +704,23 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     'gate',
     _$gate,
   );
+  static DeskTally _$counterTally(ConsoleCompany v) => v.counterTally;
+  static const Field<ConsoleCompany, DeskTally> _f$counterTally = Field(
+    'counterTally',
+    _$counterTally,
+  );
+  static DeskTally _$gateTally(ConsoleCompany v) => v.gateTally;
+  static const Field<ConsoleCompany, DeskTally> _f$gateTally = Field(
+    'gateTally',
+    _$gateTally,
+  );
+  static int _$points(ConsoleCompany v) => v.points;
+  static const Field<ConsoleCompany, int> _f$points = Field('points', _$points);
+  static Duration? _$sinceLastVerdict(ConsoleCompany v) => v.sinceLastVerdict;
+  static const Field<ConsoleCompany, Duration> _f$sinceLastVerdict = Field(
+    'sinceLastVerdict',
+    _$sinceLastVerdict,
+  );
 
   @override
   final MappableFields<ConsoleCompany> fields = const {
@@ -667,6 +732,10 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
     #onboardingResettable: _f$onboardingResettable,
     #counter: _f$counter,
     #gate: _f$gate,
+    #counterTally: _f$counterTally,
+    #gateTally: _f$gateTally,
+    #points: _f$points,
+    #sinceLastVerdict: _f$sinceLastVerdict,
   };
 
   static ConsoleCompany _instantiate(DecodingData data) {
@@ -679,6 +748,10 @@ class ConsoleCompanyMapper extends ClassMapperBase<ConsoleCompany> {
       onboardingResettable: data.dec(_f$onboardingResettable),
       counter: data.dec(_f$counter),
       gate: data.dec(_f$gate),
+      counterTally: data.dec(_f$counterTally),
+      gateTally: data.dec(_f$gateTally),
+      points: data.dec(_f$points),
+      sinceLastVerdict: data.dec(_f$sinceLastVerdict),
     );
   }
 
@@ -746,6 +819,8 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   CounterRecordCopyWith<$R, CounterRecord, CounterRecord> get counter;
   GateRecordCopyWith<$R, GateRecord, GateRecord> get gate;
+  DeskTallyCopyWith<$R, DeskTally, DeskTally> get counterTally;
+  DeskTallyCopyWith<$R, DeskTally, DeskTally> get gateTally;
   $R call({
     String? name,
     String? slug,
@@ -755,6 +830,10 @@ abstract class ConsoleCompanyCopyWith<$R, $In extends ConsoleCompany, $Out>
     bool? onboardingResettable,
     CounterRecord? counter,
     GateRecord? gate,
+    DeskTally? counterTally,
+    DeskTally? gateTally,
+    int? points,
+    Duration? sinceLastVerdict,
   });
   ConsoleCompanyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
@@ -776,6 +855,12 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
   GateRecordCopyWith<$R, GateRecord, GateRecord> get gate =>
       $value.gate.copyWith.$chain((v) => call(gate: v));
   @override
+  DeskTallyCopyWith<$R, DeskTally, DeskTally> get counterTally =>
+      $value.counterTally.copyWith.$chain((v) => call(counterTally: v));
+  @override
+  DeskTallyCopyWith<$R, DeskTally, DeskTally> get gateTally =>
+      $value.gateTally.copyWith.$chain((v) => call(gateTally: v));
+  @override
   $R call({
     String? name,
     String? slug,
@@ -785,6 +870,10 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     bool? onboardingResettable,
     CounterRecord? counter,
     GateRecord? gate,
+    DeskTally? counterTally,
+    DeskTally? gateTally,
+    int? points,
+    Object? sinceLastVerdict = $none,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -796,6 +885,10 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
         #onboardingResettable: onboardingResettable,
       if (counter != null) #counter: counter,
       if (gate != null) #gate: gate,
+      if (counterTally != null) #counterTally: counterTally,
+      if (gateTally != null) #gateTally: gateTally,
+      if (points != null) #points: points,
+      if (sinceLastVerdict != $none) #sinceLastVerdict: sinceLastVerdict,
     }),
   );
   @override
@@ -811,6 +904,10 @@ class _ConsoleCompanyCopyWithImpl<$R, $Out>
     ),
     counter: data.get(#counter, or: $value.counter),
     gate: data.get(#gate, or: $value.gate),
+    counterTally: data.get(#counterTally, or: $value.counterTally),
+    gateTally: data.get(#gateTally, or: $value.gateTally),
+    points: data.get(#points, or: $value.points),
+    sinceLastVerdict: data.get(#sinceLastVerdict, or: $value.sinceLastVerdict),
   );
 
   @override
@@ -1622,6 +1719,480 @@ class _GateVerdictRecordCopyWithImpl<$R, $Out>
   ) => _GateVerdictRecordCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
+class DeskTallyMapper extends ClassMapperBase<DeskTally> {
+  DeskTallyMapper._();
+
+  static DeskTallyMapper? _instance;
+  static DeskTallyMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = DeskTallyMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'DeskTally';
+
+  static int _$right(DeskTally v) => v.right;
+  static const Field<DeskTally, int> _f$right = Field('right', _$right);
+  static int _$wrong(DeskTally v) => v.wrong;
+  static const Field<DeskTally, int> _f$wrong = Field('wrong', _$wrong);
+  static int _$expired(DeskTally v) => v.expired;
+  static const Field<DeskTally, int> _f$expired = Field('expired', _$expired);
+  static int _$open(DeskTally v) => v.open;
+  static const Field<DeskTally, int> _f$open = Field('open', _$open);
+
+  @override
+  final MappableFields<DeskTally> fields = const {
+    #right: _f$right,
+    #wrong: _f$wrong,
+    #expired: _f$expired,
+    #open: _f$open,
+  };
+
+  static DeskTally _instantiate(DecodingData data) {
+    return DeskTally(
+      right: data.dec(_f$right),
+      wrong: data.dec(_f$wrong),
+      expired: data.dec(_f$expired),
+      open: data.dec(_f$open),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static DeskTally fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<DeskTally>(map);
+  }
+
+  static DeskTally fromJson(String json) {
+    return ensureInitialized().decodeJson<DeskTally>(json);
+  }
+}
+
+mixin DeskTallyMappable {
+  String toJson() {
+    return DeskTallyMapper.ensureInitialized().encodeJson<DeskTally>(
+      this as DeskTally,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return DeskTallyMapper.ensureInitialized().encodeMap<DeskTally>(
+      this as DeskTally,
+    );
+  }
+
+  DeskTallyCopyWith<DeskTally, DeskTally, DeskTally> get copyWith =>
+      _DeskTallyCopyWithImpl<DeskTally, DeskTally>(
+        this as DeskTally,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return DeskTallyMapper.ensureInitialized().stringifyValue(
+      this as DeskTally,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return DeskTallyMapper.ensureInitialized().equalsValue(
+      this as DeskTally,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return DeskTallyMapper.ensureInitialized().hashValue(this as DeskTally);
+  }
+}
+
+extension DeskTallyValueCopy<$R, $Out> on ObjectCopyWith<$R, DeskTally, $Out> {
+  DeskTallyCopyWith<$R, DeskTally, $Out> get $asDeskTally =>
+      $base.as((v, t, t2) => _DeskTallyCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class DeskTallyCopyWith<$R, $In extends DeskTally, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({int? right, int? wrong, int? expired, int? open});
+  DeskTallyCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _DeskTallyCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, DeskTally, $Out>
+    implements DeskTallyCopyWith<$R, DeskTally, $Out> {
+  _DeskTallyCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<DeskTally> $mapper =
+      DeskTallyMapper.ensureInitialized();
+  @override
+  $R call({int? right, int? wrong, int? expired, int? open}) => $apply(
+    FieldCopyWithData({
+      if (right != null) #right: right,
+      if (wrong != null) #wrong: wrong,
+      if (expired != null) #expired: expired,
+      if (open != null) #open: open,
+    }),
+  );
+  @override
+  DeskTally $make(CopyWithData data) => DeskTally(
+    right: data.get(#right, or: $value.right),
+    wrong: data.get(#wrong, or: $value.wrong),
+    expired: data.get(#expired, or: $value.expired),
+    open: data.get(#open, or: $value.open),
+  );
+
+  @override
+  DeskTallyCopyWith<$R2, DeskTally, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _DeskTallyCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class ConsoleSettlementMapper extends ClassMapperBase<ConsoleSettlement> {
+  ConsoleSettlementMapper._();
+
+  static ConsoleSettlementMapper? _instance;
+  static ConsoleSettlementMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = ConsoleSettlementMapper._());
+      SettlementStepMapper.ensureInitialized();
+      AttackChoiceMapper.ensureInitialized();
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'ConsoleSettlement';
+
+  static SettlementStep _$step(ConsoleSettlement v) => v.step;
+  static const Field<ConsoleSettlement, SettlementStep> _f$step = Field(
+    'step',
+    _$step,
+  );
+  static bool _$outage(ConsoleSettlement v) => v.outage;
+  static const Field<ConsoleSettlement, bool> _f$outage = Field(
+    'outage',
+    _$outage,
+  );
+  static int _$trustAfterOutage(ConsoleSettlement v) => v.trustAfterOutage;
+  static const Field<ConsoleSettlement, int> _f$trustAfterOutage = Field(
+    'trustAfterOutage',
+    _$trustAfterOutage,
+  );
+  static List<AttackChoice> _$attacks(ConsoleSettlement v) => v.attacks;
+  static const Field<ConsoleSettlement, List<AttackChoice>> _f$attacks = Field(
+    'attacks',
+    _$attacks,
+  );
+  static String? _$selectedAttack(ConsoleSettlement v) => v.selectedAttack;
+  static const Field<ConsoleSettlement, String> _f$selectedAttack = Field(
+    'selectedAttack',
+    _$selectedAttack,
+  );
+
+  @override
+  final MappableFields<ConsoleSettlement> fields = const {
+    #step: _f$step,
+    #outage: _f$outage,
+    #trustAfterOutage: _f$trustAfterOutage,
+    #attacks: _f$attacks,
+    #selectedAttack: _f$selectedAttack,
+  };
+
+  static ConsoleSettlement _instantiate(DecodingData data) {
+    return ConsoleSettlement(
+      step: data.dec(_f$step),
+      outage: data.dec(_f$outage),
+      trustAfterOutage: data.dec(_f$trustAfterOutage),
+      attacks: data.dec(_f$attacks),
+      selectedAttack: data.dec(_f$selectedAttack),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static ConsoleSettlement fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<ConsoleSettlement>(map);
+  }
+
+  static ConsoleSettlement fromJson(String json) {
+    return ensureInitialized().decodeJson<ConsoleSettlement>(json);
+  }
+}
+
+mixin ConsoleSettlementMappable {
+  String toJson() {
+    return ConsoleSettlementMapper.ensureInitialized()
+        .encodeJson<ConsoleSettlement>(this as ConsoleSettlement);
+  }
+
+  Map<String, dynamic> toMap() {
+    return ConsoleSettlementMapper.ensureInitialized()
+        .encodeMap<ConsoleSettlement>(this as ConsoleSettlement);
+  }
+
+  ConsoleSettlementCopyWith<
+    ConsoleSettlement,
+    ConsoleSettlement,
+    ConsoleSettlement
+  >
+  get copyWith =>
+      _ConsoleSettlementCopyWithImpl<ConsoleSettlement, ConsoleSettlement>(
+        this as ConsoleSettlement,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return ConsoleSettlementMapper.ensureInitialized().stringifyValue(
+      this as ConsoleSettlement,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return ConsoleSettlementMapper.ensureInitialized().equalsValue(
+      this as ConsoleSettlement,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return ConsoleSettlementMapper.ensureInitialized().hashValue(
+      this as ConsoleSettlement,
+    );
+  }
+}
+
+extension ConsoleSettlementValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, ConsoleSettlement, $Out> {
+  ConsoleSettlementCopyWith<$R, ConsoleSettlement, $Out>
+  get $asConsoleSettlement => $base.as(
+    (v, t, t2) => _ConsoleSettlementCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class ConsoleSettlementCopyWith<
+  $R,
+  $In extends ConsoleSettlement,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  ListCopyWith<
+    $R,
+    AttackChoice,
+    AttackChoiceCopyWith<$R, AttackChoice, AttackChoice>
+  >
+  get attacks;
+  $R call({
+    SettlementStep? step,
+    bool? outage,
+    int? trustAfterOutage,
+    List<AttackChoice>? attacks,
+    String? selectedAttack,
+  });
+  ConsoleSettlementCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _ConsoleSettlementCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, ConsoleSettlement, $Out>
+    implements ConsoleSettlementCopyWith<$R, ConsoleSettlement, $Out> {
+  _ConsoleSettlementCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<ConsoleSettlement> $mapper =
+      ConsoleSettlementMapper.ensureInitialized();
+  @override
+  ListCopyWith<
+    $R,
+    AttackChoice,
+    AttackChoiceCopyWith<$R, AttackChoice, AttackChoice>
+  >
+  get attacks => ListCopyWith(
+    $value.attacks,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(attacks: v),
+  );
+  @override
+  $R call({
+    SettlementStep? step,
+    bool? outage,
+    int? trustAfterOutage,
+    List<AttackChoice>? attacks,
+    Object? selectedAttack = $none,
+  }) => $apply(
+    FieldCopyWithData({
+      if (step != null) #step: step,
+      if (outage != null) #outage: outage,
+      if (trustAfterOutage != null) #trustAfterOutage: trustAfterOutage,
+      if (attacks != null) #attacks: attacks,
+      if (selectedAttack != $none) #selectedAttack: selectedAttack,
+    }),
+  );
+  @override
+  ConsoleSettlement $make(CopyWithData data) => ConsoleSettlement(
+    step: data.get(#step, or: $value.step),
+    outage: data.get(#outage, or: $value.outage),
+    trustAfterOutage: data.get(#trustAfterOutage, or: $value.trustAfterOutage),
+    attacks: data.get(#attacks, or: $value.attacks),
+    selectedAttack: data.get(#selectedAttack, or: $value.selectedAttack),
+  );
+
+  @override
+  ConsoleSettlementCopyWith<$R2, ConsoleSettlement, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _ConsoleSettlementCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class AttackChoiceMapper extends ClassMapperBase<AttackChoice> {
+  AttackChoiceMapper._();
+
+  static AttackChoiceMapper? _instance;
+  static AttackChoiceMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = AttackChoiceMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'AttackChoice';
+
+  static String _$id(AttackChoice v) => v.id;
+  static const Field<AttackChoice, String> _f$id = Field('id', _$id);
+  static String _$name(AttackChoice v) => v.name;
+  static const Field<AttackChoice, String> _f$name = Field('name', _$name);
+  static int _$wrong(AttackChoice v) => v.wrong;
+  static const Field<AttackChoice, int> _f$wrong = Field('wrong', _$wrong);
+  static int _$verdicts(AttackChoice v) => v.verdicts;
+  static const Field<AttackChoice, int> _f$verdicts = Field(
+    'verdicts',
+    _$verdicts,
+  );
+
+  @override
+  final MappableFields<AttackChoice> fields = const {
+    #id: _f$id,
+    #name: _f$name,
+    #wrong: _f$wrong,
+    #verdicts: _f$verdicts,
+  };
+
+  static AttackChoice _instantiate(DecodingData data) {
+    return AttackChoice(
+      id: data.dec(_f$id),
+      name: data.dec(_f$name),
+      wrong: data.dec(_f$wrong),
+      verdicts: data.dec(_f$verdicts),
+    );
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static AttackChoice fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<AttackChoice>(map);
+  }
+
+  static AttackChoice fromJson(String json) {
+    return ensureInitialized().decodeJson<AttackChoice>(json);
+  }
+}
+
+mixin AttackChoiceMappable {
+  String toJson() {
+    return AttackChoiceMapper.ensureInitialized().encodeJson<AttackChoice>(
+      this as AttackChoice,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return AttackChoiceMapper.ensureInitialized().encodeMap<AttackChoice>(
+      this as AttackChoice,
+    );
+  }
+
+  AttackChoiceCopyWith<AttackChoice, AttackChoice, AttackChoice> get copyWith =>
+      _AttackChoiceCopyWithImpl<AttackChoice, AttackChoice>(
+        this as AttackChoice,
+        $identity,
+        $identity,
+      );
+  @override
+  String toString() {
+    return AttackChoiceMapper.ensureInitialized().stringifyValue(
+      this as AttackChoice,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return AttackChoiceMapper.ensureInitialized().equalsValue(
+      this as AttackChoice,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return AttackChoiceMapper.ensureInitialized().hashValue(
+      this as AttackChoice,
+    );
+  }
+}
+
+extension AttackChoiceValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, AttackChoice, $Out> {
+  AttackChoiceCopyWith<$R, AttackChoice, $Out> get $asAttackChoice =>
+      $base.as((v, t, t2) => _AttackChoiceCopyWithImpl<$R, $Out>(v, t, t2));
+}
+
+abstract class AttackChoiceCopyWith<$R, $In extends AttackChoice, $Out>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? id, String? name, int? wrong, int? verdicts});
+  AttackChoiceCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
+}
+
+class _AttackChoiceCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, AttackChoice, $Out>
+    implements AttackChoiceCopyWith<$R, AttackChoice, $Out> {
+  _AttackChoiceCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<AttackChoice> $mapper =
+      AttackChoiceMapper.ensureInitialized();
+  @override
+  $R call({String? id, String? name, int? wrong, int? verdicts}) => $apply(
+    FieldCopyWithData({
+      if (id != null) #id: id,
+      if (name != null) #name: name,
+      if (wrong != null) #wrong: wrong,
+      if (verdicts != null) #verdicts: verdicts,
+    }),
+  );
+  @override
+  AttackChoice $make(CopyWithData data) => AttackChoice(
+    id: data.get(#id, or: $value.id),
+    name: data.get(#name, or: $value.name),
+    wrong: data.get(#wrong, or: $value.wrong),
+    verdicts: data.get(#verdicts, or: $value.verdicts),
+  );
+
+  @override
+  AttackChoiceCopyWith<$R2, AttackChoice, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  ) => _AttackChoiceCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
 class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
   GameActionRequestMapper._();
 
@@ -1630,6 +2201,7 @@ class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
     if (_instance == null) {
       MapperContainer.globals.use(_instance = GameActionRequestMapper._());
       GameActionMapper.ensureInitialized();
+      SettlementStepMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -1642,12 +2214,24 @@ class GameActionRequestMapper extends ClassMapperBase<GameActionRequest> {
     'action',
     _$action,
   );
+  static SettlementStep? _$shownStep(GameActionRequest v) => v.shownStep;
+  static const Field<GameActionRequest, SettlementStep> _f$shownStep = Field(
+    'shownStep',
+    _$shownStep,
+    opt: true,
+  );
 
   @override
-  final MappableFields<GameActionRequest> fields = const {#action: _f$action};
+  final MappableFields<GameActionRequest> fields = const {
+    #action: _f$action,
+    #shownStep: _f$shownStep,
+  };
 
   static GameActionRequest _instantiate(DecodingData data) {
-    return GameActionRequest(data.dec(_f$action));
+    return GameActionRequest(
+      data.dec(_f$action),
+      shownStep: data.dec(_f$shownStep),
+    );
   }
 
   @override
@@ -1721,7 +2305,7 @@ abstract class GameActionRequestCopyWith<
   $Out
 >
     implements ClassCopyWith<$R, $In, $Out> {
-  $R call({GameAction? action});
+  $R call({GameAction? action, SettlementStep? shownStep});
   GameActionRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
     Then<$Out2, $R2> t,
   );
@@ -1736,11 +2320,17 @@ class _GameActionRequestCopyWithImpl<$R, $Out>
   late final ClassMapperBase<GameActionRequest> $mapper =
       GameActionRequestMapper.ensureInitialized();
   @override
-  $R call({GameAction? action}) =>
-      $apply(FieldCopyWithData({if (action != null) #action: action}));
+  $R call({GameAction? action, Object? shownStep = $none}) => $apply(
+    FieldCopyWithData({
+      if (action != null) #action: action,
+      if (shownStep != $none) #shownStep: shownStep,
+    }),
+  );
   @override
-  GameActionRequest $make(CopyWithData data) =>
-      GameActionRequest(data.get(#action, or: $value.action));
+  GameActionRequest $make(CopyWithData data) => GameActionRequest(
+    data.get(#action, or: $value.action),
+    shownStep: data.get(#shownStep, or: $value.shownStep),
+  );
 
   @override
   GameActionRequestCopyWith<$R2, GameActionRequest, $Out2> $chain<$R2, $Out2>(
@@ -1872,6 +2462,126 @@ class _SelectAddressRequestCopyWithImpl<$R, $Out>
   SelectAddressRequestCopyWith<$R2, SelectAddressRequest, $Out2>
   $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
       _SelectAddressRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
+}
+
+class SelectAttackRequestMapper extends ClassMapperBase<SelectAttackRequest> {
+  SelectAttackRequestMapper._();
+
+  static SelectAttackRequestMapper? _instance;
+  static SelectAttackRequestMapper ensureInitialized() {
+    if (_instance == null) {
+      MapperContainer.globals.use(_instance = SelectAttackRequestMapper._());
+    }
+    return _instance!;
+  }
+
+  @override
+  final String id = 'SelectAttackRequest';
+
+  static String _$id(SelectAttackRequest v) => v.id;
+  static const Field<SelectAttackRequest, String> _f$id = Field('id', _$id);
+
+  @override
+  final MappableFields<SelectAttackRequest> fields = const {#id: _f$id};
+
+  static SelectAttackRequest _instantiate(DecodingData data) {
+    return SelectAttackRequest(data.dec(_f$id));
+  }
+
+  @override
+  final Function instantiate = _instantiate;
+
+  static SelectAttackRequest fromMap(Map<String, dynamic> map) {
+    return ensureInitialized().decodeMap<SelectAttackRequest>(map);
+  }
+
+  static SelectAttackRequest fromJson(String json) {
+    return ensureInitialized().decodeJson<SelectAttackRequest>(json);
+  }
+}
+
+mixin SelectAttackRequestMappable {
+  String toJson() {
+    return SelectAttackRequestMapper.ensureInitialized()
+        .encodeJson<SelectAttackRequest>(this as SelectAttackRequest);
+  }
+
+  Map<String, dynamic> toMap() {
+    return SelectAttackRequestMapper.ensureInitialized()
+        .encodeMap<SelectAttackRequest>(this as SelectAttackRequest);
+  }
+
+  SelectAttackRequestCopyWith<
+    SelectAttackRequest,
+    SelectAttackRequest,
+    SelectAttackRequest
+  >
+  get copyWith =>
+      _SelectAttackRequestCopyWithImpl<
+        SelectAttackRequest,
+        SelectAttackRequest
+      >(this as SelectAttackRequest, $identity, $identity);
+  @override
+  String toString() {
+    return SelectAttackRequestMapper.ensureInitialized().stringifyValue(
+      this as SelectAttackRequest,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return SelectAttackRequestMapper.ensureInitialized().equalsValue(
+      this as SelectAttackRequest,
+      other,
+    );
+  }
+
+  @override
+  int get hashCode {
+    return SelectAttackRequestMapper.ensureInitialized().hashValue(
+      this as SelectAttackRequest,
+    );
+  }
+}
+
+extension SelectAttackRequestValueCopy<$R, $Out>
+    on ObjectCopyWith<$R, SelectAttackRequest, $Out> {
+  SelectAttackRequestCopyWith<$R, SelectAttackRequest, $Out>
+  get $asSelectAttackRequest => $base.as(
+    (v, t, t2) => _SelectAttackRequestCopyWithImpl<$R, $Out>(v, t, t2),
+  );
+}
+
+abstract class SelectAttackRequestCopyWith<
+  $R,
+  $In extends SelectAttackRequest,
+  $Out
+>
+    implements ClassCopyWith<$R, $In, $Out> {
+  $R call({String? id});
+  SelectAttackRequestCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(
+    Then<$Out2, $R2> t,
+  );
+}
+
+class _SelectAttackRequestCopyWithImpl<$R, $Out>
+    extends ClassCopyWithBase<$R, SelectAttackRequest, $Out>
+    implements SelectAttackRequestCopyWith<$R, SelectAttackRequest, $Out> {
+  _SelectAttackRequestCopyWithImpl(super.value, super.then, super.then2);
+
+  @override
+  late final ClassMapperBase<SelectAttackRequest> $mapper =
+      SelectAttackRequestMapper.ensureInitialized();
+  @override
+  $R call({String? id}) => $apply(FieldCopyWithData({if (id != null) #id: id}));
+  @override
+  SelectAttackRequest $make(CopyWithData data) =>
+      SelectAttackRequest(data.get(#id, or: $value.id));
+
+  @override
+  SelectAttackRequestCopyWith<$R2, SelectAttackRequest, $Out2>
+  $chain<$R2, $Out2>(Then<$Out2, $R2> t) =>
+      _SelectAttackRequestCopyWithImpl<$R2, $Out2>($value, $cast, t);
 }
 
 class ResetOnboardingRequestMapper

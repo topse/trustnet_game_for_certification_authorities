@@ -116,12 +116,12 @@ Drei Pakete in einem Archiv, verwaltet mit Melos (Dart-Workspace). Die Pakete he
     │   │   │   ├── scenario/       # Szenario-Generator
     │   │   │   ├── game/           # Spielzustände, Vorgänge, Vorgangserzeugung, Fristen
     │   │   │   ├── sidetasks/      # Sonderaufträge: je Art ein Modul mit Bau, Prüfung der Abgabe, Auflösung
-    │   │   │   └── scoring/        # Wertungsfälle, Punkte, Netzvertrauen
+    │   │   │   └── scoring/        # Wertungsereignisse, Punkte, Netzvertrauen, Rangliste, Abrechnung
     │   │   ├── application/        # Anwendungsfälle: beitreten, Urteil abgeben, Runde starten …
     │   │   ├── infrastructure/
     │   │   │   └── persistence/    # SQLite mit Drift
     │   │   └── api/                # HTTP-Schnittstelle, Live-Kanal, Auslieferung des Clients
-    │   ├── config/                 # Konfigurationsdatei mit allen Zahlenwerten
+    │   ├── config/                 # Konfigurationsdatei (YAML) mit allen Zahlenwerten
     │   └── test/
     ├── client/                     # Flutter Web
     │   ├── lib/

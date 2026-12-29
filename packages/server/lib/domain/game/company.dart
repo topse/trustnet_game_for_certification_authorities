@@ -60,6 +60,13 @@ class Company {
     _operational = true;
   }
 
+  /// The round up to which the company has read the briefings.
+  int briefedUpTo = 0;
+
+  /// The company's last verdict in the running round or, before the first one,
+  /// when it got its desk; in game time. Null while it has no desk.
+  Duration? lastActiveAt;
+
   /// Lets the company submit a new request.
   void resetOnboarding() => _operational = false;
 }

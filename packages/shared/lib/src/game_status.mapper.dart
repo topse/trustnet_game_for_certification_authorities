@@ -225,10 +225,23 @@ class RoundStatusMapper extends ClassMapperBase<RoundStatus> {
     _$remaining,
     opt: true,
   );
+  static Duration? _$untilHalftime(RoundStatus v) => v.untilHalftime;
+  static const Field<RoundStatus, Duration> _f$untilHalftime = Field(
+    'untilHalftime',
+    _$untilHalftime,
+    opt: true,
+  );
   static bool _$paused(RoundStatus v) => v.paused;
   static const Field<RoundStatus, bool> _f$paused = Field(
     'paused',
     _$paused,
+    opt: true,
+    def: false,
+  );
+  static bool _$last(RoundStatus v) => v.last;
+  static const Field<RoundStatus, bool> _f$last = Field(
+    'last',
+    _$last,
     opt: true,
     def: false,
   );
@@ -238,7 +251,9 @@ class RoundStatusMapper extends ClassMapperBase<RoundStatus> {
     #number: _f$number,
     #topic: _f$topic,
     #remaining: _f$remaining,
+    #untilHalftime: _f$untilHalftime,
     #paused: _f$paused,
+    #last: _f$last,
   };
 
   static RoundStatus _instantiate(DecodingData data) {
@@ -246,7 +261,9 @@ class RoundStatusMapper extends ClassMapperBase<RoundStatus> {
       number: data.dec(_f$number),
       topic: data.dec(_f$topic),
       remaining: data.dec(_f$remaining),
+      untilHalftime: data.dec(_f$untilHalftime),
       paused: data.dec(_f$paused),
+      last: data.dec(_f$last),
     );
   }
 
@@ -310,7 +327,14 @@ extension RoundStatusValueCopy<$R, $Out>
 
 abstract class RoundStatusCopyWith<$R, $In extends RoundStatus, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
-  $R call({int? number, String? topic, Duration? remaining, bool? paused});
+  $R call({
+    int? number,
+    String? topic,
+    Duration? remaining,
+    Duration? untilHalftime,
+    bool? paused,
+    bool? last,
+  });
   RoundStatusCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
 
@@ -327,13 +351,17 @@ class _RoundStatusCopyWithImpl<$R, $Out>
     int? number,
     String? topic,
     Object? remaining = $none,
+    Object? untilHalftime = $none,
     bool? paused,
+    bool? last,
   }) => $apply(
     FieldCopyWithData({
       if (number != null) #number: number,
       if (topic != null) #topic: topic,
       if (remaining != $none) #remaining: remaining,
+      if (untilHalftime != $none) #untilHalftime: untilHalftime,
       if (paused != null) #paused: paused,
+      if (last != null) #last: last,
     }),
   );
   @override
@@ -341,7 +369,9 @@ class _RoundStatusCopyWithImpl<$R, $Out>
     number: data.get(#number, or: $value.number),
     topic: data.get(#topic, or: $value.topic),
     remaining: data.get(#remaining, or: $value.remaining),
+    untilHalftime: data.get(#untilHalftime, or: $value.untilHalftime),
     paused: data.get(#paused, or: $value.paused),
+    last: data.get(#last, or: $value.last),
   );
 
   @override

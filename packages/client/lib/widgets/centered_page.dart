@@ -37,7 +37,11 @@ class TopAlignedPage extends StatelessWidget {
     required this.child,
     this.scrollKey,
     this.overlay,
+    this.maxWidth = _maxWidth,
   });
+
+  /// Wider for what is read as a table.
+  final double maxWidth;
 
   /// Lies over the bottom of the page without taking clicks and without moving
   /// anything; the page ends with room for it.
@@ -62,6 +66,7 @@ class TopAlignedPage extends StatelessWidget {
               child: ColoredBox(
                 color: Palette.desk,
                 child: _NarrowColumn(
+                  maxWidth: maxWidth,
                   padding: const EdgeInsets.fromLTRB(
                     _margin,
                     _margin,
@@ -76,6 +81,7 @@ class TopAlignedPage extends StatelessWidget {
             ),
             SliverToBoxAdapter(
               child: _NarrowColumn(
+                maxWidth: maxWidth,
                 padding: EdgeInsets.fromLTRB(
                   _margin,
                   FocusRing.reach,
@@ -94,6 +100,7 @@ class TopAlignedPage extends StatelessWidget {
             bottom: 0,
             child: IgnorePointer(
               child: _NarrowColumn(
+                maxWidth: maxWidth,
                 padding: const EdgeInsets.fromLTRB(_margin, 0, _margin, 8),
                 child: overlay,
               ),
@@ -105,7 +112,13 @@ class TopAlignedPage extends StatelessWidget {
 }
 
 class _NarrowColumn extends StatelessWidget {
-  const _NarrowColumn({required this.padding, required this.child});
+  const _NarrowColumn({
+    required this.maxWidth,
+    required this.padding,
+    required this.child,
+  });
+
+  final double maxWidth;
 
   final EdgeInsets padding;
   final Widget child;
@@ -117,7 +130,7 @@ class _NarrowColumn extends StatelessWidget {
       alignment: Alignment.topCenter,
       heightFactor: 1,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: _maxWidth),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: SizedBox(width: double.infinity, child: child),
       ),
     ),

@@ -55,6 +55,8 @@ class _KeyChoiceDialogState extends State<_KeyChoiceDialog> {
     // Nothing can be checked then; the choice stays to be read.
     final blocked = desk.paused
         ? DeskTexts.gatePaused
+        : desk.openCase == null
+        ? DeskTexts.goneRoundOver
         : desk.openCaseGone
         ? DeskTexts.gone
         : null;

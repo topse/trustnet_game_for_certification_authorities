@@ -57,8 +57,8 @@
 | **Eilmeldung** | Vorgang am Schalter: Ein Kunde meldet einen gestohlenen Schlüssel | `CaseKind.alert` |
 | **Frist** | Zeit, nach der ein Vorgang abläuft | `deadline` |
 | **Spielzeit** | Zeit, die nur weiterläuft, solange das Spiel nicht pausiert; daran hängen Rundenende, Fristen und Wartezeiten | `PlayClock` |
-| **Dienstanweisung** | die Regel, die eine Runde neu einführt, als Text zu Rundenbeginn | `briefingText` |
-| **Einweisungsfall** | erster Vorgang zu einer neuen Regel; sofortige Auflösung, keine Wertung | `Case.isBriefing` |
+| **Dienstanweisung** | die Regel, die eine Runde neu einführt, als Text zu Rundenbeginn | `Briefing` |
+| **Einweisungsfall** | erster Vorgang zu einer neuen Regel; sofortige Auflösung, keine Wertung | `briefing` am Vorgang; danach `JudgedBriefing` |
 | **Hinweis** | abrufbare Hilfe in drei Stufen, kostet Punkte | `Hint` |
 | **Prüfwerkzeug** | Einsehen, Signatur prüfen, Sperrliste abrufen; liefert Tatsachen, kein Urteil | `tools` |
 | **Werkbank** | Ansicht, die das Signieren und das Prüfen einer Signatur in Einzelschritten mit echten Werten zeigt | `workbench` |
@@ -119,12 +119,16 @@
 | **Szenario-Generator** | baut aus einem Katalogeintrag einen konkreten Vorgang | `packages/server/lib/domain/scenario` |
 | **Getarnte Variante** | schwerer erkennbare Abwandlung eines Angriffs für die Stufe „schwer" | `disguised` |
 | **Wertungsfall** | die benannte Kombination aus richtigem Urteil und Urteil der Firma, zum Beispiel „fehlerhaftes Zertifikat vertraut" | `ScoringCase` |
-| **Wertungsereignis** | ein gespeicherter Eintrag mit Punkten und Schaden | `ScoringEvent` |
+| **Wertungsereignis** | ein gespeicherter Eintrag mit Punkten und Schaden | `ScoringEvent`; alle zusammen im `Scorebook` |
+| **Durchlauf** | eine gespielte Runde; eine wiederholte Runde hat mehrere | `PlayedRound` |
 | **Punkte** | Wertung einer Firma; ergibt die Rangliste | `points` |
 | **Schaden** | was ein durchgekommener Angriff oder Fehler das Netzvertrauen kostet | `damage` |
-| **Netzvertrauen** | gemeinsamer Stand der Klasse, 0 bis 100 | `networkTrust` |
-| **Netzausfall** | das Netzvertrauen steht nach einer Abrechnung bei 0 | `networkOutage` |
-| **Abrechnung** | Auflösung aller Urteile am Rundenende | `settlement` |
+| **Netzvertrauen** | gemeinsamer Stand der Klasse, 0 bis 100 | `NetworkTrust` |
+| **Netzausfall** | das Netzvertrauen steht nach einer Abrechnung bei 0 | `outage` |
+| **Abrechnung** | Auflösung aller Urteile am Rundenende | `Settlement`; ihre Schritte an der Projektion `SettlementStep` |
+| **Auflösung** | das richtige Urteil zu einem Vorgang mit Erklärung, Kettenbild und hervorgehobenen Feldern | `CaseResolution` |
+| **Vorfall** | alle Urteile einer Runde zum selben Angriff oder zu Ausstellungsfehlern, wie die Projektion sie zusammenfasst | `Incident` |
+| **Endstand** | Klassenergebnis und Rangliste am Spielende | `FinalStandings` |
 | **Angriff der Runde** | der Angriff, der in der Abrechnung an der Projektion erklärt wird | `featuredAttack` |
 | **Schwierigkeit** | leicht, normal oder schwer | `Difficulty` |
 | **Sperrliste** | die Liste gesperrter Seriennummern einer Firma (CRL) | `Crl` |

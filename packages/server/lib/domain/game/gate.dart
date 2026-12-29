@@ -1,13 +1,15 @@
 import 'dart:math';
 
 import 'package:trustnet_shared/trustnet_shared.dart'
-    show ClosedConnection, Decision, GateOutcome, KeyOrigin, RejectionReason;
+    show ClosedConnection, Decision, GateOutcome, KeyOrigin;
 
+import '../catalog/briefing_cases.dart';
 import '../catalog/gate_entries.dart';
 import '../pki/pki.dart';
 import 'company.dart';
 import 'counter.dart';
 import 'game_config.dart';
+import 'gate_judgement.dart';
 import 'key_source.dart';
 import 'places.dart';
 
@@ -55,13 +57,14 @@ typedef CheckedSignature = ({
 });
 
 /// A connection request standing at the gate.
-class ConnectionCase implements TimedCase {
+class ConnectionCase implements PlacedCase {
   ConnectionCase({
     required this.id,
     required this.round,
     required this.deadline,
     required this.source,
     required this.target,
+    required this.namedCompany,
     required this.certificate,
     required this.sentAlong,
   });
@@ -72,12 +75,18 @@ class ConnectionCase implements TimedCase {
   final int round;
 
   @override
-  final Duration deadline;
+  final Duration? deadline;
+
+  @override
+  bool get briefing => deadline == null;
 
   final GateSource source;
 
   /// The host name the customer wants to reach.
   final String target;
+
+  /// The company the [target] belongs to. An attack may name it as its issuer.
+  final String namedCompany;
 
   /// The one of the other side.
   final Certificate certificate;
@@ -102,30 +111,6 @@ class ConnectionCase implements TimedCase {
   }
 }
 
-/// A verdict a company has given, with what the server knows about it.
-class GateVerdict {
-  const GateVerdict({
-    required this.connection,
-    required this.decision,
-    required this.reason,
-    required this.decisionRight,
-    required this.reasonRight,
-    required this.effectiveDefects,
-  });
-
-  /// With its round and source.
-  final ConnectionCase connection;
-
-  final Decision decision;
-  final RejectionReason? reason;
-  final bool decisionRight;
-
-  /// Null unless the certificate was rightly rejected.
-  final bool? reasonRight;
-
-  final List<Defect> effectiveDefects;
-}
-
 /// What a place is going to show; chosen once, however long the keys take.
 class _Plan {
   _Plan(this.source);
@@ -134,7 +119,7 @@ class _Plan {
   final List<PrivateKey> keys = [];
 }
 
-typedef GatePlace = Place<ConnectionCase, ClosedConnection>;
+typedef GatePlace = Place<ConnectionCase, ClosedConnection, GateVerdict>;
 
 /// The gate of one company: the open connection requests, what became of the
 /// others, and which attacks it has seen. All times are game time.
@@ -150,7 +135,7 @@ class Gate {
   final Random random;
   final KeySource keys;
 
-  final Places<ConnectionCase, ClosedConnection> places;
+  final Places<ConnectionCase, ClosedConnection, GateVerdict> places;
 
   final _plans = <GatePlace, _Plan>{};
 
@@ -163,41 +148,67 @@ class Gate {
   /// In the order in which they were given.
   List<GateVerdict> get verdicts => List.unmodifiable(_verdicts);
 
+  /// The rounds whose briefing case has been judged.
+  final Set<int> _briefedIn = {};
+
   /// Fills the free places whose waiting time is over. [student] gives the
   /// certificate of a pupils' company that can be presented, if there is one;
-  /// [build] makes the case. Says whether there is a new one.
+  /// [build] makes the case, a briefing case or not. Says whether there is a
+  /// new one.
   bool fill(
     Duration now, {
     required int round,
     required StudentSource? Function() student,
-    required ConnectionCase Function(GateSource, List<PrivateKey>) build,
-  }) => places.fill(now, (place) {
-    final plan = _plans[place] ??= _Plan(_drawSource(round, student));
-    while (plan.keys.length < plan.source.keysNeeded) {
-      final key = keys.take();
-      // The arrival of a key brings the caller back.
-      if (key == null) return null;
-      plan.keys.add(key);
-    }
-    _plans.remove(place);
-    return build(plan.source, plan.keys);
-  });
+    required ConnectionCase Function(
+      GateSource,
+      List<PrivateKey>, {
+      required bool briefing,
+    })
+    build,
+  }) {
+    final briefing = _briefedIn.contains(round)
+        ? null
+        : gateBriefingCases[round];
+    return places.fill(now, single: briefing != null, (place) {
+      final plan = _plans[place] ??= _Plan(
+        briefing == null
+            ? _drawSource(round, student)
+            : AttackSource(_seen(briefing)),
+      );
+      while (plan.keys.length < plan.source.keysNeeded) {
+        final key = keys.take();
+        // The arrival of a key brings the caller back.
+        if (key == null) return null;
+        plan.keys.add(key);
+      }
+      _plans.remove(place);
+      return build(plan.source, plan.keys, briefing: briefing != null);
+    });
+  }
 
   /// The open case with this [id].
   ConnectionCase openCase(String id) => places.of(id).open!;
 
   /// The [verdict] on an open case.
   void judge(GateVerdict verdict, {required Duration now}) {
-    places.close(
-      places.of(verdict.connection.id),
-      _closed(verdict.connection, switch (verdict.decision) {
+    final connection = verdict.connection;
+    final place = places.of(connection.id);
+    if (connection.briefing) {
+      places.judgeBriefing(place, verdict);
+      _briefedIn.add(connection.round);
+    } else {
+      final outcome = switch (verdict.decision) {
         Decision.trust => GateOutcome.trusted,
         Decision.reject => GateOutcome.rejected,
-      }),
-      at: now,
-    );
+      };
+      places.close(place, _closed(connection, outcome), at: now);
+    }
     _verdicts.add(verdict);
   }
+
+  /// See [Places.closeBriefing].
+  bool closeBriefing(String caseId) =>
+      places.closeBriefing((judged) => judged.connection.id == caseId);
 
   void clear() {
     places.clear();
@@ -236,10 +247,18 @@ class Gate {
     }
     final weighted = [
       for (final attack in left)
-        for (var i = 0; i < attack.weightIn(round); i++) attack,
+        for (
+          var i = 0;
+          i < (attack.round == round ? config.currentRoundWeight : 1);
+          i++
+        )
+          attack,
     ];
-    final drawn = weighted[random.nextInt(weighted.length)];
-    _seenAttacks.add(drawn);
-    return _lastAttack = drawn;
+    return _seen(weighted[random.nextInt(weighted.length)]);
+  }
+
+  GateAttack _seen(GateAttack attack) {
+    _seenAttacks.add(attack);
+    return _lastAttack = attack;
   }
 }

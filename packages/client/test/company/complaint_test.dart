@@ -81,7 +81,13 @@ void main() {
     expect(picker.saved, contains('www.a.nordcert.trustnet.game.crt'));
     await app.tap('CSR HERUNTERLADEN');
     expect(picker.saved, contains('a.csr'));
-    expect(find.text('EINSEHEN'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(AppWindow, 'BEANSTANDETES ZERTIFIKAT'),
+        matching: find.text('EINSEHEN'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('SO UNTERSCHREIBST DU IN XCA'), findsOneWidget);
   });
 
@@ -123,17 +129,5 @@ void main() {
       findsOneWidget,
     );
     expect(find.text(card), findsNothing);
-  });
-
-  testApp('the end of the round is said at an open complaint', (app) async {
-    await atDesk(app);
-    await app.tap(card);
-
-    await app.serverChanges(
-      () => app.server.game = status(GameState.settlement),
-    );
-
-    expect(find.textContaining('Die Runde ist vorbei'), findsOneWidget);
-    expect(find.text('Guten Tag, hier schreibt Müller GmbH.'), findsOneWidget);
   });
 }

@@ -49,6 +49,10 @@ class CompanyModel extends ChangeNotifier {
   ApiException? get leaveFailure => _leaveFailure;
   ApiException? _leaveFailure;
 
+  /// Why the last "Verstanden" on the briefings was not carried out.
+  ApiException? get confirmFailure => _confirmFailure;
+  ApiException? _confirmFailure;
+
   /// The company was just founded here; its data is shown once.
   bool get welcome => _welcome;
   bool _welcome = false;
@@ -95,6 +99,11 @@ class CompanyModel extends ChangeNotifier {
   /// reaches the partner's device and outlasts a reload.
   void _followFeed() {
     final company = feed.data?.company;
+    final briefings = _briefingState(company);
+    if (briefings != _briefings) {
+      _briefings = briefings;
+      _confirmFailure = null;
+    }
     if (company != null &&
         company.onboarding.state != OnboardingState.completed &&
         company.slug != _noticeFor) {
@@ -211,6 +220,30 @@ class CompanyModel extends ChangeNotifier {
     }
   }
 
+  /// What a failure to confirm the briefings belongs to.
+  String? _briefings;
+
+  static String _briefingState(CompanyView? company) =>
+      '${company?.slug} ${company?.game.state.name} '
+      '${company?.game.round?.number} ${company?.unreadBriefings}';
+
+  /// Confirms the briefings up to [round], the latest one the player has in
+  /// front of them.
+  Future<void> confirmBriefings(int round) async {
+    if (_busy) return;
+    _confirmFailure = null;
+    final before = _briefings;
+    final failure = await send((token) => _api.confirmBriefings(token, round));
+    if (_disposed || _briefings != before) return;
+    _confirmFailure = failure;
+    notifyListeners();
+  }
+
+  /// A refusal must not fetch the view again: that would ask for the
+  /// settlements anew, again and again.
+  Future<SettlementsView> settlements() =>
+      _ask(_api.settlements, refreshOnRefusal: false);
+
   Future<DirectoryView> directory() => _ask(_api.directory);
 
   /// Asks for the values of one signature check. A completed one also changes
@@ -222,7 +255,10 @@ class CompanyModel extends ChangeNotifier {
   }
 
   /// Asks for something in the company's name that is not its view.
-  Future<T> _ask<T>(Future<T> Function(String token) request) async {
+  Future<T> _ask<T>(
+    Future<T> Function(String token) request, {
+    bool refreshOnRefusal = true,
+  }) async {
     final token = _token;
     if (token == null) {
       throw const RefusedException(ApiErrorCode.unauthorized);
@@ -232,7 +268,9 @@ class CompanyModel extends ChangeNotifier {
     } on RefusedException catch (refusal) {
       if (refusal.code == ApiErrorCode.unauthorized) await _forget(token);
       // Whatever was refused, what is shown is probably outdated.
-      if (!_disposed) await feed.refresh();
+      final refresh =
+          refreshOnRefusal || refusal.code == ApiErrorCode.unauthorized;
+      if (refresh && !_disposed) await feed.refresh();
       rethrow;
     }
   }

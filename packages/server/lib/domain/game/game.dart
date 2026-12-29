@@ -5,13 +5,18 @@ import 'package:clock/clock.dart';
 import 'package:trustnet_shared/trustnet_shared.dart'
     hide ConnectionCase, SignatureSteps;
 
+import '../catalog/briefings.dart';
+import '../catalog/gate_entries.dart';
 import '../catalog/rejection_reasons.dart';
 import '../pki/pki.dart';
-import '../scenario/customer.dart';
+import '../scoring/scorebook.dart';
+import '../scoring/scoring_event.dart';
+import '../scoring/settlement.dart';
 import 'authorities.dart';
 import 'ca_request.dart';
 import 'company.dart';
-import 'company_name.dart';
+import 'company_register.dart';
+import 'complaint.dart';
 import 'connection_supply.dart';
 import 'counter.dart';
 import 'directory.dart';
@@ -22,14 +27,17 @@ import 'game_config.dart';
 import 'hex.dart';
 import 'intake_check.dart';
 import 'key_source.dart';
-import 'namespace.dart';
 import 'places.dart';
 import 'play_clock.dart';
 import 'refusal.dart';
+import 'round_time.dart';
+import 'signature_check.dart';
+import 'silent_check.dart';
 
 export 'authorities.dart';
 export 'company.dart';
-export 'counter.dart' show Complaint, CounterCase, IssuedCertificate;
+export 'complaint.dart';
+export 'counter.dart' show CounterCase, IssuedCertificate;
 export 'directory.dart';
 export 'effective_defects.dart';
 export 'gate.dart'
@@ -38,27 +46,20 @@ export 'gate.dart'
         CheckedSignature,
         ConnectionCase,
         GateSource,
-        GateVerdict,
         NeighbourSource,
         StudentSource;
 export 'game_config.dart';
+export 'gate_judgement.dart' show Assessment, GateVerdict;
 export 'hex.dart';
 export 'key_source.dart';
 export 'refusal.dart';
 
-/// Game_Design §7, in the order of the rounds.
-const _roundTopics = [
-  'Kette und Vertrauensanker',
-  'Verwendungszweck und CA-Recht',
-  'Namen',
-  'Sperrung',
-];
-
-/// A place at one moment; [remaining] belongs to [open].
-typedef PlaceState<C, T> = ({C? open, Duration? remaining, T? lastClosed});
-
 /// A place at the counter.
-typedef SlotState = PlaceState<CounterCase, ClosedCase>;
+typedef SlotState = PlaceState<CounterCase, ClosedCase, IssuedCertificate>;
+
+/// A place at the gate.
+typedef GatePlaceState =
+    PlaceState<ConnectionCase, ClosedConnection, GateVerdict>;
 
 /// What happened at a company's gate in the whole game.
 typedef GateState = ({int open, int expired, List<GateVerdict> verdicts});
@@ -78,15 +79,22 @@ class Game {
     required this.authorities,
     required this.keys,
     this.config = const GameConfig(),
-  }) : _playClock = PlayClock(clock) {
+  }) : _playClock = PlayClock(clock),
+       _register = CompanyRegister(
+         config: config,
+         random: random,
+         keys: keys,
+         authorities: authorities,
+       ) {
     _connections = ConnectionSupply(
       clock: clock,
       random: random,
       authorities: authorities,
       config: config,
-      companies: () => _companies,
+      companies: () => companies,
       directory: () => directory,
     );
+    scores = Scorebook(config: config, companies: () => companies);
   }
 
   final Clock clock;
@@ -105,8 +113,17 @@ class Game {
 
   int _roundNumber = 1;
 
-  /// When the running round ends, in game time.
-  Duration _roundEndsAt = Duration.zero;
+  /// Of the round started last.
+  late RoundTime _time;
+
+  /// What the companies have won and lost. Until the settlement nobody but the
+  /// facilitator may learn of the running round.
+  late final Scorebook scores;
+
+  Settlement? _settlement;
+
+  /// The one of the round played last, while the class goes through it.
+  Settlement? get settlement => _settlement;
 
   /// Whether time has changed something that [advance] has not reported yet.
   bool _changed = false;
@@ -114,8 +131,17 @@ class Game {
   /// Time left of the running or paused round, null outside a round.
   Duration? get remaining {
     if (_state != GameState.round) return null;
-    final left = _roundEndsAt - _playClock.now;
+    final left = _time.end - _playClock.now;
     return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Time left until the companies are to swap desks; null once that is over
+  /// and outside a round.
+  Duration? get _untilHalftime {
+    final halftime = _state == GameState.round ? _time.halftime : null;
+    if (halftime == null) return null;
+    final left = halftime - _playClock.now;
+    return left > Duration.zero ? left : null;
   }
 
   bool get isPaused => _state == GameState.round && _playClock.paused;
@@ -131,44 +157,25 @@ class Game {
       GameState.lobby || GameState.tutorial => null,
       _ => RoundStatus(
         number: _roundNumber,
-        topic: _roundTopics[_roundNumber - 1],
+        topic: briefings[_roundNumber - 1].topic,
         remaining: remaining,
+        untilHalftime: _untilHalftime,
         paused: isPaused,
+        last: _roundNumber == config.roundCount,
       ),
     },
   );
 
-  final List<Company> _companies = [];
+  final CompanyRegister _register;
 
   /// The pupils' companies in the order of their founding.
-  List<Company> get companies => List.unmodifiable(_companies);
+  List<Company> get companies => _register.companies;
 
   /// Founds a company under the name a team entered.
-  Company found(String enteredName) {
-    final (:name, :slug) = checkCompanyName(
-      enteredName,
-      takenSlugs: _companies.map((company) => company.slug),
-    );
-    final company = Company(
-      name: name,
-      slug: slug,
-      joinCode: _newJoinCode(),
-      counter: Counter(
-        customers: drawCustomers(namespace: namespaceOf(slug), random: random),
-        config: config,
-        random: random,
-        keys: keys,
-      ),
-      gate: Gate(config: config, random: random, keys: keys),
-    );
-    _companies.add(company);
-    return company;
-  }
+  Company found(String enteredName) => _register.found(enteredName);
 
-  Company companyWithJoinCode(String joinCode) => _companies.firstWhere(
-    (company) => company.joinCode == joinCode,
-    orElse: () => throw const Refusal(ApiErrorCode.unknownJoinCode),
-  );
+  Company companyWithJoinCode(String joinCode) =>
+      _register.withJoinCode(joinCode);
 
   /// Whether a company nobody is signed in to any more ceases to exist: only
   /// before the first round (Spielregeln §3).
@@ -179,30 +186,14 @@ class Game {
 
   /// The last device has left the [company].
   void abandon(Company company) {
-    if (abandonedCompaniesVanish) _companies.remove(company);
+    if (abandonedCompaniesVanish) _register.remove(company);
   }
 
   Certificate get rootCertificate => authorities.root.certificate;
 
   /// The companies with a CA certificate, the coordinator's own among them,
   /// sorted by name.
-  List<DirectoryListing> get directory => [
-    for (final (:name, :slug) in neighbourCompanies)
-      DirectoryListing(
-        name: name,
-        slug: slug,
-        namespace: namespaceOf(slug),
-        certificate: authorities.neighbours[slug]!.certificate,
-      ),
-    for (final company in _companies)
-      if (company.caCertificate case final certificate?)
-        DirectoryListing(
-          name: company.name,
-          slug: company.slug,
-          namespace: company.namespace,
-          certificate: certificate,
-        ),
-  ]..sort(compareByName);
+  List<DirectoryListing> get directory => _register.directory;
 
   /// Why the [company] can neither submit a request nor confirm the import now,
   /// or null if it can.
@@ -258,6 +249,39 @@ class Game {
       throw const Refusal(ApiErrorCode.actionNotPossible);
     }
     company.completeOnboarding();
+    _noteDesk(company);
+  }
+
+  /// The briefings of all rounds that have begun.
+  List<Briefing> get issuedBriefings => switch (_state) {
+    GameState.lobby || GameState.tutorial || GameState.ready => const [],
+    _ => briefings.sublist(0, _roundNumber),
+  };
+
+  /// The [company] has read the [issuedBriefings] up to that of the [round].
+  /// With the last one it gets its desk.
+  void confirmBriefings(Company company, int round) {
+    _progress();
+    if (!issuedBriefings.any((briefing) => briefing.round == round)) {
+      throw const Refusal(ApiErrorCode.actionNotPossible);
+    }
+    company.briefedUpTo = max(company.briefedUpTo, round);
+    _noteDesk(company);
+  }
+
+  /// The [company] has read why its verdict on this briefing case was right or
+  /// wrong.
+  void closeBriefing(Company company, String caseId) {
+    _progress();
+    if (!company.counter.closeBriefing(caseId) &&
+        !company.gate.closeBriefing(caseId)) {
+      throw const Refusal(ApiErrorCode.caseClosed);
+    }
+  }
+
+  /// From now on a [company] that has a desk is expected to give verdicts.
+  void _noteDesk(Company company) {
+    if (_hasDesk(company)) company.lastActiveAt ??= _playClock.now;
   }
 
   /// Whether the facilitator can reset the onboarding of the [company].
@@ -265,23 +289,13 @@ class Game {
       company.operational && !_inRound && _state != GameState.ended;
 
   void resetOnboarding(String slug) {
-    final company = _companies.firstWhere(
-      (company) => company.slug == slug,
-      orElse: () => throw const Refusal(ApiErrorCode.unknownCompany),
-    );
+    final company = _register.withSlug(slug);
     if (!onboardingResettable(company)) {
       throw Refusal(
         _inRound ? ApiErrorCode.notDuringRound : ApiErrorCode.actionNotPossible,
       );
     }
     company.resetOnboarding();
-  }
-
-  String _newJoinCode() {
-    while (true) {
-      final code = random.nextInt(1000000).toString().padLeft(6, '0');
-      if (_companies.every((company) => company.joinCode != code)) return code;
-    }
   }
 
   /// The [company] hands in the certificate in [file], as the verdict "issue" on
@@ -296,68 +310,32 @@ class Game {
     final complaint = company.counter.complaintWithId(caseId);
     final answered =
         complaint?.rejected.answered ?? company.counter.openCase(caseId);
-    if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
-    final issued = _checked(
-      company,
-      answered,
+    // A complaint outlasts the round, but nothing is handed in between two.
+    if (isPaused || !_hasDesk(company)) {
+      throw const Refusal(ApiErrorCode.actionNotPossible);
+    }
+    final issued = silentCheck(
       intakeCheck(file, answered.request.csr),
+      answered: answered,
+      round: _roundNumber,
+      listings: directory,
+      directory: _register.snapshot,
+      now: clock.now(),
     );
+    company.lastActiveAt = now;
     if (complaint == null) {
       company.counter.issue(issued, now: now);
+      scores.issued(company, issued);
     } else {
-      final defects = effectiveDefects(issued.defects, _roundNumber);
-      if (defects.isNotEmpty) {
-        complaint.retry = (attempt: issued, defects: defects);
+      if (effectiveDefects(issued.defects, _roundNumber).isNotEmpty) {
+        complaint.attempt = issued;
         return;
       }
+      scores.complaintResolved(company, complaint);
       company.counter.resolve(complaint, issued);
     }
     _connections.uploaded(company, issued);
   }
-
-  /// The silent check of a certificate for the request of a case.
-  IssuedCertificate _checked(
-    Company company,
-    CounterCase answered,
-    Certificate certificate,
-  ) {
-    final request = answered.request;
-    final listings = directory;
-    final snapshot = _snapshot(listings);
-    final defects = checkCertificate(
-      cert: certificate,
-      presentedChain: const [],
-      directory: snapshot,
-      purpose: request.purpose,
-      now: clock.now(),
-      request: RequestContext(
-        subtree: request.customer.subtree,
-        coverLetterNames: [request.hostName],
-      ),
-    );
-    final signedBy = issuingCompany(certificate, snapshot)?.caCertificate;
-    return IssuedCertificate(
-      round: _roundNumber,
-      answered: answered,
-      certificate: certificate,
-      defects: defects,
-      signer: listings
-          .where((listing) => listing.certificate == signedBy)
-          .firstOrNull,
-    );
-  }
-
-  DirectorySnapshot _snapshot(List<DirectoryListing> listings) =>
-      DirectorySnapshot(
-        root: rootCertificate,
-        companies: [
-          for (final listing in listings)
-            DirectoryCompany(
-              caCertificate: listing.certificate,
-              namespace: listing.namespace,
-            ),
-        ],
-      );
 
   /// What the running round offers as reasons for rejecting.
   List<RejectionReason> get offeredReasons => reasonsOfRound(_roundNumber);
@@ -381,43 +359,48 @@ class Game {
     };
     if (!reasonFits) throw const Refusal(ApiErrorCode.invalidRequest);
 
-    final verdict = judgeVerdict(
-      connection,
+    final verdict = GateVerdict(
+      _assess(connection),
       decision: decision,
       reason: reason,
-      directory: _snapshot(directory),
-      now: clock.now(),
     );
+    company.lastActiveAt = now;
     company.gate.judge(verdict, now: now);
     final source = connection.source;
     if (decision == Decision.reject && source is StudentSource) {
-      _complain(company, source, verdict.effectiveDefects);
+      _complain(company, source, verdict.assessment);
     }
+    scores.connectionJudged(company, verdict);
   }
+
+  Assessment _assess(ConnectionCase connection) => Assessment.of(
+    connection,
+    directory: _register.snapshot,
+    now: clock.now(),
+  );
+
+  /// The [attack] as the projection explains it.
+  Assessment exampleOf(GateAttack attack) =>
+      _examples[attack] ??= _assess(_connections.example(attack));
+
+  final Map<GateAttack, Assessment> _examples = {};
 
   /// A rightly rejected certificate goes back to its issuer, once.
-  void _complain(Company rejecting, StudentSource source, List<Defect> atGate) {
+  void _complain(Company rejecting, StudentSource source, Assessment atGate) {
     final certificate = source.certificate;
     if (certificate.complaint != null) return;
-    final defects = complaintDefects(
-      atGate: atGate,
-      atCounter: certificate.defects,
+    final complaint = Complaint(
+      id: newCaseId(random),
+      rejectedBy: rejecting.name,
+      rejected: certificate,
+      assessment: atGate,
       round: _roundNumber,
     );
-    if (defects.isEmpty) return;
-    source.issuer.counter.complain(
-      Complaint(
-        id: newCaseId(random),
-        rejectedBy: rejecting.name,
-        rejected: certificate,
-        defects: defects,
-      ),
-    );
+    if (complaint.defects.isEmpty) return;
+    source.issuer.counter.complain(complaint);
   }
 
-  /// Checks the signature of the certificate of a connection with this
-  /// fingerprint, with the key of another one; fingerprints are written as
-  /// [hexWithColons] does. A [completed] check is kept with the case.
+  /// See [checkConnectionSignature].
   ({Uint8List signature, SignatureSteps steps}) checkSignature(
     Company company,
     String caseId, {
@@ -429,30 +412,14 @@ class Game {
     _progress();
     final connection = company.gate.openCase(caseId);
     if (isPaused) throw const Refusal(ApiErrorCode.actionNotPossible);
-    Certificate find(Iterable<Certificate> among, String fingerprint) =>
-        among.firstWhere(
-          (c) => hexWithColons(c.fingerprint) == fingerprint,
-          orElse: () => throw const Refusal(ApiErrorCode.invalidRequest),
-        );
-    final checked = find(connection.chain, certificate);
-    final keyCert = find(switch (keyOrigin) {
-      KeyOrigin.directory => [
-        rootCertificate,
-        for (final listing in directory) listing.certificate,
-      ],
-      KeyOrigin.sentAlong => connection.chain.where((c) => c != checked),
-      KeyOrigin.itself => [checked],
-    }, keyCertificate);
-    final steps = signatureSteps(checked, keyCert);
-    if (completed) {
-      connection.addCheck((
-        certificate: checked,
-        keyOrigin: keyOrigin,
-        keyCertificate: keyCert,
-        matches: steps.matches,
-      ));
-    }
-    return (signature: checked.signature, steps: steps);
+    return checkConnectionSignature(
+      connection,
+      certificate: certificate,
+      keyOrigin: keyOrigin,
+      keyCertificate: keyCertificate,
+      directory: _register.snapshot,
+      completed: completed,
+    );
   }
 
   /// The actions the state allows, in the order of the console's buttons.
@@ -466,14 +433,34 @@ class Game {
       GameAction.endRound,
     ],
     GameState.settlement => [
-      if (_roundNumber < config.roundCount) GameAction.startNextRound,
+      if (_settlement!.hasNextStep) GameAction.showNextStep,
+      if (_settlement!.outageShown) GameAction.continueAfterOutage,
+      if (!_settlement!.undecidedOutage && !_isLastRound)
+        GameAction.startNextRound,
       GameAction.repeatRound,
       GameAction.endGame,
     ],
     GameState.ended => [],
   };
 
-  void apply(GameAction action) {
+  bool get _isLastRound => _roundNumber >= config.roundCount;
+
+  /// Lets the projection explain the [attack] with this catalog id.
+  void featureAttack(String attack) {
+    _progress();
+    final settlement = _settlement;
+    if (settlement == null) throw const Refusal(ApiErrorCode.actionNotPossible);
+    settlement.featuredAttack = settlement.attacks
+        .firstWhere(
+          (group) => group.attack!.id == attack,
+          orElse: () => throw const Refusal(ApiErrorCode.invalidRequest),
+        )
+        .attack;
+  }
+
+  /// Showing the next step names the [shownStep] it follows, so that asking
+  /// twice skips none.
+  void apply(GameAction action, {SettlementStep? shownStep}) {
     _progress();
     if (!possibleActions.contains(action)) {
       throw const Refusal(ApiErrorCode.actionNotPossible);
@@ -483,21 +470,38 @@ class Game {
         _state = GameState.tutorial;
       case GameAction.skipTutorial || GameAction.prepareRounds:
         _state = GameState.ready;
-      case GameAction.startRound || GameAction.repeatRound:
-        _startRound();
+      case GameAction.startRound:
+        _startRound(repeated: false);
+      case GameAction.repeatRound:
+        if (_settlement!.undecidedOutage) {
+          scores.trust.restore(_settlement!.round.trustBefore);
+        }
+        _startRound(repeated: true);
       case GameAction.startNextRound:
         _roundNumber++;
-        _startRound();
+        _startRound(repeated: false);
+      case GameAction.showNextStep:
+        if (shownStep != _settlement!.step) {
+          throw const Refusal(ApiErrorCode.actionNotPossible);
+        }
+        _settlement!.showNextStep();
+      case GameAction.continueAfterOutage:
+        scores.trust.continueAfterOutage();
+        _settlement!.undecidedOutage = false;
       case GameAction.pauseRound:
         _playClock.pause();
       case GameAction.resumeRound:
         _playClock.resume();
       case GameAction.extendRound:
-        _roundEndsAt += config.extension;
+        _time.extend(config.extension);
       case GameAction.endRound:
         _endRound();
       case GameAction.endGame:
         _state = GameState.ended;
+        _settlement = null;
+        for (final company in companies) {
+          company.counter.discardComplaints();
+        }
     }
   }
 
@@ -516,8 +520,9 @@ class Game {
   Duration? get untilNextEvent {
     if (_state != GameState.round || isPaused) return null;
     final next = [
-      _roundEndsAt,
-      for (final company in _companies) ...[
+      _time.end,
+      ?_time.halftime,
+      for (final company in companies) ...[
         ...company.counter.places.events,
         ...company.gate.places.events,
       ],
@@ -530,12 +535,11 @@ class Game {
   Duration _progress() {
     final now = _playClock.now;
     if (_state != GameState.round) return now;
-    final over = now >= _roundEndsAt;
-    for (final company in _companies) {
+    if (_time.passHalftime(now)) _changed = true;
+    final over = now >= _time.end;
+    for (final company in companies) {
       // Cases that outlast the round are discarded, not expired.
-      final until = over ? _roundEndsAt : now;
-      if (company.counter.places.expire(until)) _changed = true;
-      if (company.gate.places.expire(until)) _changed = true;
+      if (_expire(company, over ? _time.end : now)) _changed = true;
     }
     if (_playClock.paused) return now;
     if (over) {
@@ -543,7 +547,7 @@ class Game {
       _changed = true;
       return now;
     }
-    for (final company in _companies.where((company) => company.operational)) {
+    for (final company in companies.where(_hasDesk)) {
       if (company.counter.fill(now, round: _roundNumber)) _changed = true;
       if (_connections.fill(company, now, round: _roundNumber)) {
         _changed = true;
@@ -552,19 +556,37 @@ class Game {
     return now;
   }
 
+  /// Closes the cases of the [company] whose deadline has passed and books them
+  /// in the order of their deadlines; says whether there were any.
+  bool _expire(Company company, Duration now) {
+    final expired = <PlacedCase>[
+      ...company.counter.places.expire(now),
+      ...company.gate.places.expire(now),
+    ]..sort((a, b) => a.deadline!.compareTo(b.deadline!));
+    for (final closed in expired) {
+      switch (closed) {
+        case CounterCase():
+          scores.requestExpired(company, closed);
+        case ConnectionCase():
+          scores.connectionExpired(company, _assess(closed));
+      }
+    }
+    return expired.isNotEmpty;
+  }
+
   /// The places at the counter of the [company], or null if it has none to work
   /// at. No case shown has passed its deadline.
   List<SlotState>? deskOf(Company company) {
     final now = _progress();
     if (!_hasDesk(company)) return null;
-    return _states(company.counter.places, now);
+    return company.counter.places.statesAt(now);
   }
 
   /// The same for the gate.
-  List<PlaceState<ConnectionCase, ClosedConnection>>? gateOf(Company company) {
+  List<GatePlaceState>? gateOf(Company company) {
     final now = _progress();
     if (!_hasDesk(company)) return null;
-    return _states(company.gate.places, now);
+    return company.gate.places.statesAt(now);
   }
 
   /// The open complaints about certificates of the [company], the oldest first.
@@ -573,23 +595,19 @@ class Game {
     return company.counter.complaints;
   }
 
+  /// Without having read the briefings nobody gets to work (Spielregeln §4.3).
   bool _hasDesk(Company company) =>
-      _state == GameState.round && company.operational;
+      _state == GameState.round &&
+      company.operational &&
+      company.briefedUpTo >= _roundNumber;
 
-  List<PlaceState<C, T>> _states<C extends TimedCase, T>(
-    Places<C, T> places,
-    Duration now,
-  ) => [
-    for (final place in places.all)
-      (
-        open: place.open,
-        remaining: switch (place.open) {
-          final open? => open.deadline - now,
-          null => null,
-        },
-        lastClosed: place.lastClosed,
-      ),
-  ];
+  /// How much of the round has passed since the last verdict of the [company],
+  /// or since it got its desk; null while it has none.
+  Duration? sinceLastVerdict(Company company) {
+    final now = _progress();
+    final last = company.lastActiveAt;
+    return last == null || !_hasDesk(company) ? null : now - last;
+  }
 
   GateState gateRecordOf(Company company) {
     _progress();
@@ -611,17 +629,36 @@ class Game {
     );
   }
 
-  void _startRound() {
+  void _startRound({required bool repeated}) {
     _state = GameState.round;
+    _settlement = null;
     _playClock.resume();
-    _roundEndsAt = _playClock.now + config.roundDuration;
+    _time = RoundTime(start: _playClock.now, length: config.roundDuration);
+    scores.startRound(_roundNumber, repeated: repeated);
+    for (final company in companies) {
+      company.counter.enterRound(_roundNumber);
+      _noteDesk(company);
+    }
   }
 
   void _endRound() {
     _state = GameState.settlement;
-    for (final company in _companies) {
-      company.counter.clear();
+    for (final company in companies) {
+      company.counter.places.clear();
       company.gate.clear();
+      company.lastActiveAt = null;
     }
+    final round = scores.endRound();
+    for (final event in round.events) {
+      final connection = switch (event) {
+        ConnectionJudged(:final verdict) => verdict.connection,
+        ConnectionExpired(:final assessment) => assessment.connection,
+        _ => null,
+      };
+      if (connection?.source case StudentSource(:final certificate)) {
+        certificate.explained = true;
+      }
+    }
+    _settlement = Settlement(round, isLastRound: _isLastRound);
   }
 }

@@ -64,7 +64,12 @@ void main() {
     'the settlement': (
       toSettlement,
       GameState.settlement,
-      [GameAction.startNextRound, GameAction.repeatRound, GameAction.endGame],
+      [
+        GameAction.showNextStep,
+        GameAction.startNextRound,
+        GameAction.repeatRound,
+        GameAction.endGame,
+      ],
     ),
     'the end': (
       [...toSettlement, GameAction.endGame],
@@ -130,6 +135,26 @@ void main() {
     expect(game.status.round!.remaining, const Duration(minutes: 6));
   });
 
+  test('half time moves with an extension and is over once', () {
+    applyAll(toRound);
+    expect(game.status.round!.untilHalftime, const Duration(minutes: 6));
+    wait(const Duration(minutes: 5));
+    expect(game.status.round!.untilHalftime, const Duration(minutes: 1));
+
+    game.apply(GameAction.extendRound);
+    expect(game.status.round!.untilHalftime, const Duration(minutes: 2));
+    game.apply(GameAction.pauseRound);
+    wait(const Duration(hours: 1));
+    expect(game.status.round!.untilHalftime, const Duration(minutes: 2));
+    game.apply(GameAction.resumeRound);
+    wait(const Duration(minutes: 2));
+    expect(game.advance(), isTrue);
+    expect(game.status.round!.untilHalftime, isNull);
+
+    applyAll([GameAction.extendRound, GameAction.extendRound]);
+    expect(game.status.round!.untilHalftime, isNull);
+  });
+
   test('every extension adds two minutes, also while paused', () {
     applyAll(toRound);
     game.apply(GameAction.extendRound);
@@ -141,7 +166,10 @@ void main() {
 
   test('a round ends by itself when its time is up', () {
     applyAll(toRound);
-    wait(const Duration(minutes: 12) - const Duration(milliseconds: 1));
+    wait(const Duration(minutes: 6));
+    // Half time.
+    expect(game.advance(), isTrue);
+    wait(const Duration(minutes: 6) - const Duration(milliseconds: 1));
     expect(game.advance(), isFalse);
     wait(const Duration(milliseconds: 1));
 
@@ -182,6 +210,10 @@ void main() {
       'Namen',
       'Sperrung',
     ]);
-    expect(game.possibleActions, [GameAction.repeatRound, GameAction.endGame]);
+    expect(game.possibleActions, [
+      GameAction.showNextStep,
+      GameAction.repeatRound,
+      GameAction.endGame,
+    ]);
   });
 }

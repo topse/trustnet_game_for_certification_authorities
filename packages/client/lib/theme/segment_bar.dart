@@ -11,6 +11,7 @@ class SegmentBar extends StatelessWidget {
     required this.label,
     required this.value,
     this.max = 100,
+    this.large = false,
   }) : assert(max > 0);
 
   static const boxes = 20;
@@ -20,6 +21,9 @@ class SegmentBar extends StatelessWidget {
   /// Limited to 0 … [max].
   final int value;
   final int max;
+
+  /// For the network's trust at the projection.
+  final bool large;
 
   int get _value => value.clamp(0, max);
 
@@ -55,7 +59,7 @@ class SegmentBar extends StatelessWidget {
                   for (var box = 0; box < boxes; box++)
                     Expanded(
                       child: Container(
-                        height: 20,
+                        height: large ? 56 : 20,
                         decoration: BoxDecoration(
                           color: box < filled ? fill : Palette.paper,
                           border: AppEdge.flat,
@@ -65,7 +69,12 @@ class SegmentBar extends StatelessWidget {
                 ],
               ),
             ),
-            Text(number, style: AppText.of(context).number),
+            Text(
+              number,
+              style: large
+                  ? AppText.of(context).largeNumber
+                  : AppText.of(context).number,
+            ),
           ],
         ),
       ],

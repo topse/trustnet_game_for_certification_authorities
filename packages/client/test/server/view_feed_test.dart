@@ -183,6 +183,8 @@ void main() {
           gameAddress: addresses.first,
           companies: const [],
           game: status(GameState.tutorial),
+          trust: 100,
+          handledCases: 0,
         ),
       );
       async.flushMicrotasks();
@@ -206,6 +208,8 @@ void main() {
             gameAddress: addresses.first,
             companies: const [],
             game: status(GameState.tutorial),
+            trust: 100,
+            handledCases: 0,
           ),
         );
       slow.complete();

@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:trustnet_shared/trustnet_shared.dart';
@@ -11,8 +13,10 @@ import '../widgets/centered_page.dart';
 import '../widgets/confirmation.dart';
 import '../widgets/connection_lost.dart';
 import '../widgets/copyable_area.dart';
+import 'briefing_view.dart';
 import 'company_model.dart';
 import 'company_texts.dart';
+import 'desk/briefing_case_view.dart';
 import 'desk/case_view.dart';
 import 'desk/connection_view.dart';
 import 'desk/desk_model.dart';
@@ -20,6 +24,8 @@ import 'desk/desk_texts.dart';
 import 'desk/desk_window.dart';
 import 'onboarding_step.dart';
 import 'onboarding_texts.dart';
+import 'settlement_view.dart';
+import 'settlements_model.dart';
 import 'xca_language.dart';
 
 /// The pupils' view under `/`.
@@ -42,10 +48,25 @@ class CompanyPage extends WatchingWidget {
       XcaLanguageModel.new,
       dispose: (xca) => xca.dispose(),
     );
+    final settlements = createOnce(
+      () => SettlementsModel(model),
+      dispose: (settlements) => settlements.dispose(),
+    );
+    watch(settlements);
     final data = model.feed.data;
     final company = data?.company;
     final openCase = desk.openCase;
 
+    // A round starts with its briefing; whoever can't take part yet sees the
+    // onboarding instead.
+    if (company != null &&
+        !model.welcome &&
+        !model.operationalNotice &&
+        company.game.state == GameState.round &&
+        company.onboarding.state == OnboardingState.completed &&
+        company.unreadBriefings.isNotEmpty) {
+      return _BriefingScreen(model: model, company: company);
+    }
     // The desk starts at the top, so that nothing moves as cases come and go.
     if (company != null &&
         !model.welcome &&
@@ -57,7 +78,11 @@ class CompanyPage extends WatchingWidget {
         },
         child: TopAlignedPage(
           // Each view keeps its own scroll position.
-          scrollKey: PageStorageKey(openCase?.id ?? 'desk'),
+          scrollKey: PageStorageKey(switch (openCase) {
+            // The resolution starts at its top, not where the case was left.
+            DeskJudged(:final id) => 'judged $id',
+            final open => open?.id ?? 'desk',
+          }),
           header: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,6 +122,8 @@ class CompanyPage extends WatchingWidget {
                 company: company,
                 options: data.options,
                 xca: xca,
+                desk: desk,
+                settlements: settlements,
               )
           else
             _Joining(model: model, options: data.options),
@@ -118,6 +145,7 @@ class _Notices extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 4,
     children: [
+      _HalftimeNotice(desk: desk),
       // Heard only: the cards show it. A node per case is announced once.
       for (final MapEntry(:key, :value) in desk.urgent.entries)
         Semantics(
@@ -132,6 +160,7 @@ class _Notices extends StatelessWidget {
           DeskRequest() => DeskTexts.newRequest(item.subject),
           DeskComplaint() => DeskTexts.newComplaint(item.subject),
           DeskConnection() => DeskTexts.newConnection(item.subject),
+          DeskJudged() => item.subject,
         }),
     ],
   );
@@ -183,6 +212,11 @@ class _Desk extends StatelessWidget {
           desk: desk,
           connection: data,
         ),
+        DeskJudged(:final data) => BriefingCaseView(
+          key: ValueKey('judged ${data.id}'),
+          desk: desk,
+          judged: data,
+        ),
         null => DeskWindow(desk: desk),
       },
     ],
@@ -196,12 +230,17 @@ class _Game extends StatelessWidget {
     required this.company,
     required this.options,
     required this.xca,
+    required this.desk,
+    required this.settlements,
   });
+
+  final DeskModel desk;
 
   final CompanyModel model;
   final CompanyView company;
   final JoinOptions options;
   final XcaLanguageModel xca;
+  final SettlementsModel settlements;
 
   @override
   Widget build(BuildContext context) {
@@ -223,6 +262,11 @@ class _Game extends StatelessWidget {
     final downloadXca =
         options.xcaAvailable &&
         (state == GameState.lobby || state == GameState.tutorial);
+    final standings = company.standings;
+    // Whoever has no onboarding left may still read a round played before.
+    final settlement =
+        state == GameState.settlement &&
+        (!onboarding || (settlements.rounds?.isNotEmpty ?? false));
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -234,6 +278,26 @@ class _Game extends StatelessWidget {
           _LeaveCompany(model: model),
         ],
         if (model.operationalNotice) _OperationalNotice(model: model),
+        if (desk.roundClosedCase case final closed?)
+          InlineMessage.notice(
+            DeskTexts.roundClosedCase(
+              complaint: closed.complaint,
+              unsent: closed.unsent,
+              gameOver: state == GameState.ended,
+            ),
+          ),
+        if (settlement)
+          SettlementScreen(
+            model: settlements,
+            round: company.game.round,
+            leftComplaints: desk.leftComplaints,
+          ),
+        if (state == GameState.ended && standings != null)
+          FinalScreen(
+            model: settlements,
+            standings: standings,
+            company: company,
+          ),
         if (onboarding)
           OnboardingStep(
             // What was entered belongs to this company.
@@ -245,7 +309,8 @@ class _Game extends StatelessWidget {
               if (downloadXca) const Wrap(children: [_DownloadXca()]),
             ],
           )
-        else
+        else if (!settlement &&
+            !(state == GameState.ended && standings != null))
           AppWindow(
             title: title,
             child: Column(
@@ -265,6 +330,89 @@ class _Game extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The briefings not yet read, filling the screen; the round's time stays in
+/// sight above them (Bildschirme.md §2.3).
+class _BriefingScreen extends StatelessWidget {
+  const _BriefingScreen({required this.model, required this.company});
+
+  final CompanyModel model;
+  final CompanyView company;
+
+  @override
+  Widget build(BuildContext context) => TopAlignedPage(
+    header: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (model.feed.connectionLost) const ConnectionLost(),
+        _Header(model: model, company: company),
+      ],
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: [
+        if (model.codeShown) ...[
+          _JoinCode(company: company),
+          _LeaveCompany(model: model),
+        ],
+        for (final briefing in company.briefings)
+          if (company.unreadBriefings.contains(briefing.round))
+            BriefingSheet(briefing),
+        Wrap(
+          children: [
+            AppButton(
+              label: CompanyTexts.understood,
+              onPressed: model.busy
+                  ? null
+                  : () => model.confirmBriefings(
+                      // The latest of the sheets above.
+                      company.unreadBriefings.reduce(max),
+                    ),
+            ),
+          ],
+        ),
+        if (model.confirmFailure case final failure?)
+          InlineMessage.error(CompanyTexts.failure(failure)),
+      ],
+    ),
+  );
+}
+
+/// Large, but in nobody's way. Its time runs only while the desk is in sight.
+class _HalftimeNotice extends StatelessWidget {
+  const _HalftimeNotice({required this.desk});
+
+  final DeskModel desk;
+
+  @override
+  Widget build(BuildContext context) {
+    // Not below another page or a dialog.
+    final inSight = ModalRoute.isCurrentOf(context) ?? true;
+    if (desk.halftimeDue && inSight) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => desk.showHalftime());
+    }
+    if (!desk.halftime) return const SizedBox.shrink();
+    return _notice(context);
+  }
+
+  Widget _notice(BuildContext context) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: Bevel(
+      color: Palette.paper,
+      padding: const EdgeInsets.all(16),
+      child: Text(
+        DeskTexts.halftime,
+        textAlign: TextAlign.center,
+        style: AppText.of(context).heading.copyWith(color: Palette.ink),
+      ),
+    ),
+  );
 }
 
 /// Said once after the onboarding, on every screen until it is read.
@@ -542,6 +690,18 @@ class _Header extends WatchingWidget {
                 ),
               ),
             ),
+          if (company.briefings.isNotEmpty)
+            AppButton.secondary(
+              label: CompanyTexts.briefings,
+              icon: Icons.description_outlined,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => BriefingsPage(company: model),
+                ),
+              ),
+            ),
+          if (round != null)
+            Text(CompanyTexts.score(company.points, company.trust)),
           if (company.game.state == GameState.round && round != null) ...[
             Text(CompanyTexts.round(round.number, round.topic)),
             if (remaining != null) Counter(remaining),

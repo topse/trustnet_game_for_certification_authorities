@@ -12,7 +12,12 @@ class AppWindow extends StatelessWidget {
     required this.title,
     required this.child,
     this.titleColor = Palette.blue,
+    this.fill = false,
   });
+
+  /// Takes all the height there is and gives the rest below the title to
+  /// [child].
+  final bool fill;
 
   final String title;
 
@@ -20,10 +25,13 @@ class AppWindow extends StatelessWidget {
   final Color titleColor;
   final Widget child;
 
+  Widget get _content =>
+      Padding(padding: const EdgeInsets.all(16), child: child);
+
   @override
   Widget build(BuildContext context) => Bevel(
     child: Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ColoredBox(
@@ -43,7 +51,7 @@ class AppWindow extends StatelessWidget {
             ),
           ),
         ),
-        Padding(padding: const EdgeInsets.all(16), child: child),
+        if (fill) Expanded(child: _content) else _content,
       ],
     ),
   );

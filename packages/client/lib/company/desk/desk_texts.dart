@@ -11,6 +11,7 @@ abstract final class DeskTexts {
   static const gate = 'Pforte';
   static String tab(String station, int open) => '$station ($open)';
   static const nextSoon = 'Nächster Vorgang kommt gleich';
+  static const afterBriefing = 'Nächster Vorgang kommt nach der Einweisung';
   static const issuedStamp = 'Ausgestellt';
   static const expired = 'Frist abgelaufen';
   static const lastMinute = 'Letzte Minute';
@@ -32,6 +33,18 @@ abstract final class DeskTexts {
       'Neue Verbindungsanfrage: $target';
 
   static const kind = 'Antrag';
+  static const briefingCase = 'Einweisung';
+  static const readResolution = 'Auflösung ansehen';
+  static const briefingHint =
+      'Dieser Vorgang zählt nicht und hat keine Frist. Nach eurem '
+      'Urteil seht ihr die Auflösung.';
+  static const checklist = 'Prüfliste für euer Zertifikat';
+  static const passed = 'erfüllt';
+  static const failed = 'nicht erfüllt';
+  static const proceed = 'Weiter';
+  static const halftime =
+      'Halbzeit – tauscht die Plätze: Wer am Schalter saß, geht an die '
+      'Pforte.';
   static String purpose(CertificatePurpose purpose) => switch (purpose) {
     CertificatePurpose.tlsServer => 'TLS-Server',
     CertificatePurpose.tlsClient => 'TLS-Client',
@@ -95,6 +108,18 @@ abstract final class DeskTexts {
       'Die Frist ist abgelaufen, der Vorgang ist geschlossen.';
   static const goneRoundOver =
       'Die Runde ist vorbei, der Vorgang ist nicht mehr offen.';
+  static String roundClosedCase({
+    required bool complaint,
+    required bool unsent,
+    required bool gameOver,
+  }) {
+    const closed = 'Die Runde ist vorbei, der geöffnete Vorgang ist zu.';
+    if (!unsent) return closed;
+    return complaint && !gameOver
+        ? '$closed Dein eingefügter Text steht noch bei der Reklamation.'
+        : '$closed $notHandedIn';
+  }
+
   static const gone = 'Der Vorgang ist nicht mehr offen.';
   static const notHandedIn = 'Dein eingefügter Text wurde nicht eingereicht.';
   static const goneArrived =
@@ -145,8 +170,6 @@ abstract final class DeskTexts {
       'Das neue Zertifikat wurde nicht angenommen.\n'
       '${defects.map(defect).join('\n')}';
   static const goneComplaint = 'Die Reklamation ist erledigt.';
-  static const goneComplaintRoundOver =
-      'Die Runde ist vorbei, die Reklamation ist nicht mehr offen.';
 
   static const connection = 'Verbindungsanfrage';
   static String target(String host) =>

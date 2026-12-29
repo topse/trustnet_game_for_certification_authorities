@@ -111,6 +111,30 @@ class TrustNetApi {
     token: token,
   );
 
+  Future<CompanyView> confirmBriefings(String token, int round) => _post(
+    ApiPaths.confirmBriefings,
+    ConfirmBriefingsRequest(round).toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<CompanyView> closeBriefing(String token, String caseId) => _post(
+    ApiPaths.closeBriefing,
+    CloseBriefingRequest(caseId).toJson(),
+    CompanyViewMapper.fromJson,
+    token: token,
+  );
+
+  Future<SettlementsView> settlements(String token) =>
+      _get(ApiPaths.settlements, SettlementsViewMapper.fromJson, token: token);
+
+  Future<ConsoleView> selectAttack(String token, String id) => _post(
+    ApiPaths.consoleAttack,
+    SelectAttackRequest(id).toJson(),
+    ConsoleViewMapper.fromJson,
+    token: token,
+  );
+
   Future<DirectoryView> directory(String token) =>
       _get(ApiPaths.directory, DirectoryViewMapper.fromJson, token: token);
 
@@ -126,9 +150,13 @@ class TrustNetApi {
   Future<ConsoleView> console(String token) =>
       _get(ApiPaths.console, ConsoleViewMapper.fromJson, token: token);
 
-  Future<ConsoleView> act(String token, GameAction action) => _post(
+  Future<ConsoleView> act(
+    String token,
+    GameAction action, {
+    SettlementStep? shownStep,
+  }) => _post(
     ApiPaths.consoleAction,
-    GameActionRequest(action).toJson(),
+    GameActionRequest(action, shownStep: shownStep).toJson(),
     ConsoleViewMapper.fromJson,
     token: token,
   );

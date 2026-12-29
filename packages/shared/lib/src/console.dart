@@ -1,7 +1,9 @@
 import 'package:dart_mappable/dart_mappable.dart';
 
 import 'desk.dart';
+import 'duration_mapper.dart';
 import 'game_status.dart';
+import 'projection.dart';
 
 part 'console.mapper.dart';
 
@@ -16,6 +18,12 @@ enum GameAction {
   resumeRound,
   extendRound,
   endRound,
+
+  /// Switches the projection to the next step of the settlement.
+  showNextStep,
+
+  /// Goes on after an outage of the network instead of repeating the round.
+  continueAfterOutage,
   startNextRound,
   repeatRound,
   endGame,
@@ -38,9 +46,13 @@ class ConsoleSession with ConsoleSessionMappable {
 
 @MappableClass()
 class GameActionRequest with GameActionRequestMappable {
-  const GameActionRequest(this.action);
+  const GameActionRequest(this.action, {this.shownStep});
 
   final GameAction action;
+
+  /// For [GameAction.showNextStep]: the step the console showed. Refused as not
+  /// possible if the projection has gone on, so that no step is skipped.
+  final SettlementStep? shownStep;
 }
 
 @MappableClass()
@@ -59,6 +71,9 @@ class ConsoleView with ConsoleViewMappable {
     required this.gameAddresses,
     required this.selectedAddress,
     required this.companies,
+    required this.trust,
+    required this.runningDamage,
+    this.settlement,
   });
 
   final GameStatus game;
@@ -73,10 +88,87 @@ class ConsoleView with ConsoleViewMappable {
   final String selectedAddress;
 
   final List<ConsoleCompany> companies;
+
+  /// The network's trust after the last settlement, and what the running round
+  /// will take from it so far; rounded.
+  final int trust;
+  final int runningDamage;
+
+  /// Only in [GameState.settlement].
+  final ConsoleSettlement? settlement;
+}
+
+/// What the facilitator steers in the settlement.
+@MappableClass()
+class ConsoleSettlement with ConsoleSettlementMappable {
+  const ConsoleSettlement({
+    required this.step,
+    required this.outage,
+    required this.trustAfterOutage,
+    required this.attacks,
+    required this.selectedAttack,
+  });
+
+  /// What the projection shows.
+  final SettlementStep step;
+
+  /// Whether the round has brought the network's trust down to 0 and the
+  /// facilitator has yet to decide how to go on.
+  final bool outage;
+
+  /// What [GameAction.continueAfterOutage] sets the trust to.
+  final int trustAfterOutage;
+
+  /// What can be shown as the attack of the round, the proposal first; empty if
+  /// the round had none.
+  final List<AttackChoice> attacks;
+
+  /// The [AttackChoice.id] of the chosen one; null if there is none.
+  final String? selectedAttack;
+}
+
+@MappableClass()
+class AttackChoice with AttackChoiceMappable {
+  const AttackChoice({
+    required this.id,
+    required this.name,
+    required this.wrong,
+    required this.verdicts,
+  });
+
+  final String id;
+  final String name;
+
+  /// How many of the [verdicts] on it in this round were wrong.
+  final int wrong;
+  final int verdicts;
+}
+
+@MappableClass()
+class SelectAttackRequest with SelectAttackRequestMappable {
+  const SelectAttackRequest(this.id);
+
+  final String id;
+}
+
+/// The verdicts of a company at one desk in the current round.
+@MappableClass()
+class DeskTally with DeskTallyMappable {
+  const DeskTally({
+    required this.right,
+    required this.wrong,
+    required this.expired,
+    required this.open,
+  });
+
+  final int right;
+  final int wrong;
+  final int expired;
+  final int open;
 }
 
 /// What the facilitator sees about a company.
-@MappableClass()
+@MappableClass(includeCustomMappers: [DurationMapper()])
 class ConsoleCompany with ConsoleCompanyMappable {
   const ConsoleCompany({
     required this.name,
@@ -87,6 +179,10 @@ class ConsoleCompany with ConsoleCompanyMappable {
     required this.onboardingResettable,
     required this.counter,
     required this.gate,
+    required this.counterTally,
+    required this.gateTally,
+    required this.points,
+    required this.sinceLastVerdict,
   });
 
   final String name;
@@ -104,6 +200,17 @@ class ConsoleCompany with ConsoleCompanyMappable {
   final bool onboardingResettable;
   final CounterRecord counter;
   final GateRecord gate;
+
+  /// Of the running round or the one last played.
+  final DeskTally counterTally;
+  final DeskTally gateTally;
+
+  /// The score with the running round.
+  final int points;
+
+  /// How much of the round's time has passed since the company's last verdict,
+  /// or since it got its desk; null while it has none.
+  final Duration? sinceLastVerdict;
 }
 
 /// What happened at a company's counter in the whole game. For the console
@@ -156,7 +263,7 @@ enum ComplaintState {
   /// A flawless certificate has replaced this one.
   resolved,
 
-  /// The round ended before that.
+  /// The game ended before that.
   discarded,
 }
 

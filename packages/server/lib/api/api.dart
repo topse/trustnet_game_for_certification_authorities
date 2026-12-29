@@ -85,6 +85,22 @@ Handler trustnetHandler({
       final body = await _read(request, SignatureCheckRequestMapper.fromJson);
       return _json(service.checkSignature(_token(request), body).toJson());
     })
+    ..post(ApiPaths.confirmBriefings, (Request request) async {
+      final body = await _read(request, ConfirmBriefingsRequestMapper.fromJson);
+      return _json(
+        service.confirmBriefings(_token(request), body.round).toJson(),
+      );
+    })
+    ..post(ApiPaths.closeBriefing, (Request request) async {
+      final body = await _read(request, CloseBriefingRequestMapper.fromJson);
+      return _json(
+        service.closeBriefing(_token(request), body.caseId).toJson(),
+      );
+    })
+    ..get(
+      ApiPaths.settlements,
+      (Request request) => _json(service.settlements(_token(request)).toJson()),
+    )
     ..get(
       ApiPaths.directory,
       (Request request) =>
@@ -104,7 +120,15 @@ Handler trustnetHandler({
     )
     ..post(ApiPaths.consoleAction, (Request request) async {
       final body = await _read(request, GameActionRequestMapper.fromJson);
-      return _json(service.act(_token(request), body.action).toJson());
+      return _json(
+        service
+            .act(_token(request), body.action, shownStep: body.shownStep)
+            .toJson(),
+      );
+    })
+    ..post(ApiPaths.consoleAttack, (Request request) async {
+      final body = await _read(request, SelectAttackRequestMapper.fromJson);
+      return _json(service.selectAttack(_token(request), body.id).toJson());
     })
     ..post(ApiPaths.consoleAddress, (Request request) async {
       final body = await _read(request, SelectAddressRequestMapper.fromJson);

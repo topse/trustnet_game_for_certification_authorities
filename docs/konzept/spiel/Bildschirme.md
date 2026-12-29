@@ -168,7 +168,7 @@ Alle bisher eingeführten Dienstanweisungen zum Nachlesen, die neueste zuoberst.
 - Eigene Zertifikate, die andere Firmen geprüft haben: wie oft vertraut, wie oft abgewiesen.
 - Der Sonderauftrag der Runde als eigene Zeile: Art, „gelöst", „nicht gelöst" oder „nicht bearbeitet", Punkte; aufklappbar mit Lösung und Erklärtext.
 - Zugang zur Werkbank (beide Stationen zum Wiederholen, §2.16).
-- Hinweis am Ende: „Die nächste Runde startet die Spielleitung."
+- Hinweis am Ende: „Die nächste Runde startet die Spielleitung." Nach der letzten Runde steht dort, dass es die letzte war.
 
 ### 2.15 Endstand
 
@@ -297,7 +297,7 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 | Tutorial | Spielphase vorbereiten |
 | Bereit | Runde <n> starten |
 | Runde | Pausieren / Fortsetzen · +2 Minuten · Runde beenden |
-| Abrechnung | Projektion: nächster Schritt · Angriff der Runde wählen · Nächste Runde (mit Auswahl der Rundennummer) · Runde wiederholen · Spiel beenden |
+| Abrechnung | Projektion: nächster Schritt · Angriff der Runde wählen · Nächste Runde (mit Auswahl der Rundennummer, ab M9) · Runde wiederholen · Spiel beenden |
 
 „Runde beenden", „Runde wiederholen" und „Spiel beenden" verlangen eine Bestätigung. Nach einem Schritt sind die Schaltflächen eine halbe Sekunde gesperrt, damit ein Doppelklick nicht zwei Schritte auslöst.
 
@@ -320,7 +320,7 @@ Für die Lehrkraft. Eine Seite, in jedem Spielzustand erreichbar.
 
 **Verlauf** (eigene Ansicht, jederzeit): je Firma und Runde die Zahl richtiger und falscher Urteile, getrennt nach Schalter und Pforte, Anteil richtiger Gründe, Hinweise, Reklamationen, Zeit bis zur Sperrliste. Schaltfläche „Als Datei speichern" (CSV). Das ist die Grundlage für den Bewertungsbogen ([`../unterricht/Lehrer-Ablaufplan.md`](../unterricht/Lehrer-Ablaufplan.md) §5). Urteile werden der Firma zugeordnet, nicht einzelnen Personen.
 
-**Vorstufe seit M3, um die Pforte erweitert seit M4:** Zu den Anträgen kommen die Verbindungsanfragen und Urteile der Pforte mit Ziel, Herkunft und Richtigkeit von Urteil und Grund, zu den ausgestellten Zertifikaten der Stand der Reklamation. Je Firma steht in der Übersicht, wie viele Anträge offen, ausgestellt, davon mit Mangel, und abgelaufen sind (ganzes Spiel). Ein Klick auf die Firma zeigt ihre ausgestellten Zertifikate, die neuesten zuerst, mit Runde, Kunde, Name und den Mängeln im Klartext; bei einem Mangel, dessen Regel noch nicht eingeführt ist, steht „zählt erst ab Runde <n>".
+**Ansicht einer Firma:** Zu den Anträgen kommen die Verbindungsanfragen und Urteile der Pforte mit Ziel, Herkunft und Richtigkeit von Urteil und Grund, zu den ausgestellten Zertifikaten der Stand der Reklamation. Ein Klick auf die Firma zeigt ihre ausgestellten Zertifikate, die neuesten zuerst, mit Runde, Kunde, Name und den Mängeln im Klartext; bei einem Mangel, dessen Regel noch nicht eingeführt ist, steht „zählt erst ab Runde <n>".
 
 Diese Tabelle zeigt, anders als die Firmenansicht, die Wertung der **laufenden** Runde. Firmen mit mehr als 3 Minuten ohne Urteil sind hervorgehoben.
 

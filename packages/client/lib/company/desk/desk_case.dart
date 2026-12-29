@@ -1,7 +1,8 @@
 import 'package:trustnet_shared/trustnet_shared.dart';
 
 /// Something on the desk that can be opened: a request or a complaint at the
-/// counter, or a connection request at the gate.
+/// counter, a connection request at the gate, or a judged briefing case at
+/// either.
 sealed class DeskCase {
   const DeskCase();
 
@@ -26,7 +27,7 @@ final class DeskRequest extends DeskCase {
   String get subject => data.request.customer.name;
 
   @override
-  Duration get remaining => data.remaining;
+  Duration? get remaining => data.remaining;
 }
 
 final class DeskComplaint extends DeskCase {
@@ -56,5 +57,22 @@ final class DeskConnection extends DeskCase {
   String get subject => data.target;
 
   @override
-  Duration get remaining => data.remaining;
+  Duration? get remaining => data.remaining;
+}
+
+/// A briefing case that shows its resolution until it is closed.
+final class DeskJudged extends DeskCase {
+  const DeskJudged(this.data, {required this.atGate});
+
+  final JudgedBriefing data;
+  final bool atGate;
+
+  @override
+  String get id => data.id;
+
+  @override
+  String get subject => data.subject;
+
+  @override
+  Duration? get remaining => null;
 }

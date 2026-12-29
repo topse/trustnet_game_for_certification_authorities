@@ -2,6 +2,7 @@ import 'package:dart_mappable/dart_mappable.dart';
 
 import 'certificate.dart';
 import 'duration_mapper.dart';
+import 'settlement.dart';
 
 part 'desk.mapper.dart';
 
@@ -25,7 +26,7 @@ class DeskView with DeskViewMappable {
   /// The places of the counter; their number and order stay the same.
   final List<CounterSlot> counter;
 
-  /// The open complaints, the oldest first. They stay until the round ends.
+  /// The open complaints, the oldest first. They outlast the round.
   final List<ComplaintCase> complaints;
 
   /// The places of the gate; their number and order stay the same.
@@ -42,9 +43,12 @@ class DeskView with DeskViewMappable {
 /// One place at the counter. Without [request] the next one is on its way.
 @MappableClass()
 class CounterSlot with CounterSlotMappable {
-  const CounterSlot({this.request, this.lastClosed});
+  const CounterSlot({this.request, this.briefing, this.lastClosed});
 
   final RequestCase? request;
+
+  /// A judged briefing case; it stays until the company closes it.
+  final JudgedBriefing? briefing;
 
   /// What stood here until just now; null as soon as the next case is there.
   final ClosedCase? lastClosed;
@@ -56,6 +60,7 @@ class RequestCase with RequestCaseMappable {
   const RequestCase({
     required this.id,
     required this.request,
+    required this.briefing,
     required this.remaining,
   });
 
@@ -64,9 +69,13 @@ class RequestCase with RequestCaseMappable {
 
   final CustomerRequest request;
 
+  /// Whether this is a briefing case: it does not count and is explained as
+  /// soon as it is judged (Spielregeln §7).
+  final bool briefing;
+
   /// Time left until the deadline when the server answered. It stands still
-  /// while the round is paused.
-  final Duration remaining;
+  /// while the round is paused. Null for a briefing case, which has none.
+  final Duration? remaining;
 }
 
 /// What a customer has handed in.
@@ -138,6 +147,7 @@ class ComplaintCase with ComplaintCaseMappable {
     required this.request,
     required this.certificate,
     required this.defects,
+    required this.chain,
     required this.retryDefects,
   });
 
@@ -156,6 +166,9 @@ class ComplaintCase with ComplaintCaseMappable {
   /// What is wrong with [certificate]; in German, from the server's catalog.
   final List<String> defects;
 
+  /// Of [certificate], as it was rejected.
+  final ChainPicture chain;
+
   /// What is wrong with the replacement handed in last; empty if there was
   /// none yet. A flawless one closes the complaint.
   final List<String> retryDefects;
@@ -164,9 +177,12 @@ class ComplaintCase with ComplaintCaseMappable {
 /// One place at the gate. Without [connection] the next one is on its way.
 @MappableClass()
 class GateSlot with GateSlotMappable {
-  const GateSlot({this.connection, this.lastClosed});
+  const GateSlot({this.connection, this.briefing, this.lastClosed});
 
   final ConnectionCase? connection;
+
+  /// As [CounterSlot.briefing].
+  final JudgedBriefing? briefing;
 
   /// What stood here until just now; null as soon as the next case is there.
   final ClosedConnection? lastClosed;
@@ -180,6 +196,7 @@ class ConnectionCase with ConnectionCaseMappable {
     required this.target,
     required this.chain,
     required this.checks,
+    required this.briefing,
     required this.remaining,
   });
 
@@ -195,8 +212,9 @@ class ConnectionCase with ConnectionCaseMappable {
   /// The results of all signature checks so far, the oldest first.
   final List<SignatureCheck> checks;
 
-  /// As for [RequestCase.remaining].
-  final Duration remaining;
+  /// As for [RequestCase].
+  final bool briefing;
+  final Duration? remaining;
 }
 
 @MappableEnum()

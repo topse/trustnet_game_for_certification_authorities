@@ -65,8 +65,12 @@ class _Tabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final atCounter =
         desk.complaints.length +
-        desk.counter.where((slot) => slot.request != null).length;
-    final atGate = desk.gate.where((slot) => slot.connection != null).length;
+        desk.counter
+            .where((slot) => slot.request != null || slot.briefing != null)
+            .length;
+    final atGate = desk.gate
+        .where((slot) => slot.connection != null || slot.briefing != null)
+        .length;
     Widget tab(String station, int count, {required bool gate}) {
       final selected = desk.gateShown == gate;
       return AppButton.secondary(
@@ -115,10 +119,15 @@ class _Counter extends StatelessWidget {
             for (final complaint in desk.complaints)
               _Card(desk: desk, item: DeskComplaint(complaint)),
             for (final slot in desk.counter)
-              if (slot.request case final request?)
+              if (slot.briefing case final judged?)
+                _Card(desk: desk, item: DeskJudged(judged, atGate: false))
+              else if (slot.request case final request?)
                 _Card(desk: desk, item: DeskRequest(request))
               else
                 _EmptySlot(
+                  afterBriefing: desk.counter.any(
+                    (s) => s.briefing != null || (s.request?.briefing ?? false),
+                  ),
                   name: slot.lastClosed?.customerName,
                   outcome: switch (slot.lastClosed?.outcome) {
                     CaseOutcome.issued => const Stamp(DeskTexts.issuedStamp),
@@ -147,10 +156,15 @@ class _Gate extends StatelessWidget {
       spacing: 12,
       children: [
         for (final slot in desk.gate)
-          if (slot.connection case final connection?)
+          if (slot.briefing case final judged?)
+            _Card(desk: desk, item: DeskJudged(judged, atGate: true))
+          else if (slot.connection case final connection?)
             _Card(desk: desk, item: DeskConnection(connection))
           else
             _EmptySlot(
+              afterBriefing: desk.gate.any(
+                (s) => s.briefing != null || (s.connection?.briefing ?? false),
+              ),
               name: slot.lastClosed?.target,
               isHost: true,
               outcome: switch (slot.lastClosed?.outcome) {
@@ -176,6 +190,8 @@ class _Done extends StatelessWidget {
   Widget build(BuildContext context) => switch (closed) {
     DeskRequest() => InlineMessage.done(DeskTexts.delivered(closed.subject)),
     DeskComplaint() => InlineMessage.done(DeskTexts.resolved(closed.subject)),
+    // A judged case is closed with its resolution, not reported here.
+    DeskJudged() => const SizedBox.shrink(),
     // Neutral: it must not look like a verdict on the verdict.
     DeskConnection() => InlineMessage.notice(
       DeskTexts.judged(closed.subject, decision!),
@@ -265,10 +281,19 @@ class _Card extends StatelessWidget {
           desk.tooLarge(item.id) ||
           switch (item) {
             DeskComplaint(:final data) => data.retryDefects.isNotEmpty,
-            DeskRequest() || DeskConnection() => false,
+            DeskRequest() || DeskConnection() || DeskJudged() => false,
           };
       final urgent = desk.urgent.containsKey(item.id);
       final (kind, summary) = switch (item) {
+        DeskJudged() => (DeskTexts.briefingCase, DeskTexts.readResolution),
+        DeskRequest(:final data) when data.briefing => (
+          '${DeskTexts.briefingCase} · ${DeskTexts.kind}',
+          DeskTexts.summary(data.request),
+        ),
+        DeskConnection(:final data) when data.briefing => (
+          '${DeskTexts.briefingCase} · ${DeskTexts.connection}',
+          data.target,
+        ),
         DeskRequest(:final data) => (
           DeskTexts.kind,
           DeskTexts.summary(data.request),
@@ -313,6 +338,7 @@ class _Card extends StatelessWidget {
                   _HostName(summary)
                 else
                   Text(summary),
+                if (item case DeskJudged(:final data)) _HostName(data.subject),
                 if (refused)
                   ColoredBox(
                     color: Palette.red,
@@ -348,8 +374,12 @@ class _EmptySlot extends StatelessWidget {
   const _EmptySlot({
     required this.name,
     required this.outcome,
+    required this.afterBriefing,
     this.isHost = false,
   });
+
+  /// The place stays free until the briefing case next to it is closed.
+  final bool afterBriefing;
 
   /// [name] is a host name.
   final bool isHost;
@@ -368,7 +398,7 @@ class _EmptySlot extends StatelessWidget {
       children: [
         if (name case final name?) isHost ? _HostName(name) : Text(name),
         ?outcome,
-        const Text(DeskTexts.nextSoon),
+        Text(afterBriefing ? DeskTexts.afterBriefing : DeskTexts.nextSoon),
       ],
     ),
   );

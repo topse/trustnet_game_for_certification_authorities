@@ -74,6 +74,8 @@ class _ConnectionViewState extends State<ConnectionView> {
       children: [
         BackToDesk(desk),
         if (gone) InlineMessage.notice(_whyGone()),
+        if (connection.briefing)
+          const InlineMessage.notice(DeskTexts.briefingHint),
         if (desk.paused) const InlineMessage.notice(DeskTexts.gatePaused),
         PaperSheet(
           child: CopyableArea(child: Text(DeskTexts.target(connection.target))),
@@ -112,7 +114,6 @@ class _ConnectionViewState extends State<ConnectionView> {
     GateOutcome.trusted => DeskTexts.goneTrusted,
     GateOutcome.rejected => DeskTexts.goneRejected,
     GateOutcome.expired => DeskTexts.goneExpired,
-    null when !desk.roundRunning => DeskTexts.goneRoundOver,
     null => DeskTexts.gone,
   };
 }

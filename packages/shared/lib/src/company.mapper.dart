@@ -516,7 +516,9 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       MapperContainer.globals.use(_instance = CompanyViewMapper._());
       OnboardingViewMapper.ensureInitialized();
       GameStatusMapper.ensureInitialized();
+      BriefingMapper.ensureInitialized();
       DeskViewMapper.ensureInitialized();
+      FinalStandingsMapper.ensureInitialized();
     }
     return _instance!;
   }
@@ -550,10 +552,30 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
   );
   static GameStatus _$game(CompanyView v) => v.game;
   static const Field<CompanyView, GameStatus> _f$game = Field('game', _$game);
+  static int _$points(CompanyView v) => v.points;
+  static const Field<CompanyView, int> _f$points = Field('points', _$points);
+  static int _$trust(CompanyView v) => v.trust;
+  static const Field<CompanyView, int> _f$trust = Field('trust', _$trust);
+  static List<Briefing> _$briefings(CompanyView v) => v.briefings;
+  static const Field<CompanyView, List<Briefing>> _f$briefings = Field(
+    'briefings',
+    _$briefings,
+  );
+  static List<int> _$unreadBriefings(CompanyView v) => v.unreadBriefings;
+  static const Field<CompanyView, List<int>> _f$unreadBriefings = Field(
+    'unreadBriefings',
+    _$unreadBriefings,
+  );
   static DeskView? _$desk(CompanyView v) => v.desk;
   static const Field<CompanyView, DeskView> _f$desk = Field(
     'desk',
     _$desk,
+    opt: true,
+  );
+  static FinalStandings? _$standings(CompanyView v) => v.standings;
+  static const Field<CompanyView, FinalStandings> _f$standings = Field(
+    'standings',
+    _$standings,
     opt: true,
   );
 
@@ -566,7 +588,12 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
     #vanishesOnLeaving: _f$vanishesOnLeaving,
     #onboarding: _f$onboarding,
     #game: _f$game,
+    #points: _f$points,
+    #trust: _f$trust,
+    #briefings: _f$briefings,
+    #unreadBriefings: _f$unreadBriefings,
     #desk: _f$desk,
+    #standings: _f$standings,
   };
 
   static CompanyView _instantiate(DecodingData data) {
@@ -578,7 +605,12 @@ class CompanyViewMapper extends ClassMapperBase<CompanyView> {
       vanishesOnLeaving: data.dec(_f$vanishesOnLeaving),
       onboarding: data.dec(_f$onboarding),
       game: data.dec(_f$game),
+      points: data.dec(_f$points),
+      trust: data.dec(_f$trust),
+      briefings: data.dec(_f$briefings),
+      unreadBriefings: data.dec(_f$unreadBriefings),
       desk: data.dec(_f$desk),
+      standings: data.dec(_f$standings),
     );
   }
 
@@ -644,7 +676,11 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     implements ClassCopyWith<$R, $In, $Out> {
   OnboardingViewCopyWith<$R, OnboardingView, OnboardingView> get onboarding;
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game;
+  ListCopyWith<$R, Briefing, BriefingCopyWith<$R, Briefing, Briefing>>
+  get briefings;
+  ListCopyWith<$R, int, ObjectCopyWith<$R, int, int>> get unreadBriefings;
   DeskViewCopyWith<$R, DeskView, DeskView>? get desk;
+  FinalStandingsCopyWith<$R, FinalStandings, FinalStandings>? get standings;
   $R call({
     String? name,
     String? slug,
@@ -653,7 +689,12 @@ abstract class CompanyViewCopyWith<$R, $In extends CompanyView, $Out>
     bool? vanishesOnLeaving,
     OnboardingView? onboarding,
     GameStatus? game,
+    int? points,
+    int? trust,
+    List<Briefing>? briefings,
+    List<int>? unreadBriefings,
     DeskView? desk,
+    FinalStandings? standings,
   });
   CompanyViewCopyWith<$R2, $In, $Out2> $chain<$R2, $Out2>(Then<$Out2, $R2> t);
 }
@@ -673,8 +714,25 @@ class _CompanyViewCopyWithImpl<$R, $Out>
   GameStatusCopyWith<$R, GameStatus, GameStatus> get game =>
       $value.game.copyWith.$chain((v) => call(game: v));
   @override
+  ListCopyWith<$R, Briefing, BriefingCopyWith<$R, Briefing, Briefing>>
+  get briefings => ListCopyWith(
+    $value.briefings,
+    (v, t) => v.copyWith.$chain(t),
+    (v) => call(briefings: v),
+  );
+  @override
+  ListCopyWith<$R, int, ObjectCopyWith<$R, int, int>> get unreadBriefings =>
+      ListCopyWith(
+        $value.unreadBriefings,
+        (v, t) => ObjectCopyWith(v, $identity, t),
+        (v) => call(unreadBriefings: v),
+      );
+  @override
   DeskViewCopyWith<$R, DeskView, DeskView>? get desk =>
       $value.desk?.copyWith.$chain((v) => call(desk: v));
+  @override
+  FinalStandingsCopyWith<$R, FinalStandings, FinalStandings>? get standings =>
+      $value.standings?.copyWith.$chain((v) => call(standings: v));
   @override
   $R call({
     String? name,
@@ -684,7 +742,12 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     bool? vanishesOnLeaving,
     OnboardingView? onboarding,
     GameStatus? game,
+    int? points,
+    int? trust,
+    List<Briefing>? briefings,
+    List<int>? unreadBriefings,
     Object? desk = $none,
+    Object? standings = $none,
   }) => $apply(
     FieldCopyWithData({
       if (name != null) #name: name,
@@ -694,7 +757,12 @@ class _CompanyViewCopyWithImpl<$R, $Out>
       if (vanishesOnLeaving != null) #vanishesOnLeaving: vanishesOnLeaving,
       if (onboarding != null) #onboarding: onboarding,
       if (game != null) #game: game,
+      if (points != null) #points: points,
+      if (trust != null) #trust: trust,
+      if (briefings != null) #briefings: briefings,
+      if (unreadBriefings != null) #unreadBriefings: unreadBriefings,
       if (desk != $none) #desk: desk,
+      if (standings != $none) #standings: standings,
     }),
   );
   @override
@@ -709,7 +777,12 @@ class _CompanyViewCopyWithImpl<$R, $Out>
     ),
     onboarding: data.get(#onboarding, or: $value.onboarding),
     game: data.get(#game, or: $value.game),
+    points: data.get(#points, or: $value.points),
+    trust: data.get(#trust, or: $value.trust),
+    briefings: data.get(#briefings, or: $value.briefings),
+    unreadBriefings: data.get(#unreadBriefings, or: $value.unreadBriefings),
     desk: data.get(#desk, or: $value.desk),
+    standings: data.get(#standings, or: $value.standings),
   );
 
   @override

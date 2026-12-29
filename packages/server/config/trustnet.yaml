@@ -1,0 +1,55 @@
+# Alle Zahlenwerte von TrustNet. Jeder Eintrag darf fehlen, dann gilt die hier
+# gezeigte Voreinstellung. Der Server liest "trustnet.yaml" aus seinem
+# Arbeitsordner oder die Datei, die mit --config genannt wird.
+
+# Dauer einer Runde
+roundDurationMinutes: 12
+# Was eine Verlängerung der laufenden Runde hinzufügt
+extensionMinutes: 2
+# Zahl der Runden (1 bis 4)
+roundCount: 4
+# Gleichzeitig offene Vorgänge je Arbeitsplatz (1 bis 6)
+slotsPerDesk: 2
+# Wartezeit, bis ein frei gewordener Platz nachrückt
+refillDelaySeconds: 5
+# Frist eines Antrags am Schalter
+requestDeadlineMinutes: 6
+# Frist einer Verbindungsanfrage an der Pforte
+connectionDeadlineMinutes: 3
+
+# Wie oft an der Pforte welche Quelle vorgelegt wird, im Verhältnis zueinander
+gateShares:
+  attack: 40     # Angriff
+  student: 30    # Zertifikat einer Schülerfirma
+  neighbour: 30  # Zertifikat einer Nachbarfirma
+
+# Wie vielen Firmen ein Zertifikat einer Schülerfirma höchstens vorgelegt wird
+maxPresentations: 2
+# Wie viel öfter Angriffe der laufenden Runde kommen als ältere
+currentRoundWeight: 2
+
+# Runden, in denen Signaturen an der Werkbank von Hand geprüft werden
+handCheckRounds: [1]
+
+# Punkte der Firmen
+points:
+  issuedCorrectly: 20       # korrekt ausgestellt
+  issuedFaulty: -10         # fehlerhaft ausgestellt
+  complaintResolved: 10     # Reklamation behoben
+  trustedRightly: 10        # einwandfreiem Zertifikat vertraut
+  rejectedRightReason: 10   # abgewiesen, Grund richtig
+  rejectedWrongReason: 5    # abgewiesen, Grund falsch
+  rejectedFlawless: -10     # Einwandfreies abgewiesen
+  trustedFaulty: -20        # Fehlerhaftem vertraut
+  expired: -5               # Frist abgelaufen
+
+# Netzvertrauen
+trust:
+  start: 100                    # Startwert und Höchstwert
+  recovery: 15                  # Erholung beim Start jeder Runde außer der ersten
+  afterOutage: 50               # Wert nach einem Netzausfall
+  attackTrusted: 4              # Schaden durch einen Angriff
+  faultyCertificateTrusted: 2   # Schaden durch ein fehlerhaftes Zertifikat
+  referenceCompanies: 8         # Klassengröße, für die die Schadenswerte gelten
+  stableFrom: 75                # ab diesem Wert ist das Netz "stabil"
+  damagedFrom: 40               # ab diesem Wert "angeschlagen", darunter "kritisch"
